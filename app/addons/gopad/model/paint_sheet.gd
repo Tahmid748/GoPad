@@ -8,7 +8,6 @@ const DIR := "res://textures"
 const KEY := "gopad_paint" # on a painted material: how its texture was laid out
 static var all: Array[WeakRef] = []
 static var ours := {} # files that may be cleared away once nothing uses them
-static var undone := 0 # counts undo and redo, to notice that older pictures changed
 static var watching := false
 
 var img: Image
@@ -16,6 +15,7 @@ var tex: ImageTexture
 var fine := true # smooth from far away. Off for sharp pixels
 var dirty := false
 var mips := false
+var turns := 0 # counts undo and redo
 
 static func create(from: Image, title: String, smooth: bool) -> RefCounted:
 	var s := new(); s.img = from; s.fine = smooth; s.tex = ImageTexture.create_from_image(from)
@@ -40,7 +40,7 @@ func patch(parts: Array, which: int) -> void:
 	for p: Array in parts:
 		var r: Rect2i = p[0]; var d: PackedByteArray = p[which].decompress(r.get_area() * 4, FileAccess.COMPRESSION_ZSTD)
 		img.blit_rect(Image.create_from_data(r.size.x, r.size.y, false, Image.FORMAT_RGBA8, d), Rect2i(Vector2i.ZERO, r.size), r.position)
-	undone += 1; show()
+	turns += 1; show()
 
 static func of(t: Texture2D) -> RefCounted:
 	for w in all: var s: Variant = w.get_ref(); if s and s.tex == t: return s

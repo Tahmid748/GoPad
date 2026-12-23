@@ -83,10 +83,13 @@ static func pull(s: Shape, picked: Array, by: float) -> Shape:
 				if inside.has(Vector2i(b, a)): continue
 				var w := s.points[a].distance_to(s.points[b])
 				out.faces.append(PackedInt32Array([a, b, lifted[b], lifted[a]]))
-				out.uvs.append(PackedVector2Array([Vector2.ZERO, Vector2(w, 0), Vector2(w, absf(by)), Vector2(0, absf(by))]))
+				if painted(s.materials[s.mats[f]]): var u := s.uvs[f]; var v := u[(k + 1) % old.size()]; out.uvs.append(PackedVector2Array([u[k], v, v, u[k]])) # the paint at the edge carries on down the wall
+				else: out.uvs.append(PackedVector2Array([Vector2.ZERO, Vector2(w, 0), Vector2(w, absf(by)), Vector2(0, absf(by))]))
 				out.mats.append(s.mats[f])
 	out.tidy()
 	return out
+
+static func painted(m: Material) -> bool: return m != null and m.has_meta("gopad_paint") # by paint_doc.gd
 
 # Inset: a smaller copy of the faces inside a border, like a picture in its frame. Null if there is no room for it.
 static func shrink(s: Shape, picked: Array, by: float) -> Shape:
@@ -205,6 +208,7 @@ static func color(s: Shape, picked: Array, c: Color) -> Shape:
 		if not made.has(was):
 			var m: StandardMaterial3D = s.materials[was].duplicate() if s.materials[was] is StandardMaterial3D else StandardMaterial3D.new()
 			m.albedo_color = c; made[was] = -1
+			if painted(m): m.albedo_texture = null; m.remove_meta("gopad_paint")
 			for i in out.materials.size(): if twins(out.materials[i], m): made[was] = i
 			if made[was] < 0: made[was] = out.materials.size(); out.materials.append(m)
 		out.mats[f] = made[was]

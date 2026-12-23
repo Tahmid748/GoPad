@@ -47,7 +47,9 @@ var sheet: Sheet
 var origin: Mesh # what the part had before we painted
 var mesh: ArrayMesh # what it has once painted. Null until then
 var frozen := false # the scene was saved: carry on in a new picture
-var seen := 0
+var props := {} # what to set on the part to show our picture
+var under: Sheet # the picture it had, if it was painted before
+var under_turns := 0
 var pad := 3
 
 # ---- Opening ----
@@ -63,9 +65,15 @@ static func why_not(n: MeshInstance3D) -> String:
 # sharpness: 1 for sharp pixels, 0 for smooth, -1 to keep what it has.
 static func open(n: MeshInstance3D, sharpness := -1) -> RefCounted:
 	if why_not(n) != "": return null
-	var s := new(); s.part = n; s.origin = n.mesh; s.seen = Sheet.undone
+	var s := new(); s.part = n; s.origin = n.mesh
 	if not s.read(sharpness): return null
-	s.lay_out(); return s
+	s.lay_out(); s.note_under(); return s
+func note_under() -> void:
+	under = null
+	for l in looks: if l.meta: under = Sheet.of(l.tex)
+	under_turns = under.turns if under else 0
+# True while our pixels are what the part shows. Undo may bring back another shape or an older picture.
+func fits() -> bool: return part.mesh == mesh and mesh != null or (part.mesh == origin and (under == null or under.turns == under_turns))
 
 func read(sharpness: int) -> bool:
 	var m := part.mesh; var had := {}
@@ -139,8 +147,10 @@ func numbers() -> PackedInt32Array:
 	return out
 func edges(ids: PackedInt32Array) -> Dictionary: # edge -> triangles, by direction
 	var out := {}
-	for i in ids.size(): var a := ids[i]; var b := ids[i + 1 if i % 3 < 2 else i - 2]; var e := a * 1048576 + b; if out.has(e): out[e].append(i / 3)
-	else: out[e] = [i / 3]
+	for i in ids.size():
+		var e := ids[i] * 1048576 + ids[i + 1 if i % 3 < 2 else i - 2]
+		if out.has(e): out[e].append(i / 3)
+		else: out[e] = [i / 3]
 	return out
 
 func join_flat() -> void: # triangles that lie flat together become one patch
@@ -170,8 +180,10 @@ func lay_out() -> void:
 		else: all_keep = false
 	if all_keep and not overlaps(was):
 		side = was; img = paint.image; base = Image.create_empty(side, side, false, Image.FORMAT_RGBA8); base.fill(img.get_pixel(0, 0) if img else Color.WHITE)
-		for p in patches: var l: Dictionary = looks[p.surf]; if l.get("base_image") == null: base.fill_rect(p.rect, l.base)
-		else: base.blit_rect(l.base_image, p.rect, p.rect.position)
+		for p in patches:
+			var l: Dictionary = looks[p.surf]
+			if l.get("base_image") == null: base.fill_rect(p.rect, l.base)
+			else: base.blit_rect(l.base_image, p.rect, p.rect.position)
 		places(); neighbours(); return
 	var had: Array[Rect2i] = []; for p in patches: had.append(p.rect)
 	var k0 := k; var spots := find_room()
@@ -184,7 +196,7 @@ func lay_out() -> void:
 			p.o += Vector2(p.rect.position - from.position); img.fill_rect(p.rect, l.base); base.fill_rect(p.rect, l.base); img.blit_rect(l.image, from, p.rect.position)
 			if l.get("base_image"): base.blit_rect(l.base_image, from, p.rect.position)
 			continue
-		base.fill_rect(p.rect, l.base); img.fill_rect(p.rect, l.color)
+		p.o += Vector2(spots[i]); base.fill_rect(p.rect, l.base); img.fill_rect(p.rect, l.color)
 		if l.image or l.vertex: slow.append([i, l.image, l.color, false])
 		if l.get("base_image") or (l.vertex and not l.meta): slow.append([i, l.get("base_image"), l.color, true])
 	places()
@@ -245,7 +257,8 @@ func find_room() -> Array:
 	var box := AABB(P[0], Vector3.ZERO); for p in P: box = box.expand(p)
 	var long := maxf(box.get_longest_axis_size(), .00001); var world := maxf(part.global_basis.get_scale().abs().x, maxf(part.global_basis.get_scale().abs().y, part.global_basis.get_scale().abs().z)) if part.is_inside_tree() else 1.0
 	var most := 2048 if patches.size() > 700 or long * world > 8 else 1024; var kept := k > 0
-	if sharp and not kept: k = clampf(16 * world, 16 / long, 64 / long)
+	if sharp and not kept:
+		k = clampf(16 * world, 16 / long, 64 / long); for p in patches: measure(p, k)
 	if sharp or kept:
 		side = 32 if sharp else 1024
 		while side <= (1024 if sharp else 2048):
@@ -253,8 +266,6 @@ func find_room() -> Array:
 			side *= 2
 	side = most
 	if not kept or sharp:
-		var area := .0; for p in patches: measure(p, 1.0); var e := Vector2(p.rect.size) - Vector2.ONE * (pad * 2); area += maxf(e.x * e.y, .0)
-		for p in patches: pass
 		k = side / long
 	for tries in 200:
 		for p in patches: measure(p, k)
@@ -294,7 +305,9 @@ func resample(i: int, from: Image, tint: Color) -> Image:
 	var data := from.get_data() if from else PackedByteArray(); var fw := from.get_width() if from else 1; var fh := from.get_height() if from else 1; var smooth: bool = l.soft and not (sharp and l.meta)
 	var wrap: bool = l.repeat and not l.meta; var lut := []; var plain := tint == Color.WHITE
 	if not plain:
-		for c in 3: var a := PackedByteArray(); for v in 256: a.append(roundi(times(Color(v / 255.0, 0, 0), Color(tint[c], 0, 0)).r * 255))
+		for c in 3:
+			var a := PackedByteArray()
+			for v in 256: a.append(roundi(times(Color(v / 255.0, 0, 0), Color(tint[c], 0, 0)).r * 255))
 			lut.append(a)
 	var shade: bool = l.vertex > 0 and C.size() == P.size(); var ts := []
 	for t in p.tris:
@@ -343,7 +356,7 @@ func neighbours() -> void:
 
 # ---- What the part looks like once painted ----
 func fork(title: String) -> Dictionary: # a new picture, and what to set on the part to show it
-	if mesh: origin = mesh
+	origin = part.mesh; under = sheet if sheet else under; under_turns = under.turns if under else 0
 	for l in looks: if l.tex and l.meta and l.tex.has_meta(KEY) and l.tex.resource_path.begins_with(Sheet.DIR): Sheet.ours[l.tex.resource_path] = true
 	var i := Image.new(); i.copy_from(img); img = i; sheet = Sheet.create(img, title, not sharp); frozen = false
 	var bases := []; if looks.any(func(l): return l.get("base_image") != null or (l.vertex and not l.meta)): bases = [Sheet.create(base.duplicate(), title + " base", false).tex]
@@ -362,12 +375,14 @@ func fork(title: String) -> Dictionary: # a new picture, and what to set on the 
 	mesh = bake(mats); var out := {"mesh": mesh}
 	if part.material_override: out.material_override = null
 	for j in mesh.get_surface_count(): out["surface_material_override/%d" % j] = null
-	return out
+	props = out; return out
 
 func bake(mats: Array[Material]) -> ArrayMesh:
 	if shape:
 		var s: Shape = shape.copy(); s.materials = mats
-		for t in faces.size(): var u := s.uvs[faces[t]]; for j in 3: u[corners[t * 3 + j]] = UV[t * 3 + j]
+		for t in faces.size():
+			var u := s.uvs[faces[t]]
+			for j in 3: u[corners[t * 3 + j]] = UV[t * 3 + j]
 			s.uvs[faces[t]] = u
 		return s.bake()
 	var m := ArrayMesh.new()
@@ -436,7 +451,7 @@ func dab(h: Vector3, r: float, tip: Tips) -> void:
 	for i in reach(h, r):
 		var p := patches[i]; var d := p.n.dot(h) - p.d
 		if absf(d) >= r: continue
-		var c := p.at(h, k); var flat := sqrt(r * r - d * d) * k; var area := Rect2i(Vector2i((c - Vector2(flat, flat)).floor()), Vector2i.ONE * (ceili(flat * 2) + 1)).intersection(p.rect)
+		var c := p.at(h, k); var flat := sqrt(r * r - d * d) * k; var area := Rect2i(Vector2i((c - Vector2(flat, flat)).floor()), Vector2i.ONE * (ceili(flat * 2) + 1)).grow(2).intersection(p.rect)
 		if not area.has_area() or not in_view(i, h, r): continue
 		touch(i, area)
 		if sharp or flat < 5: small(p, i, c, area, d * k, r * k, tip); continue

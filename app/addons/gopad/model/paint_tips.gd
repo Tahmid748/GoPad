@@ -18,7 +18,7 @@ var width := 1.0 # how wide a pattern's tile is, in the shape's units
 var stamps := {}
 var stamps_of := ""
 
-func name() -> String: return kind if kind != "pattern" else "%s %s" % [pattern, color.to_html() if pattern in TINTED else ""]
+func name() -> String: return kind + str(soft) if kind != "pattern" else "%s %s" % [pattern, color.to_html() if pattern in TINTED else ""]
 static func fade(t: float) -> float: var a := maxf(1 - t * t, 0); return a * a * .55
 
 # ---- Round stamps ----
