@@ -81,8 +81,8 @@ func take_over() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--gopad-window="):
 			var n := a.get_slice("=", 1).split_floats(","); var w := get_window()
-			w.mode = Window.MODE_WINDOWED; w.position = Vector2i(n[0], n[1]); w.size = Vector2i(n[2], n[3])
-		if a == "--gopad-test": load("res://tools/test_files.gd" if "--files" in OS.get_cmdline_user_args() else "res://tools/test_gopad.gd").new().run(self)
+			w.mode = Window.MODE_WINDOWED; w.min_size = Vector2i.ZERO; w.position = Vector2i(n[0], n[1]); w.size = Vector2i(n[2], n[3])
+		if a == "--gopad-test": load("res://tools/test_block_view.gd" if "--blocks" in OS.get_cmdline_user_args() else "res://tools/test_files.gd" if "--files" in OS.get_cmdline_user_args() else "res://tools/test_gopad.gd").new().run(self)
 
 func cover(on: bool) -> void:
 	if on:

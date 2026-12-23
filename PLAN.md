@@ -82,6 +82,7 @@ Built as a plugin inside Godot 4.8 (`app/addons/gopad`), so no engine build is n
 - **2D and UI:** its own view with a dimmed 3D backdrop.
 - **Gestures:** drag empty space to orbit, two fingers to pan and pinch, two- and three-finger tap to undo and redo, touch and hold to add.
 - **Script:** while typing, only the code and keyboard show. The other tools return when the keyboard closes.
+- **Blocks:** scripts can also be built by snapping blocks together. Blocks and Code are two views of the same GDScript file, so nothing is lost by switching.
 - **Play:** the game runs embedded in the same screen. The drop-down switches to 3D or 2D, which pauses the game, and edits reach it live. Going back to Game resumes it. (Windows only for now: on iPad this depends on section 3.)
 - **iPad Mode:** `GoPad iPad Mode.exe` shows GoPad inside a chosen iPad model on the PC, with touch and an on-screen keyboard. See `README.md`.
 - **Still to do:** project screen (open and create projects).

@@ -34,6 +34,17 @@ The bar above the iPad picks the model and size, rotates it, and switches to you
 
 To add an iPad model, add a line to `app/addons/gopad/ipad/devices.json`.
 
+## Blocks
+
+Every script opens as **Blocks** or **Code**, and you can switch at any time. Both show the same `.gd` file, so games made with blocks are normal GDScript.
+
+- Drag blocks out of the tray and snap them together. Drop a block on the tray to delete it.
+- Tap a white space to type a value, or drop a variable, object or sum into it.
+- Tap a block to copy it, delete it, add an else, or edit its code.
+- Anything Blocks doesn't recognise shows as a gray code block and is kept exactly as written.
+
+To add a block, add a line to `app/addons/gopad/block_list.gd`. That line puts it in the tray and recognises it in existing scripts.
+
 ## Where things are
 
 | Path in `app/addons/gopad` | What it does |
@@ -43,6 +54,7 @@ To add an iPad model, add a line to `app/addons/gopad/ipad/devices.json`.
 | `files_panel.gd`, `file_ops.gd` | Files browser; moving, copying and deleting while keeping links between files working |
 | `node_list.gd` | Every kind of node, with search |
 | `script_view.gd` | Script editor and its focus mode |
+| `block_view.gd`, `blocks.gd`, `block_list.gd` | Blocks: the screen, turning code into blocks and back, and the list of blocks |
 | `settings_panel.gd` | Simple settings, and Godot's full inspector |
 | `game_box.gd`, `live.gd` | Embeds the running game; sends level and script changes to it |
 | `ui.gd` | Colors, icons and shared controls |
@@ -58,6 +70,8 @@ From Git Bash. Set `GODOT` to your Godot console EXE first. Tests send simulated
 AT=100,100 sh app/tools/run_test.sh --gopad-window=100,100,1180,690
 AT=100,100 sh app/tools/run_test.sh --gopad-ipad --gopad-screen=0
 AT=100,100 sh app/tools/run_test.sh --gopad-ipad --gopad-screen=0 --files
+AT=100,100 sh app/tools/run_test.sh --gopad-ipad --gopad-screen=0 --blocks
+"$GODOT" --headless --path app -s res://tools/test_blocks.gd
 ```
 
 `AT` is where the window first opens; `--gopad-screen` is the monitor number, starting at 0.
