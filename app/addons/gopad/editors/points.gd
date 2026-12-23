@@ -355,7 +355,8 @@ func view_paint(w: Control) -> void:
 		for m in mids:
 			v.overlay.draw_circle(m[0], 5 * UI.S, UI.PANEL, true, -1, true); v.overlay.draw_arc(m[0], 5 * UI.S, 0, TAU, 20, UI.INK, 1.5 * UI.S, true)
 		if curved and edges(k) and mids: # which way it runs
-			var m: Array = mids[0]; var d: Vector2 = m[1].normalized() * 13 * UI.S; if d: v.overlay.draw_colored_polygon(PackedVector2Array([m[0] + d, m[0] - d * .6 + d.orthogonal() * .75, m[0] - d * .6 - d.orthogonal() * .75]), UI.INK)
+			var m: Array = mids[0]
+			for z in [[19, UI.PANEL], [12, UI.INK]]: var d: Vector2 = m[1].normalized() * z[0] * UI.S; if d: v.overlay.draw_colored_polygon(PackedVector2Array([m[0] + d, m[0] - d * .6 + d.orthogonal() * .75, m[0] - d * .6 - d.orthogonal() * .75]), z[1])
 		if ground:
 			for q in l: var g: Vector3 = node.global_transform * q.p; if absf(g.y) > .05: Outlines.draw(v, Outlines.project(v, Transform3D(), PackedVector3Array([g, Vector3(g.x, 0, g.z)])), Color(UI.INK, .5), 1)
 	for c in crossings(): var p := to_s(c); if p != Vector2.INF: v.overlay.draw_circle(p, 15 * UI.S, Color(UI.ACCENT, .35), true, -1, true); v.overlay.draw_arc(p, 15 * UI.S, 0, TAU, 30, UI.ACCENT, 3 * UI.S, true)

@@ -170,7 +170,9 @@ func pull(p: Vector2) -> void:
 	var size: float = h[a] * 2 + more * (2.0 if act.round else 1.0)
 	size = maxf(snappedf(size, step) if v.snap else size, step)
 	if s is CircleShape2D or s is SphereShape3D: s.radius = size / 2
-	elif act.round: s.radius = size / 2; if s is CapsuleShape2D or s is CapsuleShape3D: s.height = maxf(h[1] * 2, size)
+	elif act.round:
+		s.radius = size / 2
+		if s is CapsuleShape2D or s is CapsuleShape3D: s.height = maxf(h[1] * 2, size)
 	elif s is RectangleShape2D or s is BoxShape3D: var z = s.size; z[a] = size; s.size = z
 	else:
 		if not s is CylinderShape3D: size = maxf(size, h[0] * 2)

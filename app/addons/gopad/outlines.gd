@@ -204,8 +204,8 @@ static func paint(v: Control) -> void:
 			if n == busy or not has_lines(n) or (n is Node3D) != deep(v) or not shown(n): continue
 			if n is NavigationRegion2D: floor_of(v, n)
 			draw(v, lines(v, n), UI.ACCENT if n == v.sel else UI.INK)
+	if busy and "own_handles" in v.guest: return # an editor of dots needs a calm view
 	for o in icons(v):
-		if o.node == busy: continue
 		var on: bool = o.node == v.sel; var t := UI.icon(o.icon, 20)
 		v.overlay.draw_circle(o.at, 17 * UI.S, UI.ACCENT if on else Color(UI.PANEL, .85), true, -1, true); v.overlay.draw_texture(t, o.at - t.get_size() / 2, UI.ON if on else UI.INK)
 static func floor_of(v: Control, n: NavigationRegion2D) -> void: # where characters can really walk
