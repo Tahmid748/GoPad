@@ -144,16 +144,16 @@ func shape_of(p: Dictionary) -> String:
 	return ",".join(out)
 
 func simple(n: Node) -> void:
-	var p := Props.page(n); shape = shape_of(p); var solid := n is CollisionObject3D or n is CollisionObject2D
+	var p := Props.page(n); shape = shape_of(p); var after: Array = p.main.filter(func(s): return s[0] in ["Layers", "Surface"])
 	add_rows(p.need)
-	if not solid: sections(p.main)
+	if p.vars: head("Behavior"); add_rows(p.vars)
+	sections(p.main.filter(func(s): return not s in after))
 	place(n)
 	var c := color_target(n)
 	if c:
 		head("Color"); var box := ColorBox.new(); box.setup(color_now(), n is CanvasItem)
 		box.changed.connect(paint.bind(true)); fields[box] = color_now; body.add_child(box)
-	if p.vars: head("Behavior"); add_rows(p.vars)
-	if solid: sections(p.main)
+	sections(after)
 	if p.late:
 		var b := UI.button("Less" if more else "More", "up" if more else "down", func(): more = not more; again(), "fill"); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; body.add_child(b)
 		if more: sections(p.late)

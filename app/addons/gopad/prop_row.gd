@@ -17,7 +17,7 @@ class Kit: # shared by the widgets below
 	static func name_of(v: Variant) -> String:
 		if not v is Resource: return str(v)
 		if v.resource_path != "" and not "::" in v.resource_path: return Ops.title(v.resource_path)
-		return v.resource_name if v.resource_name != "" else Props.words(v.get_class().trim_suffix("3D").trim_suffix("2D").replace("Standard", "").replace("Gradient", "Made ") if v is Texture2D or v is Material else v.get_class())
+		return v.resource_name if v.resource_name != "" else Props.words(v.get_class().trim_suffix("3D").trim_suffix("2D").replace("Standard", "").replace("Gradient", "Made ") if v is Texture2D or v is Material else v.get_class().trim_suffix("3D").trim_suffix("2D").trim_suffix("Mesh").trim_suffix("Shape"))
 
 	# A wide button with a name on the left and what is chosen on the right.
 	static func line(label: String, cb: Callable) -> Button:
@@ -50,12 +50,14 @@ class Num extends PanelContainer:
 	var held := false
 	var moved := false
 	func setup(label: String) -> void:
-		add_theme_stylebox_override("panel", UI.box(UI.FIELD, 12, 10, 4 if not bar else 2)); size_flags_horizontal = SIZE_EXPAND_FILL; custom_minimum_size = Vector2(56, 50 if bar else 56) * UI.S
+		var back := UI.box(UI.FIELD, 12, 10, 4 if not bar else 2); add_theme_stylebox_override("panel", back)
+		if bar: back.content_margin_left = 12 * UI.S
+		size_flags_horizontal = SIZE_EXPAND_FILL; custom_minimum_size = Vector2(56, 50 if bar else 56) * UI.S
 		mouse_default_cursor_shape = CURSOR_HSIZE; mouse_filter = MOUSE_FILTER_PASS # so a finger moving up or down scrolls the page
 		edit.mouse_filter = MOUSE_FILTER_IGNORE; edit.custom_minimum_size.x = (74 if bar else 20) * UI.S; edit.add_theme_constant_override("minimum_character_width", 1)
 		if bar: edit.alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		for s in ["normal", "focus", "read_only"]: edit.add_theme_stylebox_override(s, StyleBoxEmpty.new())
-		var l := UI.label(label, 15 if bar else 13, UI.INK if bar else UI.SUB); l.clip_text = true; l.size_flags_horizontal = SIZE_EXPAND_FILL; l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		var l := UI.label(label, 16 if bar else 13, UI.INK if bar else UI.SUB); l.add_theme_stylebox_override("normal", StyleBoxEmpty.new()); l.clip_text = true; l.size_flags_horizontal = SIZE_EXPAND_FILL; l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		var r := UI.row([l, edit], not bar); r.add_theme_constant_override("separation", 0); r.mouse_filter = MOUSE_FILTER_IGNORE; add_child(r)
 		edit.text_submitted.connect(func(_t): edit.release_focus())
 		edit.focus_exited.connect(func():
@@ -69,7 +71,7 @@ class Num extends PanelContainer:
 	func show_value(v: Variant) -> void:
 		if v == null: return
 		value = float(v); queue_redraw()
-		if not edit.has_focus(): edit.text = String.num(snappedf(value, .001 if step < .01 else .01), 3)
+		if not edit.has_focus(): edit.text = String.num(snappedf(value, .001 if step < .01 else .01), 3).trim_suffix(".0")
 	func change(v: float) -> void:
 		v = clampf(v, low, high)
 		if not is_equal_approx(v, value): value = v; changed.emit(v); show_value(v)
@@ -171,7 +173,7 @@ class Words extends VBoxContainer: # one line of text, or several
 			edit.add_theme_color_override("font_color", UI.INK); edit.add_theme_color_override("caret_color", UI.ACCENT); edit.text_changed.connect(func(): changed.emit(edit.text))
 		else: edit.text_changed.connect(func(t): changed.emit(t)); edit.text_submitted.connect(func(_t): edit.release_focus())
 	func show_value(v: Variant) -> void:
-		var t: String = "" if v == null else "\n".join(v) if v is PackedStringArray else String(v)
+		var t: String = "" if v == null else "\n".join(PackedStringArray(v)) if v is PackedStringArray or v is Array else String(v)
 		if edit.text != t: edit.text = t
 
 class Tint extends VBoxContainer: # a color; the picker is only made when opened, as it is slow to make
@@ -253,7 +255,9 @@ static func picture(shell: Control, kind: String, name: String) -> Texture2D:
 	var key := "start %s %s" % [kind, name]
 	if UI.cache.has(key): return UI.cache[key]
 	if kind in ["mesh", "material", "shape3"]:
-		var m := MeshInstance3D.new(); m.mesh = Start.mesh("Ball" if kind == "material" else "Flat square" if name == "Endless floor" else name); m.material_override = Start.matter(name if kind == "material" else "Plain"); return shell.picture_of(m, key)
+		var m := MeshInstance3D.new(); m.mesh = Start.mesh("Ball" if kind == "material" else "Flat square" if name == "Endless floor" else name); m.material_override = Start.matter(name if kind == "material" else "Plain")
+		m.material_override.metallic *= .4 # there is nothing around it to mirror here
+		return shell.picture_of(m, key)
 	if kind == "shape2": return UI.icon({"Box": "panel", "Line": "edge", "Endless floor": "bar"}.get(name, "point"), 44)
 	if kind in ["physics", "look2"]: return UI.icon({"Bouncy": "lift", "Icy": "slide", "Sticky": "snap", "Glowing": "sun", "Ignores lights": "eye"}.get(name, "panel"), 44)
 	UI.cache[key] = Start.swatch(kind, name); return UI.cache[key]

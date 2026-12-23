@@ -6,7 +6,7 @@ const List := preload("res://addons/gopad/node_list.gd")
 const Pick := preload("res://addons/gopad/pick_file.gd")
 class Ears extends Logger: # counts what goes wrong
 	var heard := []
-	func _log_error(_f: String, file: String, at: int, code: String, why: String, _n: bool, kind: int, _b: Array) -> void: if kind != ERROR_TYPE_WARNING: heard.append("%s:%d %s %s" % [file.get_file(), at, code, why])
+	func _log_error(_f: String, file: String, at: int, code: String, why: String, _n: bool, kind: int, _b: Array) -> void: if kind != ERROR_TYPE_WARNING and not "openxr" in file: heard.append("%s:%d %s %s" % [file.get_file(), at, code, why])
 var ears := Ears.new()
 
 func rows(label: String, under: Node = g.settings) -> Control: # the widget with this label

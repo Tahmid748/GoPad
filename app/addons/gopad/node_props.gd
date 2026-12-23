@@ -269,7 +269,8 @@ static func page(n: Node) -> Dictionary:
 	for p in n.get_property_list():
 		if p.usage & PROPERTY_USAGE_CATEGORY: at = p.name; continue
 		if not p.usage & PROPERTY_USAGE_EDITOR or p.usage & PROPERTY_USAGE_READ_ONLY: continue
-		var mine: bool = p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE
+		var mine: bool = p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE or at != "" and not ClassDB.class_exists(at) # the editor only says which script they are under
+		if p.name.begins_with("metadata/") or p.name == "script": continue
 		if not mine and (at in BASE or not at in chain or used.has(p.name) or p.name in SKIP): continue
 		var r := auto(p)
 		if r.is_empty(): continue

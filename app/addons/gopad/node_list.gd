@@ -68,11 +68,17 @@ func part(title: String, list: Array) -> void:
 	for t in list: g.add_child(row(t, Notes.note(t) if ClassDB.class_exists(t) else "Yours"))
 	if list.is_empty(): rows.remove_child(g); g.queue_free()
 
+func add(type: String) -> void:
+	shell.sheet.hide()
+	var sky: Array = shell.root().find_children("*", "WorldEnvironment", true, false) if type == "WorldEnvironment" else []
+	if sky.is_empty(): shell.add_node(type, parent)
+	else: shell.pick_node(sky[0]); shell.toast("There is already a sky. Change it here") # Godot only uses one
+
 func row(type: String, note: String) -> Button:
-	var b := UI.button(type, "", func(): shell.sheet.hide(); shell.add_node(type, parent), "fill"); b.icon = shell.node_icon(type); b.expand_icon = false; b.add_theme_constant_override("icon_max_width", int(22 * UI.S))
+	var b := UI.button(type, "", add.bind(type), "fill"); b.icon = shell.node_icon(type); b.expand_icon = false; b.add_theme_constant_override("icon_max_width", int(22 * UI.S))
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.custom_minimum_size = Vector2(100, 58) * UI.S; b.size_flags_horizontal = SIZE_EXPAND_FILL; b.clip_text = true; b.mouse_filter = MOUSE_FILTER_PASS; b.set_meta("type", type)
 	for s in ["normal", "hover", "pressed"]: b.get_theme_stylebox(s).content_margin_bottom = 26 * UI.S
-	var l := UI.label(note, 13, UI.SUB); l.set_anchors_and_offsets_preset(PRESET_FULL_RECT); l.offset_left = 44 * UI.S; l.offset_top = 30 * UI.S; l.offset_right = -8 * UI.S; l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; l.mouse_filter = MOUSE_FILTER_IGNORE; b.add_child(l); return b
+	var l := UI.label(note, 13, UI.SUB); l.set_anchors_and_offsets_preset(PRESET_FULL_RECT); l.offset_left = 34 * UI.S; l.offset_top = 30 * UI.S; l.offset_right = -8 * UI.S; l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; l.mouse_filter = MOUSE_FILTER_IGNORE; b.add_child(l); return b
 
 # A new node, ready to be seen where Godot's own default would be blank.
 static func make(type: String, into: Node = null) -> Node:
