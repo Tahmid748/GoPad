@@ -49,7 +49,7 @@ To add an iPad model, add a line to `app/addons/gopad/ipad/devices.json`.
 | AnimationPlayer | Animate | Move the marker, move the object, and the change is recorded |
 | AnimatedSprite2D, AnimatedSprite3D | Frames | Add pictures or cut up a sprite sheet |
 | TileMapLayer | Tiles | Paint the level with tiles |
-| Paths, polygons, lines, walkable areas | Points | Drag the dots |
+| Paths, polygons, lines, walkable areas | Edit points | Drag the dots |
 | CollisionShape2D, CollisionShape3D | Shape | Pick a shape, pull its dots, or fit it to the object |
 
 Every other node has a settings page in plain words. **All settings** opens Godot's full inspector.
