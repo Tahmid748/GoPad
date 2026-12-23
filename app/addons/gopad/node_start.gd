@@ -28,7 +28,6 @@ static func make(type: String, parent: Node = null) -> Node:
 	elif n is CollisionPolygon3D: n.polygon = PackedVector2Array([Vector2(-.5, -.5), Vector2(.5, -.5), Vector2(.5, .5), Vector2(-.5, .5)])
 	elif n is Sprite2D or n is Sprite3D: n.texture = blank(200 if flat else 100)
 	elif n is TouchScreenButton: n.texture_normal = dot(128, true); n.shape = CircleShape2D.new(); n.shape.radius = 64
-	elif n is AnimatedSprite2D or n is AnimatedSprite3D: n.sprite_frames = SpriteFrames.new(); n.sprite_frames.add_frame("default", blank(200 if flat else 100))
 	elif n is Camera3D: n.rotation_degrees.x = -20
 	elif n is DirectionalLight3D: n.rotation_degrees = Vector3(-50, 30, 0); n.shadow_enabled = true
 	elif n is SpotLight3D: n.rotation_degrees.x = -90; n.spot_range = 8; n.spot_angle = 35
