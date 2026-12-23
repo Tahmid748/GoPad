@@ -86,17 +86,29 @@ func rect_of(n: Node) -> Rect2:
 	var r := Rect2()
 	if n is Control: r = n.get_global_rect()
 	elif n is Sprite2D and n.texture: r = n.get_global_transform() * n.get_rect()
+	elif n is AnimatedSprite2D and first_frame(n): var s: Vector2 = first_frame(n).get_size(); r = n.get_global_transform() * Rect2(n.offset - (s / 2 if n.centered else Vector2.ZERO), s)
+	elif n is TileMapLayer and n.tile_set and n.get_used_rect().has_area():
+		var u: Rect2i = n.get_used_rect(); var e := u.end - Vector2i.ONE; var t := Rect2(n.map_to_local(u.position), Vector2.ZERO)
+		for c in [e, Vector2i(e.x, u.position.y), Vector2i(u.position.x, e.y)]: t = t.expand(n.map_to_local(c))
+		var h := Vector2(n.tile_set.tile_size) / 2; r = n.get_global_transform() * t.grow_individual(h.x, h.y, h.x, h.y)
 	elif n is Node2D: r = Rect2(n.global_position - Vector2(24, 24), Vector2(48, 48))
 	var l: CanvasLayer = n.get_canvas_layer_node() if n is CanvasItem else null
 	return xf() * ((l.get_final_transform() * r) if l else r)
+
+func first_frame(n: AnimatedSprite2D) -> Texture2D: # the picture it shows now
+	return n.sprite_frames.get_frame_texture(n.animation, n.frame) if n.sprite_frames and n.sprite_frames.has_animation(n.animation) and n.frame < n.sprite_frames.get_frame_count(n.animation) else null
+func on_tile(n: Node, p: Vector2) -> bool: # a tile layer covers a lot, but only its tiles can be tapped
+	if not n is TileMapLayer or n.tile_set == null or not n.get_used_rect().has_area(): return true
+	var l: CanvasLayer = n.get_canvas_layer_node(); var x: Transform2D = xf() * (l.get_final_transform() if l else Transform2D()) * n.get_global_transform()
+	return n.get_cell_source_id(n.local_to_map(x.affine_inverse() * p)) != -1
 
 func pick(p: Vector2) -> Node:
 	var list := root.find_children("*", "CanvasItem", true, false)
 	list.reverse()
 	for n in list:
-		if n.owner == root and not locked(n) and (n.visible or n == sel) and rect_of(n).grow(6 * UI.S).has_point(p): return n
+		if n.owner == root and not locked(n) and (n.visible or n == sel) and rect_of(n).grow(6 * UI.S).has_point(p) and on_tile(n, p): return n
 	return null
-func can_drag(n: Node) -> bool: return not (n is Control and n.get_parent() is Container)
+func can_drag(n: Node) -> bool: return not (n is Control and n.get_parent() is Container) and not (n is TileMapLayer and n != sel) # a finger on a level of tiles moves the view, unless the layer is chosen
 func state(n: Node) -> Dictionary:
 	if n is Control: return {"offset_left": n.offset_left, "offset_top": n.offset_top, "offset_right": n.offset_right, "offset_bottom": n.offset_bottom}
 	return {"position": n.position}

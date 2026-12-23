@@ -40,7 +40,9 @@ func on_message(what: String, d: Array) -> bool:
 		"set":
 			var n := at(d[0]); var v: Variant = d[2]
 			if v is Dictionary and v.has("gopad_file"): v = load(v.gopad_file)
+			var on: bool = n and d[1] == "sprite_frames" and n.is_playing() # new frames stop a sprite; carry on
 			if n: n.set(d[1], v)
+			if on and v: n.play()
 		"add":
 			var p := at(d[0])
 			if p:
