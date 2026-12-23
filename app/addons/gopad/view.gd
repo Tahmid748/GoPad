@@ -3,6 +3,7 @@ extends Control
 # Shared touch and mouse handling for the 3D and 2D views.
 
 const UI := preload("res://addons/gopad/ui.gd")
+const Outlines := preload("res://addons/gopad/outlines.gd")
 signal picked(node: Node)
 signal add_wanted(where: Vector2)
 signal touched
@@ -107,6 +108,7 @@ func moved(id: int, p: Vector2) -> void:
 	if one.is_empty() or one.id != id: return
 	if one.kind == "":
 		if p.distance_to(one.at) < 7 * UI.S: return
+		if one.hit and Outlines.inner(self, one.hit): one.hit = sel # an icon inside the selected object: move all of it
 		if one.handle != "": begin(one.handle)
 		elif not one.alt and one.hit and not locked(one.hit) and can_drag(one.hit):
 			if sel != one.hit: picked.emit(one.hit)
