@@ -78,7 +78,7 @@ func run(shell: Control) -> void:
 	await press(find_tile("Pine")); await wait(); ok("add tree", r.get_child_count() == n0 + 1 and g.sel.name.begins_with("Pine"), g.sel.name if g.sel else "")
 	var kids: int = g.sel.get_child_count(); g.copy(); ok("copy", r.get_child_count() == n0 + 2 and g.sel.get_child_count() == kids and g.sel.get_child(0).owner == r)
 	g.remove(); ok("delete", r.get_child_count() == n0 + 1); g.undo(); ok("undo delete", r.get_child_count() == n0 + 2); g.undo(); g.undo(); ok("undo adds", r.get_child_count() == n0)
-	await press(g.pill); await press(find("2D and UI", g.tray)); g.tray.hide(); await wait(10)
+	await press(g.pill); await press(find("2D", g.tray)); g.tray.hide(); await wait(10)
 	var l: Label = r.get_node("Screen/Coin counter"); await click(g.v2.rect_of(l).get_center()); ok("2D select", g.sel == l, g.sel)
 	var lp := l.position; await drag(g.v2.rect_of(l).get_center(), g.v2.rect_of(l).get_center() + Vector2(120, 40)); ok("2D drag", l.position != lp, l.position)
 	await press(find("Settings", g.bar)); await shot("9_2d"); g.settings.closed.emit(); g.undo(); ok("2D undo", l.position == lp)

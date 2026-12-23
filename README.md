@@ -39,7 +39,9 @@ To add an iPad model, add a line to `app/addons/gopad/ipad/devices.json`.
 | Path in `app/addons/gopad` | What it does |
 |---|---|
 | `shell.gd` | Main screen: top drop-down, bottom bar, Add, Play |
-| `view.gd`, `view3d.gd`, `view2d.gd` | Touch gestures, 3D view, 2D and UI view |
+| `view.gd`, `view3d.gd`, `view2d.gd` | Touch gestures, 3D view, 2D view |
+| `files_panel.gd`, `file_ops.gd` | Files browser; moving, copying and deleting while keeping links between files working |
+| `node_list.gd` | Every kind of node, with search |
 | `script_view.gd` | Script editor and its focus mode |
 | `settings_panel.gd` | Simple settings, and Godot's full inspector |
 | `game_box.gd`, `live.gd` | Embeds the running game; sends level and script changes to it |
@@ -50,11 +52,12 @@ To add an iPad model, add a line to `app/addons/gopad/ipad/devices.json`.
 
 ## Test
 
-From Git Bash. Set `GODOT` to your Godot console EXE first. Tests send simulated input to GoPad's own window and don't take over your mouse. They run on a temporary copy, so your level is safe.
+From Git Bash. Set `GODOT` to your Godot console EXE first. Tests send simulated input to GoPad's own window and don't take over your mouse. They run on a temporary copy, so your level is safe, and play no sound. Set `RUN` to a different name for each run if you run several at once.
 
 ```sh
 AT=100,100 sh app/tools/run_test.sh --gopad-window=100,100,1180,690
 AT=100,100 sh app/tools/run_test.sh --gopad-ipad --gopad-screen=0
+AT=100,100 sh app/tools/run_test.sh --gopad-ipad --gopad-screen=0 --files
 ```
 
 `AT` is where the window first opens; `--gopad-screen` is the monitor number, starting at 0.

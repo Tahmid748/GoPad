@@ -94,7 +94,7 @@ Passed on the PC on 2026-12-23, as separate automated checks: reshaping in iPad 
 
 Run the shape tests without a window: `Godot --headless --path app --script res://tools/test_shape.gd`
 
-Run the touch tests by adding `--model` to any `run_test.sh` command in `README.md`. Tests play no sound. `NAME=GoPad-3d` in front keeps a run apart from another one going on at the same time.
+Run the touch tests by adding `--model` to any `run_test.sh` command in `README.md`. Tests play no sound. `RUN=3d` in front keeps a run apart from another one going on at the same time.
 
 **Known:** after a test that plays the game, Godot prints `data.tree is null` as it quits. It comes from the engine, nothing fails, and the cause is not found.
 

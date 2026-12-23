@@ -11,6 +11,8 @@ var yaw := .5
 var tilt := .5
 var tris := {}
 var ed := {}
+var lamp: DirectionalLight3D # only for looking, in scenes without a light or sky of their own
+var plain: Environment
 
 func _init() -> void:
 	super()
@@ -25,6 +27,8 @@ func _init() -> void:
 	cam.fov = 42
 	cam.cull_mask = (1 << 20) - 1
 	port.add_child(cam)
+	lamp = DirectionalLight3D.new(); lamp.rotation_degrees = Vector3(-50, 25, 0); lamp.hide(); port.add_child(lamp)
+	plain = Environment.new(); plain.background_mode = Environment.BG_COLOR; plain.background_color = Color("3a3a42"); plain.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; plain.ambient_light_color = Color.WHITE; plain.ambient_light_energy = .5
 	box.add_child(port)
 	add_child(box)
 	make_overlay()
@@ -36,6 +40,11 @@ func set_root(r: Node) -> void:
 		port.world_3d = r.get_viewport().find_world_3d()
 		cam.current = true
 	aim()
+
+func preview_light() -> void:
+	if not live(): return
+	lamp.visible = root.find_children("*", "DirectionalLight3D", true, false).is_empty() and not root is DirectionalLight3D
+	cam.environment = plain if root.find_children("*", "WorldEnvironment", true, false).is_empty() else null
 
 func aim() -> void:
 	cam.position = target + Vector3(sin(yaw) * cos(tilt), sin(tilt), cos(yaw) * cos(tilt)) * dist

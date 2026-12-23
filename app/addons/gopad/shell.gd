@@ -3,6 +3,8 @@ extends Control
 # GoPad's main screen. Everything here works on the real scene open in Godot.
 
 const UI := preload("res://addons/gopad/ui.gd")
+const Ops := preload("res://addons/gopad/file_ops.gd")
+const NodeList := preload("res://addons/gopad/node_list.gd")
 const UI_ITEMS := [["Text", "text", "Label"], ["Button", "button", "Button"], ["Panel", "panel", "Panel"], ["Picture", "image", "TextureRect"], ["Progress bar", "bar", "ProgressBar"], ["Slider", "sliders", "HSlider"], ["Text field", "input", "LineEdit"], ["Color block", "panel", "ColorRect"]]
 
 var plugin: EditorPlugin
@@ -42,6 +44,12 @@ var game_box: Control = preload("res://addons/gopad/game_box.gd").new()
 var in_game := false # looking at the running game, not the level
 var undo_card: Control
 var sent_shape := []
+var shown_sel: Node # last node the list scrolled to
+var last_scene := "?"
+var cams := {} # where you were looking in each scene
+var busy_files := false
+var empty_l: Label
+var files_ui: PanelContainer = preload("res://addons/gopad/files_panel.gd").new()
 
 func root() -> Node: return EditorInterface.get_edited_scene_root()
 
@@ -77,7 +85,8 @@ func take_over() -> void:
 		if a.begins_with("--gopad-window="):
 			var n := a.get_slice("=", 1).split_floats(","); var w := get_window()
 			w.mode = Window.MODE_WINDOWED; w.position = Vector2i(n[0], n[1]); w.size = Vector2i(n[2], n[3])
-		if a == "--gopad-test": load("res://tools/test_model.gd" if "--model" in OS.get_cmdline_user_args() else "res://tools/test_gopad.gd").new().run(self)
+		if a == "--gopad-test":
+			var also := OS.get_cmdline_user_args(); load("res://tools/test_%s.gd" % ("model" if "--model" in also else "files" if "--files" in also else "gopad")).new().run(self)
 
 func cover(on: bool) -> void:
 	if on:
@@ -96,8 +105,17 @@ func close() -> void: cover(false)
 
 func on_scene_changed(r: Node) -> void:
 	end_reshape()
+	if busy_files: return # files are moving; one update follows at the end
 	sel = null; v3.sel = null; v2.sel = null
-	v3.set_root(r); v2.set_root(r); refresh()
+	v3.set_root(r); v2.set_root(r)
+	var now := r.scene_file_path if r else ""
+	if now != last_scene: # come back to where you were looking in this scene
+		cams[last_scene] = [v3.target, v3.dist, v3.yaw, v3.tilt]
+		if cams.has(now): var c: Array = cams[now]; v3.target = c[0]; v3.dist = c[1]; v3.yaw = c[2]; v3.tilt = c[3]
+		elif last_scene != "?": v3.target = Vector3.ZERO; v3.dist = 26 if r and Ops.scene_kind(now)[1] else 14; v3.yaw = .5; v3.tilt = .5
+		v3.aim(); last_scene = now
+		if r: var was := in_game; set_flat(r is CanvasItem); if was: show_game(true)
+	refresh()
 
 func build() -> void:
 	pill = UI.button("", "down", func(): tray.visible = not tray.visible; if tray.visible: fill_tray())
@@ -122,6 +140,9 @@ func build() -> void:
 	code.closed.connect(func(): code.hide(); refresh()); code.play_wanted.connect(play); code.saved.connect(live.script)
 	sheet = ColorRect.new(); sheet.color = Color(0, 0, 0, .5); sheet.set_anchors_preset(PRESET_FULL_RECT); stage.add_child(sheet); sheet.hide()
 	sheet.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed: sheet.hide())
+	sheet.visibility_changed.connect(func(): if not sheet.visible: clear_sheet())
+	files_ui.shell = self
+	empty_l = UI.label("", 18, UI.SUB); empty_l.set_anchors_and_offsets_preset(PRESET_CENTER); empty_l.grow_horizontal = GROW_DIRECTION_BOTH; empty_l.mouse_filter = MOUSE_FILTER_IGNORE; stage.add_child(empty_l); stage.move_child(empty_l, v2.get_index() + 1)
 	playing = ColorRect.new(); playing.color = UI.PANEL; playing.set_anchors_preset(PRESET_FULL_RECT); stage.add_child(playing); stage.move_child(playing, v2.get_index() + 1); playing.hide()
 	var c := CenterContainer.new(); c.set_anchors_preset(PRESET_FULL_RECT); playing.add_child(c)
 	c.add_child(UI.label("Starting your game...", 22, UI.SUB))
@@ -142,10 +163,13 @@ func arrange() -> void:
 	for c in [bar, add_b.get_parent().get_parent()]: c.offset_bottom = -low; c.offset_top = -low
 	var m := 12 * UI.S; var narrow := size.x < 700 * UI.S
 	var h := minf(size.y - 180 * UI.S, size.y - 92 * UI.S - UI.keyboard_height(self))
-	side.size = Vector2(270 * UI.S, h); place_side(side_t)
+	side.size = Vector2(310 * UI.S, h); place_side(side_t)
 	var w := 310 * UI.S
 	settings.size = Vector2(minf(w, size.x - m * 2), h if not narrow else size.y * .5); settings.position = Vector2(size.x - settings.size.x - m, 80 * UI.S if not narrow else size.y * .5 - 84 * UI.S)
 	if v2 and not v2.fitted: v2.fit()
+	if sheet and sheet.get_child_count():
+		sheet.get_child(0).offset_bottom = -UI.keyboard_height(self)
+		for c in sheet.get_child(0).get_children(): if c.has_method("fit"): c.fit()
 
 func toast(t: String) -> void:
 	toast_l.get_child(0).get_child(0).text = t; toast_l.show(); toast_t = Time.get_ticks_msec() + 1700
@@ -187,14 +211,14 @@ func send_shape() -> void:
 func fill_tray() -> void:
 	toast_l.hide()
 	for c in tray.get_children(): tray.remove_child(c); c.queue_free()
-	var a := UI.button("3D level", "cube", set_flat.bind(false), "fill" if flat else "on"); var b := UI.button("2D and UI", "screen", set_flat.bind(true), "on" if flat else "fill")
+	var a := UI.button("3D level", "cube", set_flat.bind(false), "fill" if flat else "on"); var b := UI.button("2D", "screen", set_flat.bind(true), "on" if flat else "fill")
 	var tabs := [a, b]
 	if EditorInterface.is_playing_scene():
 		tabs.push_front(UI.button("Game", "play", show_game.bind(true), "on" if in_game else "fill"))
 		if in_game: UI.style(a, "fill"); UI.style(b, "fill")
 	for x in tabs: x.size_flags_horizontal = SIZE_EXPAND_FILL
 	var g := GridContainer.new(); g.columns = 4
-	for t in [["Files", "folder", open_side.bind("files")], ["Scripts", "code", open_side.bind("scripts")], ["Settings", "sliders", open_settings],
+	for t in [["New scene", "plus", open_files.bind(true)], ["Files", "folder", open_files], ["Scripts", "code", open_side.bind("scripts")],
 			["Save", "save", func(): save(); toast("Saved")], ["Full Godot", "godot", func(): tray.hide(); cover(false)]]:
 		if frame and t[0] == "Full Godot": continue
 		g.add_child(UI.button(t[0], t[1], use_tool.bind(t[0], t[2]), "tile"))
@@ -248,7 +272,8 @@ func select(n: Node) -> void:
 
 func refresh() -> void:
 	if bar == null: return
-	var r := root()
+	var r := root(); v3.preview_light()
+	empty_l.text = "Nothing here yet. Tap + to add something." if r and r.get_child_count() == 0 else ""; empty_l.visible = not in_game
 	pill.text = String(r.name) if r else "No level open"
 	for c in bar.get_children(): bar.remove_child(c); c.queue_free()
 	if vm.visible: bar.show(); bar.add_child(UI.row(preload("res://addons/gopad/model/model_bar.gd").tools(vm, end_reshape))); bar.reset_size(); vm.overlay.queue_redraw(); return
@@ -306,8 +331,9 @@ func insert(what: String, n: Node, parent: Node, kids: Array) -> void:
 	ur().add_do_method(parent, "add_child", n, true); ur().add_do_property(n, "owner", root())
 	for k in kids: ur().add_do_property(k, "owner", root())
 	ur().add_do_reference(n); ur().add_undo_method(parent, "remove_child", n); ur().commit_action()
-	select(n)
+	jump_to(n); clear_tris()
 
+func clear_tris() -> void: v3.tris.clear()
 func copy() -> void:
 	var n := sel.duplicate(); var kids := []
 	for k in sel.find_children("*", "", true, false): if k.owner == root(): kids.append(n.get_node(sel.get_path_to(k)))
@@ -342,16 +368,18 @@ func open_side(kind: String) -> void:
 	if side_open and side_kind == kind: close_side(); return
 	side_kind = kind; arrange(); slide_side(true)
 	for c in side.get_children(): side.remove_child(c); c.queue_free()
-	var top := UI.row([UI.label("  " + kind.capitalize(), 18, UI.INK, true), UI.gap(), UI.button("", "x", close_side)])
+	var tabs := []
+	for k in ["nodes", "scripts"]: tabs.append(UI.button(k.capitalize(), "", func(): if side_kind != k: open_side(k), "on" if k == kind else "fill"))
+	var top := UI.row(tabs + [UI.gap(), UI.button("", "x", close_side)]); shown_sel = null
 	if kind == "nodes":
-		tree = Tree.new(); tree.columns = 2; tree.set_column_expand(1, false); tree.set_column_custom_minimum_width(1, int(40 * UI.S)); tree.size_flags_vertical = SIZE_EXPAND_FILL; tree.focus_mode = FOCUS_NONE
+		tree = Tree.new(); tree.columns = 2; tree.set_column_expand(1, false); tree.set_column_custom_minimum_width(1, int(76 * UI.S)); tree.size_flags_vertical = SIZE_EXPAND_FILL; tree.focus_mode = FOCUS_NONE
 		tree.gui_input.connect(tap_tree)
-		tree.button_clicked.connect(func(i, _c, _id, _m): var n = i.get_metadata(0); set_prop("Show or hide", n, {"visible": not n.visible}))
-		side.add_child(UI.row([top, tree], true)); fill_nodes()
+		var more := UI.button("Add node", "plus", open_nodes, "fill")
+		side.add_child(UI.row([top, tree, more], true)); fill_nodes()
 	else:
 		var v := VBoxContainer.new()
-		for f in files("res://", "gd" if kind == "scripts" else "tscn"):
-			var b := UI.button(f.get_file().get_basename().capitalize(), "code" if kind == "scripts" else "cube", func(): if kind == "scripts": open_script(f) else: save(); EditorInterface.open_scene_from_path(f); close_side())
+		for f in files("res://", "gd"):
+			var b := UI.button(f.get_file().get_basename().capitalize(), "code", open_script.bind(f))
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT; v.add_child(b)
 		side.add_child(UI.row([top, UI.scroll(v)], true))
 
@@ -374,9 +402,15 @@ func tap_tree(e: InputEvent) -> void:
 	if not e is InputEventMouseButton or e.button_index != MOUSE_BUTTON_LEFT: return
 	var i := tree.get_item_at_position(e.position)
 	if e.pressed: press = {"at": e.position, "item": i, "shut": i.collapsed if i else false}; return
-	if press.is_empty() or i == null or i != press.item or e.position.distance_to(press.at) > 10 * UI.S or i.collapsed != press.shut or tree.get_column_at_position(e.position) != 0:
+	if press.is_empty() or i == null or i != press.item or e.position.distance_to(press.at) > 10 * UI.S or i.collapsed != press.shut:
 		fill_nodes.call_deferred(); return
 	var n = i.get_metadata(0)
+	if tree.get_column_at_position(e.position) != 0: # Godot's own row buttons check the real mouse, which a finger isn't
+		match tree.get_button_id_at_position(e.position):
+			1: open_script.call_deferred(n.get_script().resource_path)
+			0: set_prop.call_deferred("Show or hide", n, {"visible": not n.visible})
+			_: fill_nodes.call_deferred()
+		return
 	if is_instance_valid(n): pick_node.call_deferred(n)
 func pick_node(n: Node) -> void:
 	if n != sel: jump_to(n)
@@ -400,6 +434,7 @@ func fill_nodes() -> void:
 		closed[it.get_metadata(0)] = it.collapsed
 		it = it.get_next_in_tree()
 	tree.clear(); add_item(root(), null, closed)
+	shown_sel = sel
 	settle_list.call_deferred(y)
 # Keep the list where it was, moving only if the selected node would be out of sight.
 func settle_list(y: float) -> void:
@@ -411,26 +446,67 @@ func settle_list(y: float) -> void:
 	if r.position.y < r.size.y or r.end.y > tree.size.y: tree.scroll_to_item(i, true)
 func add_item(n: Node, parent: TreeItem, closed: Dictionary) -> void:
 	var i := tree.create_item(parent); i.set_text(0, n.name); i.set_metadata(0, n)
-	var base := EditorInterface.get_base_control()
-	i.set_icon(0, base.get_theme_icon(n.get_class() if base.has_theme_icon(n.get_class(), "EditorIcons") else "Node", "EditorIcons"))
-	if "visible" in n and n != root(): i.add_button(1, UI.icon("eye" if n.visible else "eye_off", 18))
+	i.set_icon(0, node_icon(n.get_class()))
+	var s: Script = n.get_script()
+	if s and s.resource_path.get_extension() == "gd" and not "::" in s.resource_path: i.add_button(1, UI.icon("code", 18), 1, false, "Open script")
+	if "visible" in n and n != root(): i.add_button(1, UI.icon("eye" if n.visible else "eye_off", 18), 0)
 	for c in n.get_children(): if c.owner == root(): add_item(c, i, closed)
-	i.collapsed = closed.get(n, n != root() and not n is CanvasLayer)
+	var around_new := sel != shown_sel and is_instance_valid(sel) and n.is_ancestor_of(sel) # show a newly picked node
+	i.collapsed = not around_new and closed.get(n, n != root() and not n is CanvasLayer)
 	if n == sel: i.select(0)
 
+func node_icon(type: String) -> Texture2D:
+	var base := EditorInterface.get_base_control(); return base.get_theme_icon(type if base.has_theme_icon(type, "EditorIcons") else "Node", "EditorIcons")
+
+# ---- Files ----
+func open_files(new := false) -> void:
+	show_sheet(files_ui)
+	if new: files_ui.new_page()
+	else: files_ui.home()
+func open_scene(f: String) -> void:
+	sheet.hide(); save(); EditorInterface.open_scene_from_path(f)
+# Do something to files that may close and reopen scenes, then show the result once.
+func with_files(what: Callable) -> String:
+	if settings.visible: settings.closed.emit()
+	var was := String(root().name) if root() else ""; select(null); code.dirty = false; busy_files = true; var e: String = what.call(); busy_files = false
+	if root() == null and Ops.main_scene() != "" and FileAccess.file_exists(Ops.main_scene()): EditorInterface.open_scene_from_path(Ops.main_scene())
+	if root() and root().name == was: last_scene = root().scene_file_path # same scene at a new address: keep the view
+	on_scene_changed(root()); return e
+func can_place(f: String) -> bool:
+	if root() == null or not ResourceLoader.exists(f) or Ops.contains(f, root().scene_file_path): return false
+	return not flat or not Ops.is_3d(f)
+
+func clear_sheet() -> void:
+	for c in sheet.get_children():
+		if files_ui.get_parent() == c: c.remove_child(files_ui)
+		sheet.remove_child(c); c.queue_free()
+func show_sheet(p: Control) -> void:
+	tray.hide(); toast_l.hide(); clear_sheet()
+	var c := CenterContainer.new(); c.set_anchors_preset(PRESET_FULL_RECT); c.mouse_filter = MOUSE_FILTER_IGNORE; sheet.add_child(c); c.add_child(p); sheet.show()
+
 # ---- Adding ----
-func open_add() -> void:
-	tray.hide(); toast_l.hide()
-	for c in sheet.get_children(): sheet.remove_child(c); c.queue_free()
-	var c := CenterContainer.new(); c.set_anchors_preset(PRESET_FULL_RECT); c.mouse_filter = MOUSE_FILTER_IGNORE; sheet.add_child(c)
-	var g := GridContainer.new(); g.columns = clampi(int((size.x - 90 * UI.S) / (126 * UI.S)), 2, 5)
-	if flat:
-		for t in UI_ITEMS: g.add_child(tile(t[0], UI.icon(t[1], 44), add_ui.bind(t[2], t[0])))
-	else:
-		for f in files("res://objects", "tscn"): g.add_child(tile(f.get_file().get_basename().capitalize(), picture(f), add_object.bind(f)))
-	var s := UI.scroll(g); s.custom_minimum_size = Vector2(g.columns * 126 * UI.S + 14 * UI.S, minf(size.y - 190 * UI.S, ceilf(g.get_child_count() / float(g.columns)) * 130 * UI.S))
+func open_nodes() -> void:
+	add_at = Vector2(-1, -1); open_add("nodes", sel if is_instance_valid(sel) else root())
+func open_add(tab := "ready", into: Node = null) -> void:
+	if root() == null: open_files(true); return
 	var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", UI.box(UI.PANEL, 24, 16, 14))
-	p.add_child(UI.row([UI.row([UI.label("Add to the screen" if flat else "Add to your level", 22, UI.INK, true), UI.gap(), UI.button("", "x", sheet.hide)]), s], true)); c.add_child(p); sheet.show()
+	var g := GridContainer.new(); g.columns = clampi(int((size.x - 90 * UI.S) / (126 * UI.S)), 2, 5); var wide := g.columns * 126 * UI.S + 14 * UI.S
+	var tabs := [UI.button("Ready-made", "", open_add.bind("ready", into), "on" if tab == "ready" else "fill"), UI.button("Nodes", "", open_add.bind("nodes", into), "on" if tab == "nodes" else "fill")]
+	var top := UI.row([UI.label("Add", 22, UI.INK, true), UI.gap()] + tabs + [UI.gap(), UI.button("", "x", sheet.hide)])
+	var body: Control
+	if tab == "nodes":
+		body = NodeList.new(); body.setup(self, into if into else root())
+		body.custom_minimum_size = Vector2(wide, minf(size.y - 190 * UI.S, 620 * UI.S))
+		p.set_script(preload("res://addons/gopad/sheet_fit.gd")); p.body = body; p.shell = self
+	else:
+		if flat:
+			for t in UI_ITEMS: g.add_child(tile(t[0], UI.icon(t[1], 44), add_ui.bind(t[2], t[0])))
+		else:
+			for f in files("res://", "tscn"):
+				var k := Ops.scene_kind(f)
+				if ClassDB.is_parent_class(k[0], "Node3D") and not k[1] and can_place(f): g.add_child(tile(f.get_file().get_basename().capitalize(), picture(f), add_object.bind(f)))
+		body = UI.scroll(g); body.custom_minimum_size = Vector2(wide, minf(size.y - 190 * UI.S, ceilf(g.get_child_count() / float(g.columns)) * 130 * UI.S))
+	p.add_child(UI.row([top, body], true)); show_sheet(p)
 
 func tile(text: String, tex: Texture2D, cb: Callable) -> Button:
 	var b := UI.button("", "", func(): sheet.hide(); cb.call(), "tile"); b.custom_minimum_size = Vector2(120, 122) * UI.S
@@ -439,18 +515,28 @@ func tile(text: String, tex: Texture2D, cb: Callable) -> Button:
 	return b
 
 func picture(f: String) -> Texture2D:
-	if UI.cache.has(f): return UI.cache[f]
+	var key := f + str(FileAccess.get_modified_time(f)) # a changed scene gets a new picture
+	if UI.cache.has(key): return UI.cache[key]
 	var vp := SubViewport.new(); vp.size = Vector2(220, 170) * UI.S; vp.own_world_3d = true; vp.msaa_3d = Viewport.MSAA_4X; vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	var n: Node3D = load(f).instantiate(); add_child(vp); vp.add_child(n)
+	for x in n.find_children("*", "CanvasLayer", true, false): x.hide()
 	var c := Camera3D.new(); c.fov = 30; var e := Environment.new(); e.background_mode = Environment.BG_COLOR; e.background_color = UI.FIELD; e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color.WHITE; e.ambient_light_energy = .55; c.environment = e; c.cull_mask = (1 << 20) - 1; vp.add_child(c)
 	var sun := DirectionalLight3D.new(); sun.rotation_degrees = Vector3(-50, 25, 0); vp.add_child(sun)
-	var b: AABB = v3.bounds(n); c.look_at_from_position(b.get_center() + Vector3(.55, .45, 1).normalized() * b.size.length() * 2.05, b.get_center()); c.current = true
-	UI.cache[f] = vp.get_texture(); return UI.cache[f]
+	var b := AABB(); var first := true
+	for x in n.get_children() if n.get_child_count() else [n]: # leave out huge things like the sea
+		var a: AABB = v3.bounds(x) if x is Node3D and not (x is Light3D or x is Camera3D) else AABB()
+		if a.size != Vector3.ZERO and a.size.length() < 60: b = a if first else b.merge(a); first = false
+	if first: b = AABB(-Vector3.ONE, Vector3.ONE * 2)
+	c.look_at_from_position(b.get_center() + Vector3(.55, .45, 1).normalized() * b.size.length() * 2.05, b.get_center()); c.current = true
+	UI.cache[key] = vp.get_texture(); return UI.cache[key]
 
-func add_object(f: String) -> void:
+# linked: stays tied to its scene file, so changing that file changes it everywhere.
+func add_object(f: String, linked := false) -> void:
 	if root() == null: return
-	var n: Node3D = load(f).instantiate(); var kids := []
-	if n.get_script() == null:
+	var any: Node = load(f).instantiate(); var kids := []
+	if not any is Node3D: insert("Add " + any.name, any, root(), []); return
+	var n: Node3D = any
+	if not linked and n.get_script() == null:
 		n.scene_file_path = ""; kids = n.find_children("*", "", true, false)
 		for k in kids: k.owner = null
 	var p: Vector3 = v3.ground(add_at if add_at.x >= 0 else v3.size / 2)
@@ -475,6 +561,18 @@ func add_ui(type: String, title: String) -> void:
 	n.position = (at - s / 2).snapped(Vector2(4, 4)); n.size = s
 	insert("Add " + title, n, parent, [])
 
+func add_node(type: String, parent: Node) -> void:
+	if root() == null or not is_instance_valid(parent): return
+	if parent == root() and UI_ITEMS.any(func(t): return t[2] == type): add_ui(type, type); return
+	var n: Node = NodeList.make(type)
+	if n == null: toast("Couldn't add " + type); return
+	if n is Node3D and parent == root():
+		var p: Vector3 = v3.ground(add_at if add_at.x >= 0 else v3.size / 2); n.position = p.snapped(Vector3(.5, .01, .5)) if v3.snap else p
+		if n is MeshInstance3D: n.position.y += .5
+	elif n is Node2D and parent == root(): n.position = (v2.xf().affine_inverse() * add_at if add_at.x >= 0 else v2.screen() / 2).snapped(Vector2(4, 4))
+	elif n is Control and not parent is Container and n.size.length() < 8: n.size = Vector2(200, 200); n.position = v2.screen() / 2 - n.size / 2 if parent == root() else Vector2.ZERO
+	insert("Add " + type, n, parent, []); toast("%s added to %s" % [n.name, parent.name])
+
 # ---- Scripts and playing ----
 func edit_script() -> void:
 	var s: Script = sel.get_script()
@@ -496,13 +594,15 @@ func play() -> void:
 	tray.hide(); save()
 	if EditorInterface.is_playing_scene(): show_game(true); return
 	game_box.before_play(); live.begin()
-	if root() and root().scene_file_path.get_base_dir() == "res://": EditorInterface.play_current_scene()
+	var here := root().scene_file_path if root() else "" # an object on its own is not a game, so then the main scene plays
+	if here != "" and (flat or Ops.scene_kind(here)[1] or Ops.main_scene() == ""): EditorInterface.play_current_scene()
 	else: EditorInterface.play_main_scene()
 
 func _input(e: InputEvent) -> void:
 	if not stage.visible or not e is InputEventKey or not e.pressed or code.visible: return
 	var f := get_viewport().gui_get_focus_owner()
 	if f is LineEdit or f is TextEdit: return
+	if sheet.visible and e.keycode != KEY_ESCAPE: return
 	var cmd: bool = e.is_command_or_control_pressed()
 	if cmd and e.keycode == KEY_Z:
 		if e.shift_pressed: redo()
