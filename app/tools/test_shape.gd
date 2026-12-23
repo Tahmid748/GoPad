@@ -1,0 +1,119 @@
+extends SceneTree
+# Tests the modeller's shapes, without a window. Saves only to user://.
+#   Godot --headless --path app --script res://tools/test_shape.gd
+
+const Shape := preload("res://addons/gopad/model/shape.gd")
+var fails := 0
+var passes := 0
+
+func ok(what: String, good: bool, info: Variant = "") -> void:
+	if good: passes += 1
+	else: fails += 1; print("FAIL %s  %s" % [what, info])
+
+# Area, volume, and whether every triangle's normal agrees with its direction.
+func measure(m: Mesh) -> Dictionary:
+	var out := {"area": 0.0, "volume": 0.0, "wrong": 0, "tris": 0}
+	for s in m.get_surface_count():
+		var a := m.surface_get_arrays(s); var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+		var ids: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
+		for i in range(0, ids.size(), 3):
+			var p := v[ids[i]]; var q := v[ids[i + 1]]; var r := v[ids[i + 2]]; var c := (r - p).cross(q - p)
+			out.area += c.length() / 2; out.volume += p.dot(r.cross(q)) / 6; out.tris += 1
+			if c.length() > .0000001 and c.dot(n[ids[i]]) <= 0: out.wrong += 1
+	return out
+
+func check(what: String, m: Mesh, s: RefCounted) -> void:
+	ok(what + " converts", s != null)
+	if s == null: return
+	ok(what + " has no problems", s.problems().is_empty(), s.problems())
+	var b: ArrayMesh = s.bake(); var x := m.get_aabb(); var y := b.get_aabb()
+	ok(what + " keeps its size", x.position.distance_to(y.position) < .0001 and x.size.distance_to(y.size) < .0001, [x, y])
+	var p := measure(m); var q := measure(b)
+	ok(what + " keeps its surface", absf(p.area - q.area) < maxf(p.area, .001) * .001, [p, q])
+	ok(what + " keeps its volume", absf(p.volume - q.volume) < maxf(absf(p.volume), .001) * .001, [p, q])
+	ok(what + " faces outwards", q.wrong == 0, q)
+	var again: RefCounted = Shape.from_mesh(b)
+	ok(what + " reads back the same", again != null and s.same_as(again))
+
+func reload(m: Mesh, ext: String) -> Mesh:
+	var r := Node3D.new(); var i := MeshInstance3D.new(); i.mesh = m; r.add_child(i); i.owner = r
+	var p := PackedScene.new(); p.pack(r); r.free()
+	var f := "user://shape_test." + ext; ResourceSaver.save(p, f)
+	var n: Node = ResourceLoader.load(f, "", ResourceLoader.CACHE_MODE_IGNORE).instantiate(); var out: Mesh = n.get_child(0).mesh
+	n.free(); DirAccess.remove_absolute(f); return out
+
+func corners(s: RefCounted) -> Dictionary:
+	var out := {}
+	for f in s.faces: out[f.size()] = out.get(f.size(), 0) + 1
+	return out
+
+func _init() -> void:
+	basics(); samples(); odd_ones(); damage(); speed()
+	print("SHAPE TESTS: %d passed, %d failed" % [passes, fails])
+	quit(1 if fails else 0)
+
+func basics() -> void:
+	var cyl := CylinderMesh.new(); cyl.radial_segments = 32; cyl.rings = 0
+	var cone := CylinderMesh.new(); cone.top_radius = 0; cone.radial_segments = 32; cone.rings = 0
+	var ball := SphereMesh.new(); ball.radial_segments = 32; ball.rings = 16
+	var cut := BoxMesh.new(); cut.subdivide_width = 3; cut.subdivide_depth = 2
+	for t in [["box", BoxMesh.new(), {4: 6}, 8], ["cut box", cut, {4: 6}, 8], ["cylinder", cyl, {4: 32, 32: 2}, 64], ["cone", cone, {3: 32, 32: 1}, 33], ["ramp", PrismMesh.new(), {4: 3, 3: 2}, 6], ["ball", ball, {3: 64, 4: 480}, 514]]:
+		var s: RefCounted = Shape.from_mesh(t[1]); check(t[0], t[1], s)
+		ok(t[0] + " has clean faces", corners(s) == t[2] and s.points.size() == t[3], [corners(s), s.points.size()])
+		ok(t[0] + " is closed", s.is_closed())
+		ok(t[0] + " edges add up", s.points.size() - s.edges().size() + s.faces.size() == 2)
+
+func samples() -> void:
+	for f in DirAccess.get_files_at("res://objects"):
+		if f.get_extension() != "tscn": continue
+		var n: Node = load("res://objects/" + f).instantiate()
+		for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+			var name := f.get_basename() + "/" + m.name; var s: RefCounted = Shape.from_node(m); check(name, m.mesh, s)
+			if s == null: continue
+			ok(name + " keeps its look", s.bake().surface_get_material(0) == m.get_active_material(0))
+			for ext in ["tscn", "scn"]:
+				var back: RefCounted = Shape.from_mesh(reload(s.bake(), ext)); ok(name + " survives saving as " + ext, back != null and s.same_as(back))
+			print("  %-22s %4d triangles -> %4d faces%s" % [name, measure(m.mesh).tris, s.faces.size(), "" if s.is_closed() else "  (open)"])
+		n.free()
+
+func odd_ones() -> void:
+	# An L-shaped block, small enough to upset Godot's splitter
+	for k in [1.0, .001]:
+		var l: RefCounted = Shape.new(); l.materials.append(null)
+		for z in [0, 1]: for p in [Vector2(0, 0), Vector2(0, 4), Vector2(1, 4), Vector2(1, 1), Vector2(4, 1), Vector2(4, 0)]: l.points.append(Vector3(p.x, p.y, z) * k)
+		l.faces.append(PackedInt32Array([6, 7, 8, 9, 10, 11])); l.faces.append(PackedInt32Array([5, 4, 3, 2, 1, 0]))
+		for i in 6: l.faces.append(PackedInt32Array([i, (i + 1) % 6, (i + 1) % 6 + 6, i + 6]))
+		for f in l.faces: var u := PackedVector2Array(); u.resize(f.size()); l.uvs.append(u); l.mats.append(0)
+		ok("L block is sound", l.problems().is_empty() and l.is_closed(), l.problems())
+		var q := measure(l.bake()); ok("L block volume", is_equal_approx(q.volume / (k * k * k), 7.0) and q.wrong == 0, q)
+		var bare: ArrayMesh = l.bake(); bare.remove_meta(Shape.KEY); var s: RefCounted = Shape.from_mesh(bare)
+		ok("L block converts back", corners(s) == {6: 2, 4: 6} and s.is_closed(), corners(s))
+	var plane: RefCounted = Shape.from_mesh(PlaneMesh.new()); ok("a flat sheet is open", plane.faces.size() == 1 and not plane.is_closed())
+	# Two colors: one unused slot is dropped, and neighbours of different colors stay apart
+	var two: RefCounted = Shape.from_mesh(BoxMesh.new()); var red := StandardMaterial3D.new()
+	two.materials.append(StandardMaterial3D.new()); two.materials.append(red); two.mats[3] = 2
+	var b: ArrayMesh = two.bake(); ok("two colors make two surfaces", b.get_surface_count() == 2 and b.surface_get_material(1) == red)
+	var t: RefCounted = Shape.from_mesh(b); ok("colors read back", t.mats[3] == 1 and t.materials[1] == red)
+	red.normal_enabled = true; ok("bumpy materials get tangents", two.bake().surface_get_arrays(1)[Mesh.ARRAY_TANGENT] != null)
+
+func damage() -> void:
+	ok("no mesh is refused", Shape.why_not(null) != "" and Shape.from_mesh(null) == null)
+	var lines := ArrayMesh.new(); var a := []; a.resize(Mesh.ARRAY_MAX); a[0] = PackedVector3Array([Vector3.ZERO, Vector3.ONE]); lines.add_surface_from_arrays(Mesh.PRIMITIVE_LINES, a)
+	ok("lines are refused", Shape.why_not(lines) != "")
+	var skinned := ArrayMesh.new(); a = BoxMesh.new().get_mesh_arrays(); var n: int = a[0].size(); var bones := PackedInt32Array(); bones.resize(n * 4); var w := PackedFloat32Array(); w.resize(n * 4)
+	for i in n: w[i * 4] = 1
+	a[Mesh.ARRAY_BONES] = bones; a[Mesh.ARRAY_WEIGHTS] = w; skinned.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	ok("skinned meshes are refused", Shape.why_not(skinned) != "")
+	var good: ArrayMesh = Shape.from_mesh(BoxMesh.new()).bake(); var d: Dictionary = good.get_meta(Shape.KEY)
+	var newer := d.duplicate(); newer.version = 99; good.set_meta(Shape.KEY, newer); ok("newer data is refused", Shape.from_mesh(good) == null)
+	for key in ["points", "sizes", "corners", "uvs", "mats"]:
+		var bad := d.duplicate(); bad.erase(key); good.set_meta(Shape.KEY, bad); var s: RefCounted = Shape.from_mesh(good)
+		ok("missing %s is rebuilt" % key, s != null and s.faces.size() == 6 and s.problems().is_empty())
+	var off := d.duplicate(); var c: PackedInt32Array = d.corners.duplicate(); c[0] = 999; off.corners = c; good.set_meta(Shape.KEY, off)
+	var r: RefCounted = Shape.from_mesh(good); ok("wrong corners are rebuilt", r != null and r.faces.size() == 6 and r.problems().is_empty())
+
+func speed() -> void:
+	var m := SphereMesh.new(); m.radial_segments = 50; m.rings = 39
+	var t := Time.get_ticks_usec(); var s: RefCounted = Shape.from_mesh(m); var a := (Time.get_ticks_usec() - t) / 1000.0
+	t = Time.get_ticks_usec(); for i in 10: s.bake()
+	print("  speed: %d faces, convert %.0f ms, bake %.1f ms" % [s.faces.size(), a, (Time.get_ticks_usec() - t) / 10000.0])
