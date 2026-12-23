@@ -252,7 +252,9 @@ func use_tool(name: String, what: Callable) -> void:
 
 func set_flat(on: bool) -> void:
 	if in_game: show_game(false)
-	end_reshape(); close_editor(); flat = on; v3.visible = not on; v2.visible = on
+	end_reshape()
+	if editor and not editor.both_views(): close_editor()
+	flat = on; v3.visible = not on; v2.visible = on
 	if on: v2.set_root(root()); v2.fit(); v2.fitted = true
 	if sel and ((on and not sel is CanvasItem) or (not on and not sel is Node3D)): select(null)
 	if tray.visible: fill_tray()
@@ -394,20 +396,42 @@ func commit(what: String, n: Node, before: Dictionary) -> void:
 
 func set_prop(what: String, n: Node, vals: Dictionary, merge := false) -> void:
 	ur().create_action(what, UndoRedo.MERGE_ENDS if merge else UndoRedo.MERGE_DISABLE, root())
+	if vals.has("name"): keep_tracks(n, vals.name)
 	for k in vals: ur().add_do_property(n, k, vals[k]); ur().add_undo_property(n, k, n.get(k))
 	ur().commit_action(); edited.emit(n, vals.keys())
 	if merge: v3.overlay.queue_redraw(); v2.overlay.queue_redraw()
 	else: refresh()
 
+# Animations find things by name, so a new name goes into them too. Part of the same undo step.
+func keep_tracks(n: Node, to: String) -> void:
+	var was := n.name; n.name = to; var now := String(n.name); n.name = was # Godot may change a name that is taken
+	for p: AnimationPlayer in root().find_children("*", "AnimationPlayer", true, false):
+		var base := p.get_node_or_null(p.root_node)
+		if p.owner != root() or base == null or not base.is_ancestor_of(n): continue
+		var old := String(base.get_path_to(n))
+		for l in p.get_animation_library_list():
+			var from := p.get_animation_library(l); var lib: AnimationLibrary = from.duplicate(); var hit := false
+			for a in from.get_animation_list():
+				var c: Animation = from.get_animation(a).duplicate(); var fixed := false
+				for i in c.get_track_count():
+					var t := String(c.track_get_path(i)); var who := t.get_slice(":", 0)
+					if who == old or who.begins_with(old + "/"): c.track_set_path(i, old.get_base_dir().path_join(now) + t.substr(old.length())); fixed = true
+				if fixed: hit = true; lib.remove_animation(a); lib.add_animation(a, c)
+			if hit: ur().add_do_property(p, "libraries/" + l, lib); ur().add_undo_property(p, "libraries/" + l, from)
+
 func undo() -> void:
 	if vm.visible: vm.keep_color()
 	var h := hist()
-	if h and h.has_undo(): toast("Undone"); h.undo(); after_history()
+	if h and h.has_undo():
+		if editor: editor.rest()
+		toast("Undone"); h.undo(); after_history()
 	else: toast("Nothing to undo")
 func redo() -> void:
 	if vm.visible: vm.keep_color()
 	var h := hist()
-	if h and h.has_redo(): h.redo(); toast("Redone"); after_history()
+	if h and h.has_redo():
+		if editor: editor.rest()
+		h.redo(); toast("Redone"); after_history()
 	else: toast("Nothing to redo")
 func after_history() -> void:
 	live.sync.call_deferred()
