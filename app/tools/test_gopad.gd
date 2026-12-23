@@ -74,7 +74,7 @@ func run(shell: Control) -> void:
 	await press(find("All settings", g.settings)); await wait(20); await shot("5_all_settings"); g.settings.closed.emit()
 	await press(g.pill); await shot("6_dropdown"); ok("drop-down", g.tray.visible)
 	await press(g.side_tab); await wait(30); await shot("7_nodes"); ok("side button opens nodes", g.side.visible and g.side.position.x > 0); await press(g.side_tab); await wait(30); ok("side button hides nodes", not g.side.visible and g.side_tab.position.x == 0)
-	var n0 := r.get_child_count(); await press(g.add_b); await wait(20); await shot("8_add")
+	var n0 := r.get_child_count(); await press(g.add_b); await wait(4); await press(find("Ready-made", g.sheet)); await wait(20); await shot("8_add")
 	await press(find_tile("Pine")); await wait(); ok("add tree", r.get_child_count() == n0 + 1 and g.sel.name.begins_with("Pine"), g.sel.name if g.sel else "")
 	var kids: int = g.sel.get_child_count(); g.copy(); ok("copy", r.get_child_count() == n0 + 2 and g.sel.get_child_count() == kids and g.sel.get_child(0).owner == r)
 	g.remove(); ok("delete", r.get_child_count() == n0 + 1); g.undo(); ok("undo delete", r.get_child_count() == n0 + 2); g.undo(); g.undo(); ok("undo adds", r.get_child_count() == n0)

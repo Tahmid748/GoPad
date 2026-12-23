@@ -55,7 +55,7 @@ func run_ipad() -> void:
 	await b_in("OmniLight3D"); ok("node goes inside the picked one", g.sel is OmniLight3D and g.sel.get_parent() == slime and g.sel.owner == r, g.sel)
 	var li: TreeItem = g.tree.get_selected(); ok("list shows it", li != null and li.get_metadata(0) == g.sel and not li.get_parent().collapsed)
 	g.undo(); ok("undo removes it", slime.find_children("OmniLight3D*", "", false, false).is_empty())
-	await tap(g.side_tab); g.select(null); await g.get_tree().create_timer(.4).timeout; await tap(g.add_b); await wait(6); ok("ready-made objects", find_tile("Crate") != null and find_tile("Island") == null); await shot("f_ready"); await b_in("Nodes")
+	await tap(g.side_tab); g.select(null); await g.get_tree().create_timer(.4).timeout; await tap(g.add_b); await wait(6); await b_in("Ready-made"); ok("ready-made objects", find_tile("Crate") != null and find_tile("Island") == null); await shot("f_ready"); await b_in("Nodes")
 	var box: LineEdit = g.sheet.find_children("*", "LineEdit", true, false)[0]; await tap(box); await g.get_tree().create_timer(.4).timeout; for k in ["p", "a", "t", "h"]: await tap(find(k, g.frame.keyboard))
 	await wait(4); var p: Control = g.sheet.get_child(0).get_child(0); ok("search with keyboard", find("Path3D", g.sheet) != null and p.get_global_rect().end.y <= g.size.y - UI_height() + 1 and p.get_global_rect().position.y >= 0, p.get_global_rect()); await shot("f_search")
 	await b_in("Path3D"); ok("found node added", g.sel is Path3D and g.sel.get_parent() == r); g.undo()

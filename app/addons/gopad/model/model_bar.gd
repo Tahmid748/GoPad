@@ -11,6 +11,7 @@ static func tools(v: Control, done: Callable) -> Array:
 	elif n == 0:
 		kids.append(UI.label("  Tap %s  " % {"face": "a face", "edge": "an edge", "point": "a point"}[v.kind], 16, UI.INK, true))
 		for t in [["Snap", "snap", v.set_snap.bind(not v.snap)], ["Export", "export", v.export], ["Save as object", "keep", v.save_object]]:
+			if v.making and t[0] == "Save as object": continue # the whole object has its own Save
 			var b := UI.button("" if v.size.x < 800 * UI.S else t[0], t[1], t[2], "on" if t[0] == "Snap" and v.snap else ""); b.tooltip_text = t[0]; kids.append(b)
 	else:
 		kids.append(UI.label("  %d %s%s  " % [n, v.kind, "" if n == 1 else "s"], 16, UI.INK, true))

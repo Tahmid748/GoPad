@@ -20,6 +20,7 @@ var kind := "face" # what a tap picks: face, edge or point
 var kinds: PanelContainer # the switch for it
 var picks := [] # face numbers, edges as Vector2i with the smaller point first, or point numbers
 var tool := "pull"
+var making := false # in Make a 3D object
 var coloring := false # the color row is open
 var wheel := false # and so is the full picker
 var wheel_box: PanelContainer

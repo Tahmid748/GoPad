@@ -20,6 +20,7 @@ var pts := {}
 var one := {}
 var multi := {}
 var got_touch := false
+var guest: Control # an open node editor, which may take one finger for itself
 
 func _init() -> void:
 	set_anchors_preset(PRESET_FULL_RECT)
@@ -31,7 +32,7 @@ func make_overlay() -> void:
 	overlay.set_anchors_preset(PRESET_FULL_RECT)
 	overlay.mouse_filter = MOUSE_FILTER_STOP
 	overlay.gui_input.connect(on_input)
-	overlay.draw.connect(func(): if live(): paint())
+	overlay.draw.connect(func(): if live(): paint(); if is_instance_valid(guest): guest.view_paint(self))
 	add_child(overlay)
 
 func live() -> bool: return is_instance_valid(root) and root.is_inside_tree()
@@ -77,6 +78,8 @@ func down(id: int, p: Vector2, alt: bool) -> void:
 	touched.emit()
 	pts[id] = p
 	if pts.size() == 1:
+		if is_instance_valid(guest) and not alt and guest.view_down(self, p):
+			one = {"id": id, "at": p, "last": p, "alt": alt, "handle": "", "hit": null, "kind": "guest", "t": Time.get_ticks_msec()}; overlay.queue_redraw(); return
 		var h := "" if alt else handle_at(p)
 		one = {"id": id, "at": p, "last": p, "alt": alt, "handle": h, "hit": null if h != "" else pick(p), "kind": "", "t": Time.get_ticks_msec()}
 	else:
@@ -115,6 +118,7 @@ func moved(id: int, p: Vector2) -> void:
 		"look": look(d)
 		"pan": pan(d)
 		"edit": edit(p)
+		"guest": if is_instance_valid(guest): guest.view_move(self, p)
 	overlay.queue_redraw()
 
 func begin(mode: String) -> void:
@@ -125,6 +129,7 @@ func begin(mode: String) -> void:
 
 func stop_one(cancel: bool) -> void:
 	if one.is_empty(): return
+	if one.kind == "guest" and is_instance_valid(guest): guest.view_up(self, one.last, cancel)
 	if one.kind == "edit" and is_instance_valid(sel):
 		if cancel: for k in one.before: sel.set(k, one.before[k])
 		else: committed.emit(one.word + " " + sel.name, sel, one.before)
