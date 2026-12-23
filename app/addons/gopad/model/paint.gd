@@ -254,7 +254,9 @@ func commit(what: String) -> void:
 	var steps := []
 	for d: Doc in used:
 		var parts := d.finish(); var old: Dictionary = used[d]
-		if parts.is_empty() and old and what != "Sharp pixels" and what != "Smooth paint": for k in old: d.part.set(k, old[k]); continue
+		if parts.is_empty() and old and not what in ["Sharp pixels", "Smooth paint"]: # nothing came of it
+			for k in old: d.part.set(k, old[k])
+			continue
 		if parts or old: steps.append([d, parts, old]); d.sheet.show()
 	used.clear(); wet.clear()
 	if steps.is_empty(): return
