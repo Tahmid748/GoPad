@@ -5,11 +5,16 @@ extends "res://addons/gopad/view3d.gd"
 
 const Shape := preload("res://addons/gopad/model/shape.gd")
 const Ops := preload("res://addons/gopad/model/ops.gd")
+const Share := preload("res://addons/gopad/model/share.gd")
 const FRONT := 1 << 20 # a layer only this view's front camera sees
 signal changed
 signal refused(why: String)
+signal snapped(on: bool)
 
+var object: Node3D # the whole object, which may have several parts
 var parts: Array[MeshInstance3D] = []
+var collider: CollisionShape3D # follows the shape, if the object has just one
+var solids := [] # the parts it stands for
 var shape: Shape # null while you still have to choose a part
 var kind := "face" # what a tap picks: face, edge or point
 var kinds: PanelContainer # the switch for it
@@ -52,6 +57,7 @@ func start(n: Node, from: Control) -> String:
 	root = from.root; yaw = from.yaw; tilt = from.tilt; snap = from.snap; sel = null; shape = null; kind = "face"; tool = "pull"; coloring = false
 	var w := root.get_viewport().find_world_3d(); port.world_3d = w; front.world_3d = w; cam.current = true; front_cam.current = true
 	front_cam.environment = clear_sky(w)
+	object = n; collider = Share.only_collider(n, root); solids = Share.solid_parts(collider, list.filter(func(m): return m.is_visible_in_tree() and m.mesh))
 	if parts.size() == 1: open(parts[0])
 	else: stand_in(parts)
 	look_at_it(n); show_kinds()
@@ -77,19 +83,20 @@ func clear_sky(w: World3D) -> Environment:
 	e.background_mode = Environment.BG_CLEAR_COLOR; e.fog_enabled = false; e.volumetric_fog_enabled = false; e.glow_enabled = false
 	return e
 
-func open(m: MeshInstance3D) -> void:
+func open(m: MeshInstance3D, fresh := true) -> void:
 	sel = m; picks = []; shape = Shape.from_node(m); shown = m.mesh
+	if fresh and shape and shape.faces.size() > Shape.MANY: refused.emit.call_deferred("%d faces. Reshaping may feel slow" % shape.faces.size())
 	stand_in([m]); redraw()
 
 func stop() -> void:
-	stop_one(true); pts.clear(); multi = {}; sel = null; shape = null; shown = null; picks = []; parts.clear(); stand_in([]); lines.mesh = null
+	stop_one(true); pts.clear(); multi = {}; sel = null; shape = null; shown = null; picks = []; parts.clear(); object = null; collider = null; solids = []; stand_in([]); lines.mesh = null
 
 # After undo or redo: the object may have another shape now, or be gone. False if it is gone.
 func reload() -> bool:
 	if shape == null: return parts.all(func(m): return is_instance_valid(m) and m.is_inside_tree())
 	if not has_sel() or sel.mesh == null: return false
 	if sel.mesh == shown: return true
-	var was := picks; var old := shape; open(sel)
+	var was := picks; var old := shape; open(sel, false)
 	if shape == null: return false
 	if kind == "face": picks = was.filter(func(f): return f < shape.faces.size())
 	elif old.faces == shape.faces: picks = was # the same points still have the same numbers
@@ -250,7 +257,9 @@ func px_per_metre(p: Vector3) -> float: return size.y / (2 * tan(deg_to_rad(cam.
 func on_screen(axis: Vector3, p: Vector3) -> Vector2:
 	var world: Vector3 = (sel.global_basis * axis).normalized(); return Vector2(world.dot(cam.global_basis.x), -world.dot(cam.global_basis.y)) * px_per_metre(p)
 # Pull and Shrink treat separate groups of faces on their own; the arrow belongs to the first.
-func moving() -> Array: return Ops.groups(shape, picks)[0] if tool in ["pull", "shrink"] else picks
+func moving() -> Array:
+	if ed.has("group"): return ed.group # face numbers stay the same during a drag
+	return Ops.groups(shape, picks)[0] if tool in ["pull", "shrink"] else picks
 func heart() -> Vector3: return sel.global_transform * core(shape)
 func core(s: Shape) -> Vector3: return Ops.middle(s, moving()) if kind == "face" else Ops.mean(s, corners())
 # The points that move when what you picked moves.
@@ -274,7 +283,7 @@ func state(n: Node) -> Dictionary:
 	return out
 
 func start_edit(p: Vector2, mode: String) -> void:
-	ed = arrows().get(mode, {}); ed.at = p; ed.mode = mode; ed.base = shape; ed.tip = ""; ed.room = Ops.room(shape, picks) if kind == "face" else INF; ed.who = corners(); ed.mid = core(shape); ed.amount = 0.0
+	ed = arrows().get(mode, {}); ed.at = p; ed.mode = mode; ed.base = shape; ed.tip = ""; ed.room = Ops.room(shape, picks) if kind == "face" else INF; ed.group = moving(); ed.who = corners(); ed.mid = core(shape); ed.amount = 0.0
 	ed.long = (sel.global_basis * ed.axis).length() # metres in the level for one unit in the shape
 	one.word = {"size": "Resize"}.get(tool, tool.capitalize())
 
@@ -324,6 +333,17 @@ func delete() -> void:
 	if next == null: refused.emit("Keep at least one face" if kind == "face" else "This one holds the shape together"); return
 	var was := picks; picks = []; apply("Delete", next)
 	if shape != next: picks = was; redraw(); changed.emit()
+func mirror() -> void:
+	var next := Ops.mirror(shape, picks[0])
+	if next == null: refused.emit("Something sticks out past this face"); return
+	picks = []; apply("Mirror", next); look_at_it()
+func set_snap(on: bool) -> void: snap = on; snapped.emit(on); changed.emit()
+func save_object() -> void:
+	var f := Share.save_object(object); refused.emit("Couldn't save it" if f == "" else "%s is now in the Add menu" % f.get_file().get_basename().capitalize())
+func export() -> void:
+	var f := Share.export_glb(object); refused.emit("Couldn't export it" if f == "" else "Exported to " + f.trim_prefix("res://"))
+# The collision for the shape as it is now, or null to leave it alone.
+func new_solid() -> Shape3D: return Share.solid(collider, solids) if is_instance_valid(collider) and sel in solids else null
 func show_colors() -> void: coloring = not coloring; changed.emit()
 func paint_faces(c: Color) -> void: apply("Color", Ops.color(shape, picks, c))
 

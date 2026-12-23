@@ -4,6 +4,7 @@ extends SceneTree
 
 const Shape := preload("res://addons/gopad/model/shape.gd")
 const Ops := preload("res://addons/gopad/model/ops.gd")
+const Share := preload("res://addons/gopad/model/share.gd")
 var fails := 0
 var passes := 0
 
@@ -49,7 +50,7 @@ func corners(s: RefCounted) -> Dictionary:
 	return out
 
 func _init() -> void:
-	basics(); samples(); odd_ones(); damage(); pulls(); reshapes(); small_parts(); wild(); speed()
+	basics(); samples(); odd_ones(); damage(); pulls(); reshapes(); small_parts(); mirrors(); wild(); speed(); await solids()
 	print("SHAPE TESTS: %d passed, %d failed" % [passes, fails])
 	quit(1 if fails else 0)
 
@@ -160,6 +161,26 @@ func small_parts() -> void:
 	var smooth: RefCounted = Ops.dissolve(split, ring); ok("deleting a ring of edges tidies the walls", ring.size() == 4 and smooth.is_closed() and smooth.faces.size() == 6 and is_equal_approx(measure(smooth.bake()).volume, 1.5), [ring.size(), smooth.faces.size()])
 	ok("the original is untouched here too", s.same_as(keep))
 
+func mirrors() -> void:
+	var s: RefCounted = Shape.from_mesh(BoxMesh.new()); var right := facing(s, Vector3.RIGHT); var top := facing(s, Vector3.UP); var keep: RefCounted = s.copy()
+	var a: RefCounted = Ops.mirror(s, right); sound("mirror", a); var q := measure(a.bake()); ok("mirror doubles", is_equal_approx(q.volume, 2.0) and q.wrong == 0 and a.faces.size() == 10 and a.points.size() == 12, [q, a.faces.size()])
+	var slope: RefCounted = Ops.shift(s, [s.faces[top][0]], Vector3(0, .4, 0)); var b: RefCounted = Ops.mirror(slope, facing(slope, Vector3.LEFT)); sound("mirror a slope", b); ok("both halves match", is_equal_approx(measure(b.bake()).volume, measure(slope.bake()).volume * 2))
+	var arm: RefCounted = Ops.pull(Ops.shrink(s, [right], .2), [right], .5); ok("won't mirror through itself", Ops.mirror(arm, facing(s, Vector3.UP)) != null and Ops.mirror(arm, 6) == null, arm.normal(6))
+	ok("mirror leaves the original", s.same_as(keep))
+
+# Reshaped objects must be solid where they look solid, and open where they look open.
+func solids() -> void:
+	await process_frame
+	var s: RefCounted = Shape.from_mesh(BoxMesh.new()); var top := facing(s, Vector3.UP); var pit: RefCounted = Ops.pull(Ops.shrink(s, [top], .2), [top], -.6)
+	for still in [true, false]:
+		var body: Node3D = StaticBody3D.new() if still else RigidBody3D.new(); if not still: body.freeze = true
+		var m := MeshInstance3D.new(); m.name = "Main"; m.mesh = BoxMesh.new(); m.position.y = .5; body.add_child(m); var far := MeshInstance3D.new(); far.mesh = SphereMesh.new(); far.position.y = 4; body.add_child(far)
+		var c := CollisionShape3D.new(); c.shape = BoxShape3D.new(); c.position.y = .5; body.add_child(c); root.add_child(body); for k in body.get_children(): k.owner = body
+		ok("finds the collision", Share.only_collider(body, body) == c); var parts: Array = Share.solid_parts(c, [m, far]); ok("only the parts it covers", parts == [m])
+		m.mesh = pit.bake(); c.shape = Share.solid(c, parts); await physics_frame; await physics_frame
+		var hit := body.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(0, 3, 0), Vector3(0, -1, 0)))
+		ok("solid %s" % ("with its hole" if still else "without dents"), not hit.is_empty() and absf(hit.position.y - (.4 if still else 1.0)) < .01, hit.get("position")); body.free()
+
 # Many random pulls and moves in a row. The seed is fixed, so a failure can be repeated.
 func wild() -> void:
 	var r := RandomNumberGenerator.new(); r.seed = 7; var steps := 0
@@ -188,3 +209,6 @@ func speed() -> void:
 	var t := Time.get_ticks_usec(); var s: RefCounted = Shape.from_mesh(m); var a := (Time.get_ticks_usec() - t) / 1000.0
 	t = Time.get_ticks_usec(); for i in 10: s.bake()
 	print("  speed: %d faces, convert %.0f ms, bake %.1f ms" % [s.faces.size(), a, (Time.get_ticks_usec() - t) / 10000.0])
+	for part in [["find edges", func(): s.edges()], ["move a face", func(): Ops.shift(s, Ops.points_of(s, [500]), Vector3(0, .1, 0))], ["pull a face", func(): Ops.pull(s, [500], .1)], ["check", func(): s.problems()], ["copy", func(): s.copy()]]:
+		var t2 := Time.get_ticks_usec(); for i in 5: part[1].call()
+		print("  speed: %s %.1f ms" % [part[0], (Time.get_ticks_usec() - t2) / 5000.0])

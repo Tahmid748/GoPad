@@ -64,7 +64,7 @@ func run(shell: Control) -> void:
 	for i in 5: g.redo()
 	await wait(); g.save(); await wait(20); var file: Node = ResourceLoader.load(r.scene_file_path, "", ResourceLoader.CACHE_MODE_IGNORE).instantiate(); var saved: MeshInstance3D = file.get_node(r.get_path_to(m))
 	ok("saved in the level", saved.mesh is ArrayMesh and saved.mesh.has_meta("gopad_model") and saved.mesh.get_aabb().is_equal_approx(m.mesh.get_aabb())); file.free()
-	await chair(tag); await house(tag)
+	await chair(tag); await house(tag); await finish(tag)
 	if not OS.get_cmdline_user_args().has("--no-play"): await in_game()
 	g.select(null); say("DONE fails=%d" % fails); await wait(10); g.get_tree().quit()
 
@@ -106,6 +106,26 @@ func house(tag: String) -> void:
 	var y: float = v.shape.points[seen].y; await pull("up", .3); ok("point moves up", is_equal_approx(v.shape.points[seen].y, y + .3), v.shape.points[seen].y - y); await shot(tag + "house_5_point"); g.undo(); await wait()
 	var hidden := range(v.shape.points.size()).filter(func(i): return v.near_at(v.cam.unproject_position(m.global_transform * v.shape.points[i])) != i); ok("points at the back can't be tapped", hidden.size() >= 1, hidden)
 	var n: int = v.shape.points.size(); await hit_b(tool_b("Delete")); ok("deleting a point", v.shape.points.size() == n - 1 and v.shape.is_closed(), [n, v.shape.points.size()]); g.undo(); await wait(); await hit_b(find("Done", g.bar)); await wait()
+
+# Mirror, collision, Save as object, Export.
+func finish(tag: String) -> void:
+	g.select(null); g.add_at = g.v3.cam.unproject_position(Vector3(4, 0, 3)); g.add_object("res://objects/cube.tscn"); await wait(); var n: Node3D = g.sel; n.name = "Test bench"; var solid: CollisionShape3D = n.get_node("Collision"); var old := solid.shape
+	g.reshape(); await settle(); var v: Control = g.vm; await shot(tag + "finish_1_bar"); await hit_b(tool_b("Snap")); ok("snap can be turned off", not v.snap and not g.v3.snap); await hit_b(tool_b("Snap")); ok("and on", v.snap and g.v3.snap)
+	await only(face_to(Vector3.RIGHT)); await hit_b(tool_b("Mirror")); ok("mirror doubles it", is_equal_approx(v.sel.mesh.get_aabb().size.x, 2.0) and v.shape.is_closed(), v.sel.mesh.get_aabb()); await settle(); await shot(tag + "finish_2_mirror")
+	ok("collision follows the shape", solid.shape is ConcavePolygonShape3D and is_equal_approx(solid.shape.get_debug_mesh().get_aabb().size.x, 2.0), solid.shape)
+	g.undo(); await wait(); ok("one undo restores both", solid.shape == old and v.shape.faces.size() == 6); g.redo(); await wait(); ok("redo too", solid.shape is ConcavePolygonShape3D)
+	v.picks = []; v.changed.emit(); await wait(); await hit_b(tool_b("Save as object")); var f := "res://objects/test_bench.tscn"; ok("saved as an object", FileAccess.file_exists(f), g.toast_l.get_child(0).get_child(0).text); await shot(tag + "finish_3_saved")
+	await hit_b(tool_b("Export")); var glb := "res://exports/test_bench.glb"; var st := GLTFState.new(); var doc := GLTFDocument.new(); ok("exported", FileAccess.file_exists(glb) and doc.append_from_file(ProjectSettings.globalize_path(glb), st) == OK, g.toast_l.get_child(0).get_child(0).text)
+	var back: Node = doc.generate_scene(st); var box := AABB(); for m in back.find_children("*", "MeshInstance3D", true, false): box = m.mesh.get_aabb(); ok("export has the right size", is_equal_approx(box.size.x, 2.0), box)
+	back.free(); await hit_b(find("Done", g.bar)); await wait(); g.select(null); g.open_add(); await wait(20); await shot(tag + "finish_4_add"); await press_tile("Test Bench"); ok("can be added again", g.sel != null and g.sel != n and g.sel.get_node("Main").mesh.has_meta("gopad_model") and g.sel.get_node("Main").mesh != n.get_node("Main").mesh, g.sel)
+	g.save(); await wait(20); var text := FileAccess.get_file_as_string(g.root().scene_file_path); ok("the level doesn't need GoPad", not "addons/gopad" in text and "gopad_model" in text)
+	DirAccess.copy_absolute(g.root().scene_file_path, OUT + "saved_level.tscn"); say("sizes %s" % JSON.stringify(g.root().find_children("*", "MeshInstance3D", true, false).filter(func(m): return m.mesh.has_meta("gopad_model")).map(func(m): return [str(g.root().get_path_to(m)), str(m.mesh.get_aabb().size)])))
+func press_tile(t: String) -> void:
+	var b := find_tile(t); ok("in the Add menu", b != null)
+	if b == null: return
+	var up: Node = b
+	while not up is ScrollContainer: up = up.get_parent()
+	up.ensure_control_visible(b); await wait(); await hit_b(b); await wait()
 
 func in_game() -> void:
 	var c: Node3D = g.root().get_node("Crate 3"); await hit_b(g.play_b)

@@ -7,6 +7,7 @@ const Shape := preload("res://addons/gopad/model/shape.gd")
 
 # Picked faces that touch along an edge move together.
 static func groups(s: Shape, picked: Array) -> Array:
+	if picked.size() < 2: return [picked] if picked else []
 	var use := s.edge_uses(); var left := {}; var out := []
 	for f in picked: left[f] = true
 	for first in picked:
@@ -213,3 +214,20 @@ static func twins(a: Material, b: Material) -> bool:
 	for p in b.get_property_list():
 		if p.usage & PROPERTY_USAGE_STORAGE and not p.name in ["resource_path", "resource_name", "resource_local_to_scene", "resource_scene_unique_id"] and a.get(p.name) != b.get(p.name): return false
 	return true
+
+# Doubles the shape through one flat face, as if that face were a mirror. Null if anything sticks out past it.
+static func mirror(s: Shape, face: int) -> Shape:
+	var n := s.normal(face); var at := s.points[s.faces[face][0]]; var near := maxf(s.size_box().get_longest_axis_size() * .0001, .000001)
+	var out := s.copy(); var to := {}
+	for i in s.points.size():
+		var d := (s.points[i] - at).dot(n)
+		if d > near: return null
+		if d > -near: to[i] = i
+		else: to[i] = out.points.size(); out.points.append(s.points[i] - n * d * 2)
+	for f in range(s.faces.size() - 1, -1, -1):
+		if Array(s.faces[f]).all(func(p): return to[p] == p): out.faces.remove_at(f); out.uvs.remove_at(f); out.mats.remove_at(f); continue
+		var c := PackedInt32Array(); for p in s.faces[f]: c.append(to[p])
+		var u := s.uvs[f].duplicate(); c.reverse(); u.reverse(); out.faces.append(c); out.uvs.append(u); out.mats.append(s.mats[f])
+	if out.faces.is_empty(): return null
+	out.tidy()
+	return out

@@ -180,7 +180,9 @@ func edge_uses() -> Dictionary:
 # Every edge once, smaller point first.
 func edges() -> Array[Vector2i]:
 	var seen := {}
-	for e: Vector2i in edge_uses(): seen[Vector2i(mini(e.x, e.y), maxi(e.x, e.y))] = true
+	for f in faces:
+		var a := f[f.size() - 1]
+		for b in f: seen[Vector2i(a, b) if a < b else Vector2i(b, a)] = true; a = b
 	var out: Array[Vector2i] = []; out.assign(seen.keys()); return out
 
 # Closed means no holes: every edge has as many faces on one side as on the other.
@@ -230,7 +232,13 @@ func problems() -> PackedStringArray:
 func triangles(face: int) -> PackedInt32Array:
 	var f := faces[face]
 	if f.size() == 3: return PackedInt32Array([0, 1, 2])
-	var n := normal(face); var x := n.cross(Vector3.UP if absf(n.y) < .9 else Vector3.RIGHT).normalized(); var y := n.cross(x)
+	var n := normal(face)
+	if f.size() == 4: # split along the shorter way, so mirrored faces bend alike
+		var a := points[f[0]]; var b := points[f[1]]; var c := points[f[2]]; var d := points[f[3]]
+		var one := (c - a).cross(b - a).dot(n) > 0 and (d - a).cross(c - a).dot(n) > 0; var two := (d - b).cross(c - b).dot(n) > 0 and (a - b).cross(d - b).dot(n) > 0
+		if one and (not two or a.distance_squared_to(c) <= b.distance_squared_to(d)): return PackedInt32Array([0, 1, 2, 0, 2, 3])
+		if two: return PackedInt32Array([1, 2, 3, 1, 3, 0])
+	var x := n.cross(Vector3.UP if absf(n.y) < .9 else Vector3.RIGHT).normalized(); var y := n.cross(x)
 	var flat := PackedVector2Array(); var big := .0
 	for p in f:
 		var d := points[p] - points[f[0]]; flat.append(Vector2(d.dot(x), d.dot(y))); big = maxf(big, d.length())

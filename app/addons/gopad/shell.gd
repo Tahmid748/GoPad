@@ -56,9 +56,9 @@ func _ready() -> void:
 	for v in [v3, v2, vm]:
 		stage.add_child(v)
 		if v != vm: v.picked.connect(select); v.add_wanted.connect(func(p): add_at = p; open_add())
-		v.committed.connect(commit); v.undo_wanted.connect(undo); v.redo_wanted.connect(redo)
+		v.committed.connect(commit_shape if v == vm else commit); v.undo_wanted.connect(undo); v.redo_wanted.connect(redo)
 		v.touched.connect(func(): tray.hide(); toast_l.hide(); grab_focus())
-	vm.hide(); vm.changed.connect(refresh); vm.refused.connect(toast)
+	vm.hide(); vm.changed.connect(refresh); vm.refused.connect(toast); vm.snapped.connect(func(on): v3.snap = on; v2.snap = on)
 	focus_mode = FOCUS_ALL; add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	build(); set_flat(false)
 	take_over.call_deferred()
@@ -224,6 +224,15 @@ func reshape() -> void:
 	close_side(); tray.hide(); show_reshape(true)
 func end_reshape() -> void:
 	if vm.visible: vm.stop(); show_reshape(false)
+# A new shape and the collision that goes with it are one step in the history.
+func commit_shape(what: String, n: Node, before: Dictionary) -> void:
+	live.sync.call_deferred()
+	if n.mesh == before.mesh: return
+	ur().create_action(what, UndoRedo.MERGE_DISABLE, root())
+	for k in before: ur().add_do_property(n, k, n.get(k)); ur().add_undo_property(n, k, before[k])
+	var hard: Shape3D = vm.new_solid()
+	if hard: ur().add_do_property(vm.collider, "shape", hard); ur().add_undo_property(vm.collider, "shape", vm.collider.shape); vm.collider.shape = hard
+	ur().commit_action(false); refresh()
 func show_reshape(on: bool) -> void:
 	vm.visible = on; v3.visible = not on and not flat
 	for c in [pill.get_parent().get_parent(), add_b.get_parent().get_parent(), side_tab]: c.visible = not on

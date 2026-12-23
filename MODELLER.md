@@ -28,9 +28,11 @@ Camera and undo gestures stay as they are now: drag empty space to orbit, two fi
 
 | Selection | Tools in v1 |
 |---|---|
-| Face | Pull (extrude), Shrink (inset), Move, Turn, Resize, Colour, Delete |
+| Face | Pull (extrude), Shrink (inset), Move, Turn, Resize, Mirror (one flat face), Colour, Delete |
 | Edge, point | Move, Turn, Resize, Delete |
-| Nothing | Mirror, Snap on/off, Export |
+| Nothing | Snap on/off, Export, Save as object |
+
+Deleting a face leaves a hole. Deleting an edge or point closes the gap with one face. Mirror doubles the shape through the face you picked.
 
 Snapping starts on, at 0.1 m (finer for Shrink and for small objects), with a live measurement beside the finger.
 
@@ -48,7 +50,9 @@ Snapping starts on, at 0.1 m (finer for Shrink and for small objects), with a li
 
 **Running game.** Each finished change makes a new mesh, so `live.gd` sends it like any other property. The mesh stays embedded in the scene, not in a separate `.res`: live sync sends saved files by path, and the game could then show an old cached copy.
 
-**Collision.** On Done, an object with one collision shape gets a new convex one if its shape changed. Hollow or L-shaped objects will be filled in; exact collision is v2.
+**Collision.** An object with one collision shape gets a new one with every change, as part of the same undo step. Things that stay put get their exact shape, holes included. Things that move get a simple one with dents filled in, because Godot needs that. Parts the old collision didn't cover, such as a tree's leaves, don't count.
+
+**Saving and exporting.** Save as object writes a copy to `objects/`. Export writes a `.glb` to `exports/`, which Godot ignores.
 
 ### Files
 
@@ -60,7 +64,8 @@ All new code sits in `app/addons/gopad/model/`, to keep merges with `main` easy.
 | `ops.gd` | Pull, shrink, move, delete, mirror and so on. No interface code |
 | `model_view.gd` | Touch, picking, handles and highlights, built on `view3d.gd` |
 | `model_bar.gd` | Bottom bar and colours |
-| `tools/test_shape.gd` | Headless tests |
+| `share.gd` | Collision, Save as object, Export |
+| `tools/test_shape.gd`, `tools/test_model.gd` | Headless tests, touch tests |
 
 Changes to existing files are limited to a **Reshape** button and view switching in `shell.gd`.
 
@@ -74,9 +79,11 @@ Each step ends with something that works and is tested.
 | **2. First pull** (done) | Reshape mode, face selection, Pull, Move, undo, Done | You can build a stepped, blocky shape in iPad Mode. A pointed roof needs step 4 |
 | **3. Full face tools** (done) | Shrink, Turn, Resize, Delete, Colour, snapping | You can model and colour a chair |
 | **4. Edges and points** (done) | Selection with finger-sized targets, and their tools | You can shape a roof ridge or a rock |
-| **5. Finish** | Mirror, collision, glTF export, **Save as object** (adds it to the Add menu) | The exit check below passes |
+| **5. Finish** (done) | Mirror, collision, glTF export, **Save as object** (adds it to the Add menu) | The exit check below passes |
 
 **Exit check:** in iPad Mode, model, colour and place a low-poly prop while the game runs, walk into it, then open the project in desktop Godot without GoPad and see the same result.
+
+Passed on the PC on 2026-12-23, as separate automated checks: reshaping in iPad Mode while the game runs, a player walking into a reshaped object, and the saved level opened without GoPad. **Not checked:** a real iPad, and a person trying it.
 
 ## 5. Tests
 
@@ -91,7 +98,7 @@ Run the touch tests by adding `--model` to any `run_test.sh` command in `README.
 
 **Known:** after a test that plays the game, Godot prints `data.tree is null` as it quits. It comes from the engine, nothing fails, and the cause is not found.
 
-**Measured in step 1, on the PC:** a 2,000-face ball converts in 55 ms and bakes in 8 ms.
+**Speed on the PC:** a 2,000-face ball converts in about 90 ms, and one update while dragging adds up to about 26 ms, so the 16 ms goal is met only up to roughly 1,200 faces. Above 2,000, GoPad warns that reshaping may feel slow. Measure on an iPad before deciding on C++.
 
 ## 6. Already checked in Godot 4.8
 
