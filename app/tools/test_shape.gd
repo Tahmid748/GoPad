@@ -49,7 +49,7 @@ func corners(s: RefCounted) -> Dictionary:
 	return out
 
 func _init() -> void:
-	basics(); samples(); odd_ones(); damage(); pulls(); reshapes(); wild(); speed()
+	basics(); samples(); odd_ones(); damage(); pulls(); reshapes(); small_parts(); wild(); speed()
 	print("SHAPE TESTS: %d passed, %d failed" % [passes, fails])
 	quit(1 if fails else 0)
 
@@ -130,7 +130,7 @@ func pulls() -> void:
 	var far: RefCounted = Ops.pull(s, [top, low], .5); sound("two far faces", far); ok("far faces go their own way", is_equal_approx(measure(far.bake()).volume, 2.0))
 	ok("pulling everything changes nothing", Ops.pull(s, range(6), .5).same_as(s) and Ops.pull(s, [], .5).same_as(s) and Ops.pull(s, [top], 0.0).same_as(s))
 	ok("room inwards", is_equal_approx(Ops.room(s, [top]), 1.0), Ops.room(s, [top]))
-	var m: RefCounted = Ops.shift(s, [top], Vector3(.3, .5, 0)); sound("move", m); ok("move adds nothing", m.faces.size() == 6 and is_equal_approx(measure(m.bake()).volume, 1.5))
+	var m: RefCounted = Ops.shift(s, Ops.points_of(s, [top]), Vector3(.3, .5, 0)); sound("move", m); ok("move adds nothing", m.faces.size() == 6 and is_equal_approx(measure(m.bake()).volume, 1.5))
 	s.materials.append(null); s.mats[top] = 1; var d: RefCounted = Ops.pull(s, [top], .5); ok("walls keep the face's color", d.mats.count(1) == 5, d.mats)
 
 func reshapes() -> void:
@@ -143,11 +143,22 @@ func reshapes() -> void:
 	var pit: RefCounted = Ops.pull(a, [top], -.5); sound("pit", pit); ok("pushing the inner face digs a hole", is_equal_approx(measure(pit.bake()).volume, 1 - .36 * .5), measure(pit.bake()))
 	var two: RefCounted = Ops.shrink(s, [top, right], .2); sound("shrink around a corner", two); ok("joined faces share one frame", two.faces.size() == 12, two.faces.size())
 	var stack: RefCounted = Ops.pull(s, [top], .5); ok("walls limit pushing", is_equal_approx(Ops.room(stack, [top]), .5), Ops.room(stack, [top]))
-	var t: RefCounted = Ops.turn(s, [top], Vector3.UP, PI / 4); sound("turn", t); ok("turn keeps height and size", is_equal_approx(t.center(top).y, .5) and is_equal_approx(t.area_of(t.faces[top]).length(), 1.0))
-	var z: RefCounted = Ops.resize(s, [top], .5); sound("resize", z); ok("resize tapers", is_equal_approx(z.area_of(z.faces[top]).length(), .25) and is_equal_approx(measure(z.bake()).volume, 7.0 / 12), measure(z.bake()))
+	var t: RefCounted = Ops.turn(s, Ops.points_of(s, [top]), s.center(top), Vector3.UP, PI / 4); sound("turn", t); ok("turn keeps height and size", is_equal_approx(t.center(top).y, .5) and is_equal_approx(t.area_of(t.faces[top]).length(), 1.0))
+	var z: RefCounted = Ops.resize(s, Ops.points_of(s, [top]), s.center(top), .5); sound("resize", z); ok("resize tapers", is_equal_approx(z.area_of(z.faces[top]).length(), .25) and is_equal_approx(measure(z.bake()).volume, 7.0 / 12), measure(z.bake()))
 	var d: RefCounted = Ops.remove(s, [top, right]); ok("delete leaves a hole", d.faces.size() == 4 and d.problems().is_empty() and not d.is_closed()); ok("can't delete everything", Ops.remove(s, range(6)) == null)
 	var c: RefCounted = Ops.color(s, [top], Color.RED); c = Ops.color(c, [right], Color.RED); var b: ArrayMesh = c.bake(); ok("same color shares a material", b.get_surface_count() == 2 and c.mats[top] == c.mats[right] and b.surface_get_material(1).albedo_color == Color.RED)
 	c = Ops.color(c, range(6), Color.BLUE); ok("coloring all leaves one material", c.bake().get_surface_count() == 1); ok("the original is still untouched", s.same_as(keep))
+
+func small_parts() -> void:
+	var s: RefCounted = Shape.from_mesh(BoxMesh.new()); var keep: RefCounted = s.copy(); var top := facing(s, Vector3.UP); var c: PackedInt32Array = s.faces[top]
+	var roof: RefCounted = Ops.shift(s, [c[0], c[1]], Vector3(0, .5, 0)); sound("lifting an edge", roof); ok("lifting an edge makes a slope", is_equal_approx(measure(roof.bake()).volume, 1.25), measure(roof.bake()))
+	var peak: RefCounted = Ops.shift(s, [c[0]], Vector3(0, .5, 0)); sound("lifting a point", peak); ok("a bent face still fills", measure(peak.bake()).volume > 1 and measure(peak.bake()).wrong <= 2, measure(peak.bake()))
+	var cut: RefCounted = Ops.dissolve(s, [c[0]]); ok("deleting a point closes the gap", cut != null and cut.is_closed() and cut.problems().is_empty() and cut.points.size() == 7 and cut.faces.size() == 4, [cut.points.size(), cut.faces.size()] if cut else null)
+	var join: RefCounted = Ops.dissolve(s, [Vector2i(mini(c[0], c[1]), maxi(c[0], c[1]))]); ok("deleting an edge joins two faces", join != null and join.is_closed() and join.problems().is_empty() and join.faces.size() == 5)
+	var sheet: RefCounted = Shape.from_mesh(PlaneMesh.new()); ok("a sheet keeps its points and edges", Ops.dissolve(sheet, [0]) == null and Ops.dissolve(sheet, [Vector2i(0, 1)]) == null)
+	var split: RefCounted = Ops.pull(s, [top], .5); var ring: Array = split.edges().filter(func(e): return is_equal_approx(split.points[e.x].y, .5) and is_equal_approx(split.points[e.y].y, .5))
+	var smooth: RefCounted = Ops.dissolve(split, ring); ok("deleting a ring of edges tidies the walls", ring.size() == 4 and smooth.is_closed() and smooth.faces.size() == 6 and is_equal_approx(measure(smooth.bake()).volume, 1.5), [ring.size(), smooth.faces.size()])
+	ok("the original is untouched here too", s.same_as(keep))
 
 # Many random pulls and moves in a row. The seed is fixed, so a failure can be repeated.
 func wild() -> void:
@@ -157,13 +168,14 @@ func wild() -> void:
 		for i in 15:
 			var picked := []
 			for k in r.randi_range(1, 3): var f := r.randi_range(0, s.faces.size() - 1); if not f in picked: picked.append(f)
-			var was: RefCounted = s.copy(); var by := r.randf_range(-.2, .6); var n: RefCounted
-			match r.randi_range(0, 5):
+			var was: RefCounted = s.copy(); var by := r.randf_range(-.2, .6); var n: RefCounted; var who: Array = Ops.points_of(s, picked)
+			match r.randi_range(0, 6):
 				0, 1: n = Ops.pull(s, picked, maxf(by, -Ops.room(s, picked) * .9))
-				2: n = Ops.shift(s, picked, Vector3(r.randf_range(-.2, .2), r.randf_range(-.2, .2), .1))
+				2: n = Ops.shift(s, who, Vector3(r.randf_range(-.2, .2), r.randf_range(-.2, .2), .1))
+				6: n = Ops.dissolve(s, [r.randi_range(0, s.points.size() - 1)] if i % 2 else [s.edges()[r.randi_range(0, s.edges().size() - 1)]])
 				3: n = Ops.shrink(s, picked, r.randf_range(.01, .1))
-				4: n = Ops.turn(s, picked, Vector3.UP, r.randf_range(-.5, .5))
-				5: n = Ops.color(Ops.resize(s, picked, r.randf_range(.6, 1.3)), picked, [Color.RED, Color.GREEN][i % 2])
+				4: n = Ops.turn(s, who, Ops.mean(s, who), Vector3.UP, r.randf_range(-.5, .5))
+				5: n = Ops.color(Ops.resize(s, who, Ops.mean(s, who), r.randf_range(.6, 1.3)), picked, [Color.RED, Color.GREEN][i % 2])
 			ok("refusing leaves the original alone", n != null or s.same_as(was))
 			if n == null: continue
 			ok("random step leaves the original alone", s.same_as(was)); ok("random step stays closed", n.is_closed(), [run, i])

@@ -18,7 +18,7 @@ Section 5 of `PLAN.md` gets updated when this branch merges, to avoid clashing w
 ## 2. How it feels to use
 
 1. Select an object and tap **Reshape**. The rest of the level dims and the camera moves in.
-2. Pick **Faces**, **Edges** or **Points** along the bottom. Faces is the default.
+2. Pick **Faces**, **Edges** or **Points** at the top. Faces is the default.
 3. Tap to select, tap again to deselect. Selecting several needs no modifier key.
 4. Drag the arrow on the selection to move it. The bottom bar shows only the tools that fit the selection.
    Pushing a face in shortens the walls around it. To dig a hole, Shrink first, then push.
@@ -73,7 +73,7 @@ Each step ends with something that works and is tested.
 | **1. Shape core** (done) | `shape.gd`: data, checks, basic shapes, conversion, baking, save and load | Every sample object converts and bakes to the same size; saving and reloading gives identical data |
 | **2. First pull** (done) | Reshape mode, face selection, Pull, Move, undo, Done | You can build a stepped, blocky shape in iPad Mode. A pointed roof needs step 4 |
 | **3. Full face tools** (done) | Shrink, Turn, Resize, Delete, Colour, snapping | You can model and colour a chair |
-| **4. Edges and points** | Selection with finger-sized targets, and their tools | You can shape a roof ridge or a rock |
+| **4. Edges and points** (done) | Selection with finger-sized targets, and their tools | You can shape a roof ridge or a rock |
 | **5. Finish** | Mirror, collision, glTF export, **Save as object** (adds it to the Add menu) | The exit check below passes |
 
 **Exit check:** in iPad Mode, model, colour and place a low-poly prop while the game runs, walk into it, then open the project in desktop Godot without GoPad and see the same result.
@@ -87,7 +87,7 @@ Each step ends with something that works and is tested.
 
 Run the shape tests without a window: `Godot --headless --path app --script res://tools/test_shape.gd`
 
-Run the touch tests by adding `--model` to any `run_test.sh` command in `README.md`. Tests play no sound.
+Run the touch tests by adding `--model` to any `run_test.sh` command in `README.md`. Tests play no sound. `NAME=GoPad-3d` in front keeps a run apart from another one going on at the same time.
 
 **Known:** after a test that plays the game, Godot prints `data.tree is null` as it quits. It comes from the engine, nothing fails, and the cause is not found.
 

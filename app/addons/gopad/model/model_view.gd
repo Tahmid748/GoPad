@@ -1,7 +1,7 @@
 @tool
 extends "res://addons/gopad/view3d.gd"
 # Reshape: the level is dimmed and one part of an object stands in front of it.
-# Tap faces to pick them, drag an arrow to change them. Dragging anywhere else looks around.
+# Tap faces, edges or points to pick them, drag an arrow to change them. Dragging anywhere else looks around.
 
 const Shape := preload("res://addons/gopad/model/shape.gd")
 const Ops := preload("res://addons/gopad/model/ops.gd")
@@ -11,7 +11,9 @@ signal refused(why: String)
 
 var parts: Array[MeshInstance3D] = []
 var shape: Shape # null while you still have to choose a part
-var picks := []
+var kind := "face" # what a tap picks: face, edge or point
+var kinds: PanelContainer # the switch for it
+var picks := [] # face numbers, edges as Vector2i with the smaller point first, or point numbers
 var tool := "pull"
 var coloring := false # the color row is open
 var shown: Mesh # the mesh our shape belongs to
@@ -47,13 +49,24 @@ func start(n: Node, from: Control) -> String:
 		if no == "": parts.append(m)
 		else: why = no
 	if parts.is_empty(): return why
-	root = from.root; yaw = from.yaw; tilt = from.tilt; snap = from.snap; sel = null; shape = null; tool = "pull"; coloring = false
+	root = from.root; yaw = from.yaw; tilt = from.tilt; snap = from.snap; sel = null; shape = null; kind = "face"; tool = "pull"; coloring = false
 	var w := root.get_viewport().find_world_3d(); port.world_3d = w; front.world_3d = w; cam.current = true; front_cam.current = true
 	front_cam.environment = clear_sky(w)
 	if parts.size() == 1: open(parts[0])
 	else: stand_in(parts)
-	look_at_it(n)
+	look_at_it(n); show_kinds()
 	return ""
+
+func show_kinds() -> void:
+	if kinds == null:
+		kinds = PanelContainer.new(); kinds.set_anchors_preset(PRESET_CENTER_TOP); kinds.grow_horizontal = GROW_DIRECTION_BOTH; kinds.offset_top = 12 * UI.S; add_child(kinds)
+		kinds.add_theme_stylebox_override("panel", UI.box(UI.PANEL, 18, 6, 6))
+	for c in kinds.get_children(): kinds.remove_child(c); c.queue_free()
+	kinds.visible = shape != null
+	kinds.add_child(UI.row([["Faces", "face"], ["Edges", "edge"], ["Points", "point"]].map(func(t): return UI.button(t[0], t[1], use_kind.bind(t[1]), "on" if kind == t[1] else "")))); kinds.reset_size()
+func use_kind(k: String) -> void:
+	if k == kind: return
+	kind = k; picks = []; tool = "pull" if k == "face" else "move"; coloring = false; show_kinds(); redraw(); changed.emit()
 
 # The level's own lighting, but with nothing painted behind the object.
 func clear_sky(w: World3D) -> Environment:
@@ -76,9 +89,11 @@ func reload() -> bool:
 	if shape == null: return parts.all(func(m): return is_instance_valid(m) and m.is_inside_tree())
 	if not has_sel() or sel.mesh == null: return false
 	if sel.mesh == shown: return true
-	var was := picks; open(sel)
+	var was := picks; var old := shape; open(sel)
 	if shape == null: return false
-	picks = was.filter(func(f): return f < shape.faces.size()); redraw(); changed.emit(); return true
+	if kind == "face": picks = was.filter(func(f): return f < shape.faces.size())
+	elif old.faces == shape.faces: picks = was # the same points still have the same numbers
+	redraw(); changed.emit(); return true
 
 # Copies of the parts, drawn in front of the dimmed level.
 func stand_in(list: Array) -> void:
@@ -99,8 +114,8 @@ func redraw() -> void:
 func line_mesh() -> ArrayMesh:
 	var m := ArrayMesh.new(); var v := PackedVector3Array(); var t := PackedVector3Array()
 	for e in shape.edges(): v.append(shape.points[e.x]); v.append(shape.points[e.y])
-	for f: int in picks: for k in shape.triangles(f): t.append(shape.points[shape.faces[f][k]])
-	for x in [[v, Mesh.PRIMITIVE_LINES, Color(UI.INK, .5)], [t, Mesh.PRIMITIVE_TRIANGLES, Color(UI.ACCENT, .55)]]:
+	if kind == "face": for f: int in picks: for k in shape.triangles(f): t.append(shape.points[shape.faces[f][k]])
+	for x in [[v, Mesh.PRIMITIVE_LINES, Color(UI.INK, .5 if kind == "face" else .85)], [t, Mesh.PRIMITIVE_TRIANGLES, Color(UI.ACCENT, .55)]]:
 		if x[0].is_empty(): continue
 		var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = x[0]; m.add_surface_from_arrays(x[1], a)
 		var mat := StandardMaterial3D.new(); mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; mat.albedo_color = x[2]; mat.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -143,19 +158,43 @@ func tap(p: Vector2) -> void:
 		for m in parts:
 			var d := ray(p, m, m.mesh.get_faces())
 			if d.y < near: near = d.y; best = m
-		if best: open(best); look_at_it()
+		if best: open(best); look_at_it(); show_kinds()
 	else:
-		var f := face_at(p)
-		if f < 0: picks = []
-		elif f in picks: picks.erase(f)
-		else: picks.append(f)
+		var x: Variant = face_at(p) if kind == "face" else near_at(p)
+		if x == null: picks = []
+		elif x in picks: picks.erase(x)
+		else: picks.append(x)
+		if kind == "point" and picks.size() < 2: tool = "move" # one point can't turn or grow
 		redraw(); make_room()
 	changed.emit()
 
-func face_at(p: Vector2) -> int:
+func face_at(p: Vector2) -> Variant:
 	var v := PackedVector3Array(); var of := PackedInt32Array()
 	for f in shape.faces.size(): for k in shape.triangles(f): v.append(shape.points[shape.faces[f][k]]); of.append(f)
-	var h := ray(p, sel, v); return of[int(h.x) * 3] if h.x >= 0 else -1
+	var h := ray(p, sel, v); return of[int(h.x) * 3] if h.x >= 0 else null
+
+# The edge or point closest to the finger that isn't hidden behind the shape, or null.
+func near_at(p: Vector2) -> Variant:
+	var x: Transform3D = sel.global_transform; var found := []; var reach := 26 * UI.S
+	var from := cam.project_ray_origin(p); var to := from + cam.project_ray_normal(p) * 500
+	for e: Variant in (shape.edges() if kind == "edge" else range(shape.points.size())):
+		var spot: Vector3
+		if kind == "edge":
+			var a := x * shape.points[e.x]; var b := x * shape.points[e.y]
+			if cam.is_position_behind(a) or cam.is_position_behind(b): continue
+			spot = Geometry3D.get_closest_points_between_segments(from, to, a, b)[1]
+		else:
+			spot = x * shape.points[e]
+			if cam.is_position_behind(spot): continue
+		var far := cam.unproject_position(spot).distance_to(p)
+		if far <= reach: found.append([far, e, spot])
+	found.sort_custom(func(a, b): return a[0] < b[0])
+	var v := PackedVector3Array()
+	if found: for f in shape.faces.size(): for k in shape.triangles(f): v.append(shape.points[shape.faces[f][k]])
+	for f: Array in found.slice(0, 12):
+		var spot: Vector3 = f[2]; var hit := ray(cam.unproject_position(spot), sel, v)
+		if hit.y >= spot.distance_to(from) * .995: return f[1]
+	return null
 
 # The nearest triangle facing you, as (its number, distance). (-1, INF) if there is none.
 func ray(p: Vector2, m: Node3D, v: PackedVector3Array) -> Vector2:
@@ -174,7 +213,7 @@ func use_tool(t: String) -> void: tool = t; make_room(); overlay.queue_redraw();
 # name -> {at: on screen, free: where it would be on an endless screen, axis: direction in the shape, pull: screen distance for one metre}
 func arrows() -> Dictionary:
 	if not has_sel() or shape == null or picks.is_empty(): return {}
-	var n := Ops.way(shape, moving())
+	var n := Ops.way(shape, moving() if kind == "face" else touching())
 	if n == Vector3.ZERO:
 		if tool == "pull": return {}
 		n = Vector3.UP
@@ -194,13 +233,14 @@ func arrows() -> Dictionary:
 				if score > best: best = score; var free := spot - pull.normalized() * 34 * UI.S; out = {"in": {"at": in_view(free), "free": free, "axis": axis, "pull": pull}}
 			return out
 	var dirs := {"out": n}
-	if tool == "move": dirs.across = n.cross(Vector3.UP if absf(n.y) < .9 else Vector3.BACK).normalized(); dirs.along = n.cross(dirs.across).normalized()
+	if kind != "face": dirs = {"up": Vector3.UP, "side": Vector3.RIGHT, "depth": Vector3.BACK}
+	elif tool == "move": dirs.across = n.cross(Vector3.UP if absf(n.y) < .9 else Vector3.BACK).normalized(); dirs.along = n.cross(dirs.across).normalized()
 	var scale := px_per_metre(mid)
 	for k: String in dirs:
 		var axis: Vector3 = dirs[k]; var pull := on_screen(axis, mid)
 		if pull.length() < scale * .3: # it points at you or away: use a slanted arrow instead
 			pull = Vector2(-.7, .7) * scale * (1.0 if (sel.global_basis * axis).dot(cam.global_basis.z) >= 0 else -1.0)
-		elif k != "out" and (pull.x < -.01 or (absf(pull.x) <= .01 and pull.y > 0)): pull = -pull; axis = -axis
+		elif not k in ["out", "up"] and (pull.x < -.01 or (absf(pull.x) <= .01 and pull.y > 0)): pull = -pull; axis = -axis
 		var free := at + pull.normalized() * 88 * UI.S
 		for o in out: if out[o].free.distance_to(free) < 50 * UI.S: free = at + pull.normalized() * 148 * UI.S
 		out[k] = {"at": in_view(free), "free": free, "axis": axis, "pull": pull}
@@ -211,7 +251,17 @@ func on_screen(axis: Vector3, p: Vector3) -> Vector2:
 	var world: Vector3 = (sel.global_basis * axis).normalized(); return Vector2(world.dot(cam.global_basis.x), -world.dot(cam.global_basis.y)) * px_per_metre(p)
 # Pull and Shrink treat separate groups of faces on their own; the arrow belongs to the first.
 func moving() -> Array: return Ops.groups(shape, picks)[0] if tool in ["pull", "shrink"] else picks
-func heart() -> Vector3: return sel.global_transform * Ops.middle(shape, moving())
+func heart() -> Vector3: return sel.global_transform * core(shape)
+func core(s: Shape) -> Vector3: return Ops.middle(s, moving()) if kind == "face" else Ops.mean(s, corners())
+# The points that move when what you picked moves.
+func corners() -> Array:
+	if kind == "face": return Ops.points_of(shape, picks)
+	if kind == "point": return picks
+	var out := {}
+	for e: Vector2i in picks: out[e.x] = true; out[e.y] = true
+	return out.keys()
+func touching() -> Array: # the faces around picked edges or points
+	var who := corners(); return range(shape.faces.size()).filter(func(f): return who.any(func(p): return p in shape.faces[f]))
 func handles() -> Dictionary:
 	var a := arrows(); var out := {}
 	for k in a: out[k] = a[k].at
@@ -224,7 +274,7 @@ func state(n: Node) -> Dictionary:
 	return out
 
 func start_edit(p: Vector2, mode: String) -> void:
-	ed = arrows().get(mode, {}); ed.at = p; ed.mode = mode; ed.base = shape; ed.tip = ""; ed.room = Ops.room(shape, picks); ed.amount = 0.0
+	ed = arrows().get(mode, {}); ed.at = p; ed.mode = mode; ed.base = shape; ed.tip = ""; ed.room = Ops.room(shape, picks) if kind == "face" else INF; ed.who = corners(); ed.mid = core(shape); ed.amount = 0.0
 	ed.long = (sel.global_basis * ed.axis).length() # metres in the level for one unit in the shape
 	one.word = {"size": "Resize"}.get(tool, tool.capitalize())
 
@@ -255,9 +305,9 @@ func follow(p: Vector2) -> void:
 			match tool:
 				"pull": next = Ops.pull(ed.base, picks, amount)
 				"shrink": next = Ops.shrink(ed.base, picks, amount)
-				"turn": next = Ops.turn(ed.base, picks, ed.axis, amount)
-				"size": next = Ops.resize(ed.base, picks, 1 + amount)
-				_: next = Ops.shift(ed.base, picks, ed.axis * amount)
+				"turn": next = Ops.turn(ed.base, ed.who, ed.mid, ed.axis, amount)
+				"size": next = Ops.resize(ed.base, ed.who, ed.mid, 1 + amount)
+				_: next = Ops.shift(ed.base, ed.who, ed.axis * amount)
 			if next == null or not next.problems().is_empty(): tip = ed.tip # no room: stay at the last good shape
 			else: ed.amount = amount; shape = next; put(next.bake()); redraw()
 	ed.tip = tip; tip_at = in_view(arrows().get(ed.mode, {"at": p}).at - Vector2(0, 34) * UI.S); overlay.queue_redraw()
@@ -267,12 +317,13 @@ func step() -> float: return .1 if bounds(sel).get_longest_axis_size() >= .5 els
 
 # A change made with one tap.
 func apply(word: String, next: Shape) -> void:
-	if next == null or not next.problems().is_empty(): return
+	if next == null or not next.problems().is_empty(): refused.emit("That would break the shape"); return
 	var before := state(sel); shape = next; put(next.bake()); redraw(); committed.emit("%s %s" % [word, sel.name], sel, before); changed.emit()
 func delete() -> void:
-	var next := Ops.remove(shape, picks)
-	if next == null: refused.emit("Keep at least one face"); return
-	picks = []; apply("Delete faces", next)
+	var next := Ops.remove(shape, picks) if kind == "face" else Ops.dissolve(shape, picks)
+	if next == null: refused.emit("Keep at least one face" if kind == "face" else "This one holds the shape together"); return
+	var was := picks; picks = []; apply("Delete", next)
+	if shape != next: picks = was; redraw(); changed.emit()
 func show_colors() -> void: coloring = not coloring; changed.emit()
 func paint_faces(c: Color) -> void: apply("Color", Ops.color(shape, picks, c))
 
@@ -295,6 +346,15 @@ func stop_one(cancel: bool) -> void:
 func marks() -> Array: return []
 func paint() -> void:
 	if not has_sel() or shape == null: return
+	if kind == "point" and shape.points.size() < 1500: # dots to aim for, on the side facing you
+		var seen := {}; var eye: Vector3 = sel.global_transform.affine_inverse() * cam.global_position
+		for f in shape.faces.size(): if shape.normal(f).dot(eye - shape.points[shape.faces[f][0]]) > 0: for p in shape.faces[f]: seen[p] = true
+		for p: int in seen: if not p in picks: dot(shape.points[p], 4.5, UI.INK)
+	if kind == "point": for p: int in picks: dot(shape.points[p], 8, UI.ACCENT)
+	if kind == "edge":
+		for e: Vector2i in picks:
+			var from: Vector3 = sel.global_transform * shape.points[e.x]; var to: Vector3 = sel.global_transform * shape.points[e.y]
+			if not cam.is_position_behind(from) and not cam.is_position_behind(to): overlay.draw_line(cam.unproject_position(from), cam.unproject_position(to), UI.ACCENT, 5 * UI.S, true)
 	var a := arrows()
 	if a.is_empty(): return
 	var mid := cam.unproject_position(heart())
@@ -304,9 +364,13 @@ func paint() -> void:
 		if k in ["turn", "size"]: draw_handle(p, k); continue
 		if k != "in": overlay.draw_line(mid, p, UI.ACCENT, 3 * UI.S, true)
 		overlay.draw_circle(p, r + 2 * UI.S, Color(0, 0, 0, .35), true, -1, true)
-		overlay.draw_circle(p, r, UI.ACCENT if k in ["out", "in"] else UI.PANEL, true, -1, true)
-		var ink := UI.ON if k in ["out", "in"] else UI.INK; var side := d.orthogonal() * 6 * UI.S
+		overlay.draw_circle(p, r, UI.ACCENT if k in ["out", "in", "up"] else UI.PANEL, true, -1, true)
+		var ink := UI.ON if k in ["out", "in", "up"] else UI.INK; var side := d.orthogonal() * 6 * UI.S
 		overlay.draw_polyline([p + d * 1 * UI.S + side, p + d * 8 * UI.S, p + d * 1 * UI.S - side], ink, 2.500 * UI.S, true)
 		overlay.draw_line(p - d * 8 * UI.S, p + d * 8 * UI.S, ink, 2.500 * UI.S, true)
 	overlay.draw_circle(mid, 5 * UI.S, UI.ACCENT, true, -1, true)
 	draw_tip()
+func dot(p: Vector3, r: float, c: Color) -> void:
+	var w: Vector3 = sel.global_transform * p
+	if cam.is_position_behind(w): return
+	var at := cam.unproject_position(w); overlay.draw_circle(at, (r + 1.5) * UI.S, Color(0, 0, 0, .5), true, -1, true); overlay.draw_circle(at, r * UI.S, c, true, -1, true)

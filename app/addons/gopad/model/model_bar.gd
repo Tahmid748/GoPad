@@ -8,13 +8,16 @@ const SWATCHES := preload("res://addons/gopad/settings_panel.gd").SWATCHES
 static func tools(v: Control, done: Callable) -> Array:
 	var kids := []; var n: int = v.picks.size()
 	if v.shape == null: kids.append(UI.label("  Tap the part to reshape  ", 16, UI.INK, true))
-	elif n == 0: kids.append(UI.label("  Tap a face  ", 16, UI.INK, true))
+	elif n == 0: kids.append(UI.label("  Tap %s  " % {"face": "a face", "edge": "an edge", "point": "a point"}[v.kind], 16, UI.INK, true))
 	else:
-		kids.append(UI.label("  %d face%s  " % [n, "" if n == 1 else "s"], 16, UI.INK, true))
+		kids.append(UI.label("  %d %s%s  " % [n, v.kind, "" if n == 1 else "s"], 16, UI.INK, true))
 		var tight: bool = v.size.x < 1000 * UI.S # icons only when there is little room
+		var face: bool = v.kind == "face"; var one: bool = v.kind == "point" and n == 1
 		for t in [["Pull", "pull"], ["Shrink", "shrink"], ["Move", "move"], ["Turn", "turn"], ["Resize", "size"]]:
+			if (not face and t[1] in ["pull", "shrink"]) or (one and t[1] in ["turn", "size"]): continue
 			var b := UI.button("" if tight else t[0], t[1], v.use_tool.bind(t[1]), "on" if v.tool == t[1] else ""); b.tooltip_text = t[0]; kids.append(b)
-		var c := UI.button("" if tight else "Color", "color", v.show_colors, "on" if v.coloring else ""); c.tooltip_text = "Color"; kids.append(c)
+		if face:
+			var c := UI.button("" if tight else "Color", "color", v.show_colors, "on" if v.coloring else ""); c.tooltip_text = "Color"; kids.append(c)
 		var d := UI.button("", "trash", v.delete); d.tooltip_text = "Delete"; kids.append(d)
 	kids.append(UI.button("Done", "check", done, "main"))
 	if n == 0 or not v.coloring: return kids

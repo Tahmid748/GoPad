@@ -87,14 +87,6 @@ static func pull(s: Shape, picked: Array, by: float) -> Shape:
 	out.tidy()
 	return out
 
-# Moves the faces' own points, stretching whatever is attached. Adds nothing.
-static func shift(s: Shape, picked: Array, by: Vector3) -> Shape:
-	var out := s.copy(); var done := {}
-	for f: int in picked:
-		for p in s.faces[f]:
-			if not done.has(p): done[p] = true; out.points[p] += by
-	return out
-
 # Inset: a smaller copy of the faces inside a border, like a picture in its frame. Null if there is no room for it.
 static func shrink(s: Shape, picked: Array, by: float) -> Shape:
 	var out := s.copy()
@@ -149,14 +141,52 @@ static func uv_at(s: Shape, f: int, p: Vector3) -> Vector2:
 		return u[0] + (u[k] - u[0]) * (p - a).cross(y).dot(n) / big + (u[k + 1] - u[0]) * x.cross(p - a).dot(n) / big
 	return u[0]
 
-static func change_points(s: Shape, picked: Array, how: Callable) -> Shape:
-	var out := s.copy(); var done := {}
-	for f: int in picked: for p in s.faces[f]: if not done.has(p): done[p] = true; out.points[p] = how.call(s.points[p])
+# ---- Moving points. These work the same for faces, edges and single points, and add nothing. ----
+static func points_of(s: Shape, picked: Array) -> Array:
+	var out := {}
+	for f: int in picked: for p in s.faces[f]: out[p] = true
+	return out.keys()
+static func mean(s: Shape, who: Array) -> Vector3:
+	var sum := Vector3.ZERO
+	for p: int in who: sum += s.points[p]
+	return sum / maxi(who.size(), 1)
+static func change(s: Shape, who: Array, how: Callable) -> Shape:
+	var out := s.copy()
+	for p: int in who: out.points[p] = how.call(s.points[p])
 	return out
-static func turn(s: Shape, picked: Array, axis: Vector3, angle: float) -> Shape:
-	var mid := middle(s, picked); return change_points(s, picked, func(p): return mid + (p - mid).rotated(axis, angle))
-static func resize(s: Shape, picked: Array, times: float) -> Shape:
-	var mid := middle(s, picked); return change_points(s, picked, func(p): return mid + (p - mid) * times)
+static func shift(s: Shape, who: Array, by: Vector3) -> Shape: return change(s, who, func(p): return p + by)
+static func turn(s: Shape, who: Array, mid: Vector3, axis: Vector3, angle: float) -> Shape: return change(s, who, func(p): return mid + (p - mid).rotated(axis, angle))
+static func resize(s: Shape, who: Array, mid: Vector3, times: float) -> Shape: return change(s, who, func(p): return mid + (p - mid) * times)
+
+# Takes edges (Vector2i) or points (int) out and closes the gap with one flat face. Null if none could go.
+static func dissolve(s: Shape, picked: Array) -> Shape:
+	var out := s.copy(); var any := false
+	for x: Variant in picked: any = drop(out, x) or any
+	if not any: return null
+	out.tidy()
+	return out
+static func drop(s: Shape, x: Variant) -> bool:
+	var group := []; var gone := [x] if x is int else []
+	for f in s.faces.size():
+		var c := s.faces[f]
+		if x is int: if x in c: group.append(f)
+		if x is Vector2i:
+			for k in c.size(): if Vector2i(mini(c[k], c[(k + 1) % c.size()]), maxi(c[k], c[(k + 1) % c.size()])) == x: group.append(f)
+	if group.size() < 2 or (x is Vector2i and group.size() != 2) or group.size() > s.faces.size() - 3: return false
+	var next := {}; var uv := {}
+	for e: Array in rim(s, group):
+		if next.has(e[0]) or e[0] in gone: return false
+		next[e[0]] = e[1]; uv[e[0]] = s.uvs[e[2]][s.faces[e[2]].find(e[0])]
+	if next.size() < 3: return false
+	var ring := PackedInt32Array(); var u := PackedVector2Array(); var at: int = next.keys()[0]
+	for i in next.size():
+		if at in ring or not next.has(at): return false
+		ring.append(at); u.append(uv[at]); at = next[at]
+	if at != ring[0]: return false
+	var mat := s.mats[group[0]]; group.sort(); group.reverse()
+	for f: int in group: s.faces.remove_at(f); s.uvs.remove_at(f); s.mats.remove_at(f)
+	s.faces.append(ring); s.uvs.append(u); s.mats.append(mat)
+	return true
 
 # Leaves a hole. Null if nothing would be left.
 static func remove(s: Shape, picked: Array) -> Shape:

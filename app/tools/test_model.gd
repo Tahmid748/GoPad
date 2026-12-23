@@ -64,7 +64,7 @@ func run(shell: Control) -> void:
 	for i in 5: g.redo()
 	await wait(); g.save(); await wait(20); var file: Node = ResourceLoader.load(r.scene_file_path, "", ResourceLoader.CACHE_MODE_IGNORE).instantiate(); var saved: MeshInstance3D = file.get_node(r.get_path_to(m))
 	ok("saved in the level", saved.mesh is ArrayMesh and saved.mesh.has_meta("gopad_model") and saved.mesh.get_aabb().is_equal_approx(m.mesh.get_aabb())); file.free()
-	await chair(tag)
+	await chair(tag); await house(tag)
 	if not OS.get_cmdline_user_args().has("--no-play"): await in_game()
 	g.select(null); say("DONE fails=%d" % fails); await wait(10); g.get_tree().quit()
 
@@ -88,6 +88,24 @@ func chair(tag: String) -> void:
 	await use("Color"); v.tilt = -.5; v.aim(); await click(on_face(face_to(Vector3.DOWN))); ok("underside can be reached", face_to(Vector3.DOWN) in v.picks); await only(face_to(Vector3.DOWN)); await use("Shrink"); await pull("in", .4); await use("Pull"); await pull("out", .6); ok("leg grows down", is_equal_approx(tall(), 1.6), tall()); ok("chair is sound", v.shape.problems().is_empty() and v.shape.is_closed(), v.shape.problems())
 	v.tilt = .35; v.aim(); await shot(tag + "chair_4"); var n: int = v.shape.faces.size(); await only(top); await hit_b(tool_b("Delete")); ok("delete a face", v.shape.faces.size() == n - 1 and v.picks.is_empty()); g.undo(); await wait(); ok("undo delete", v.shape.faces.size() == n)
 	await hit_b(find("Done", g.bar)); await wait()
+
+# A ramp becomes a house: walls pulled down from below, ridge moved to the middle.
+func house(tag: String) -> void:
+	g.select(null); g.add_at = g.v3.cam.unproject_position(Vector3(4, 0, 3)); g.add_object("res://objects/ramp.tscn"); await wait(); g.sel.position = Vector3(1, 2, 4); g.reshape(); await settle()
+	var v: Control = g.vm; var m: MeshInstance3D = v.sel; await hit_b(find("Edges", v.kinds)); ok("Edges can be chosen", v.kind == "edge" and v.picks.is_empty()); await shot(tag + "house_1_edges")
+	var ridge: Vector2i = v.shape.edges().filter(func(e): return v.shape.points[e.x].y > .4 and v.shape.points[e.y].y > .4)[0]
+	var spot: Vector2 = v.cam.unproject_position(m.global_transform * ((v.shape.points[ridge.x] + v.shape.points[ridge.y]) / 2))
+	await click(p2(spot + Vector2(0, -12 * v.UI.S))); ok("tapping near an edge picks it", v.picks == [ridge], [v.picks, ridge]); await settle(); await shot(tag + "house_2_ridge")
+	ok("an edge gets Move, Turn, Resize", tool_b("Pull") == null and tool_b("Turn") != null and v.arrows().size() == 3)
+	var to: float = -v.shape.points[ridge.x].x * signf(v.arrows().side.axis.x); await pull("side", to); ok("ridge moves to the middle", absf(v.shape.points[ridge.x].x) < .01 and absf(v.shape.points[ridge.y].x) < .01, v.shape.points[ridge.x])
+	g.undo(); await wait(); ok("undo keeps the edge picked", v.picks == [ridge] and absf(v.shape.points[ridge.x].x) > .5); g.redo(); await wait()
+	await hit_b(find("Faces", v.kinds)); await only(face_to(Vector3.DOWN)); await pull("out", .8); ok("walls under the roof", is_equal_approx(tall(), 1.8), tall()); ok("house is sound", v.shape.problems().is_empty() and v.shape.is_closed()); v.picks = []; v.redraw(); await shot(tag + "house_3_done")
+	await hit_b(find("Points", v.kinds)); await shot(tag + "house_4_points"); var seen := -1
+	for i in v.shape.points.size(): if v.near_at(v.cam.unproject_position(m.global_transform * v.shape.points[i])) == i: seen = i
+	await click(p2(v.cam.unproject_position(m.global_transform * v.shape.points[seen]))); ok("tap picks a point", v.picks == [seen], [v.picks, seen]); await settle(); ok("one point only moves", tool_b("Turn") == null and tool_b("Move") != null)
+	var y: float = v.shape.points[seen].y; await pull("up", .3); ok("point moves up", is_equal_approx(v.shape.points[seen].y, y + .3), v.shape.points[seen].y - y); await shot(tag + "house_5_point"); g.undo(); await wait()
+	var hidden := range(v.shape.points.size()).filter(func(i): return v.near_at(v.cam.unproject_position(m.global_transform * v.shape.points[i])) != i); ok("points at the back can't be tapped", hidden.size() >= 1, hidden)
+	var n: int = v.shape.points.size(); await hit_b(tool_b("Delete")); ok("deleting a point", v.shape.points.size() == n - 1 and v.shape.is_closed(), [n, v.shape.points.size()]); g.undo(); await wait(); await hit_b(find("Done", g.bar)); await wait()
 
 func in_game() -> void:
 	var c: Node3D = g.root().get_node("Crate 3"); await hit_b(g.play_b)
