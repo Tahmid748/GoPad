@@ -1,0 +1,153 @@
+@tool
+extends RefCounted
+# Shared look: colors, icons and small widget builders.
+
+const PANEL := Color("222226")
+const INK := Color("f4f3f1")
+const SUB := Color("adabb1")
+const FIELD := Color("303036")
+const FIELD2 := Color("3f3f47")
+const ACCENT := Color("ff6f52")
+const ON := Color("2b0c04")
+const TINT := Color("4a2c27")
+
+static var S := 1.0
+static var cache := {}
+static var soft_keyboard := 0.0 # height of iPad Mode's keyboard, in points
+
+static var home_bar := 0.0 # space iPad Mode's home bar needs, in points
+
+static func safe_bottom(c: Control) -> float:
+	if home_bar > 0.0 or not OS.has_feature("ios"): return home_bar
+	var s := DisplayServer.screen_get_size(); return (s.y - DisplayServer.get_display_safe_area().end.y) / c.get_viewport().get_final_transform().get_scale().y
+
+static func keyboard_height(c: Control) -> float:
+	if soft_keyboard > 0.0 or not DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD): return soft_keyboard
+	return DisplayServer.virtual_keyboard_get_height() / c.get_viewport().get_final_transform().get_scale().y
+
+const ICONS := {
+	"play": "M8 5v14l11-7z", "stop": "M6 6h12v12H6z", "plus": "M12 5v14M5 12h14", "x": "M6 6l12 12M18 6L6 18",
+	"down": "M6 9l6 6 6-6", "up": "M6 15l6-6 6 6", "right": "M9 6l6 6-6 6", "undo": "M9 14l-4-4 4-4M5 10h9a5 5 0 0 1 0 10h-3", "redo": "M15 14l4-4-4-4M19 10h-9a5 5 0 0 0 0 10h3",
+	"nodes": "M5 5h6M8 5v13h4M8 12h4M14 12h6M14 18h6", "folder": "M4 6h5l2 3h9v10H4z", "code": "M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16",
+	"save": "M5 4h11l3 3v13H5zM9 4v5h6V4M9 20v-6h6v6", "sliders": "M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4", "copy": "M9 9h11v11H9zM5 15H4V4h11v1",
+	"trash": "M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10 11v5M14 11v5", "lock": "M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3", "unlock": "M6 11h12v9H6zM9 11V8a3 3 0 0 1 5.8-1",
+	"eye": "M3 12c4-7 14-7 18 0-4 7-14 7-18 0zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z", "eye_off": "M4 4l16 16M9 6.5C14 5 18.500 7.500 21 12l-2 2.700M6 8.500L3 12c3 5 8 6.500 12 5",
+	"lift": "M12 3v18M7 8l5-5 5 5M7 16l5 5 5-5", "slide": "M3 12h18M8 7l-5 5 5 5M16 7l5 5-5 5", "turn": "M19 8a8 8 0 1 0 1 5M20 4v5h-5", "size": "M13 5h6v6M19 5L5 19M11 19H5v-6", "sun": "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M5 19l1.500-1.500M17.500 6.500L19 5",
+	"camera": "M4 7h11v10H4zM15 11l5-3v8l-5-3", "lamp": "M9 17h6M10 20h4M8 13a5 5 0 1 1 8 0c-1 1-1 2-1 3H9c0-1 0-2-1-3z", "cube": "M12 3l8 4.500v9L12 21l-8-4.500v-9zM12 12l8-4.500M12 12v9M12 12L4 7.500",
+	"screen": "M3 5h18v12H3zM8 21h8M12 17v4", "godot": "M4 5h16v14H4zM4 10h16M9 10v9", "check": "M5 12l5 5L20 7", "warn": "M12 4l9 16H3zM12 10v4M12 17v.500",
+	"keyboard_down": "M3 5h18v10H3zM7 9h.500M12 9h.500M17 9h.500M8 12h8M9 19l3 2 3-2", "text": "M5 6h14M12 6v13", "button": "M3 8h18v8H3zM9 12h6", "panel": "M4 4h16v16H4z", "image": "M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5M15 9h.500", "bar": "M3 9h18v6H3zM3 12h10", "input": "M3 8h18v8H3zM6 10v4", "back": "M15 6l-6 6 6 6"
+}
+
+static func icon(name: String, px := 22) -> Texture2D:
+	var key := name + str(px)
+	if not cache.has(key):
+		var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="%s" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="%s"/></svg>' % ["#fff" if name in ["play", "stop"] else "none", ICONS.get(name, ICONS.cube)]
+		var img := Image.new()
+		img.load_svg_from_string(svg, px * S / 24.0)
+		cache[key] = ImageTexture.create_from_image(img)
+	return cache[key]
+
+static func box(color: Color, radius := 12.0, x := 12.0, y := 6.0) -> StyleBoxFlat:
+	var b := StyleBoxFlat.new()
+	b.bg_color = color
+	b.set_corner_radius_all(int(radius * S))
+	b.corner_detail = 10
+	b.content_margin_left = x * S; b.content_margin_right = x * S
+	b.content_margin_top = y * S; b.content_margin_bottom = y * S
+	return b
+
+static func font(bold := false) -> Font:
+	return EditorInterface.get_base_control().get_theme_font("bold" if bold else "main", "EditorFonts")
+
+static func theme() -> Theme:
+	var t := Theme.new()
+	t.default_font = font()
+	t.default_font_size = int(16 * S)
+	var none := StyleBoxEmpty.new()
+	for s in [["normal", Color(0, 0, 0, 0)], ["hover", FIELD], ["pressed", FIELD2], ["disabled", Color(0, 0, 0, 0)], ["hover_pressed", FIELD2]]:
+		t.set_stylebox(s[0], "Button", box(s[1]))
+	t.set_stylebox("focus", "Button", none)
+	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color", "icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_focus_color", "icon_hover_pressed_color"]:
+		t.set_color(c, "Button", INK)
+	t.set_constant("h_separation", "Button", int(10 * S))
+	t.set_color("font_color", "Label", INK)
+	t.set_stylebox("panel", "PanelContainer", box(PANEL, 18, 8, 8))
+	for s in ["normal", "focus", "read_only"]:
+		t.set_stylebox(s, "LineEdit", box(FIELD, 12, 12, 8))
+	t.set_color("font_color", "LineEdit", INK)
+	t.set_color("caret_color", "LineEdit", ACCENT)
+	t.set_stylebox("panel", "ScrollContainer", none)
+	t.set_stylebox("panel", "Tree", none)
+	t.set_stylebox("focus", "Tree", none)
+	for s in ["selected", "selected_focus", "hovered_selected", "hovered_selected_focus"]:
+		t.set_stylebox(s, "Tree", box(TINT, 10))
+	t.set_stylebox("hovered", "Tree", box(FIELD, 10))
+	t.set_color("font_color", "Tree", INK)
+	for c in ["font_selected_color", "font_hovered_selected_color"]:
+		t.set_color(c, "Tree", ACCENT)
+	t.set_constant("v_separation", "Tree", int(12 * S))
+	t.set_constant("item_margin", "Tree", int(20 * S))
+	t.set_constant("icon_max_width", "Tree", int(20 * S))
+	t.set_constant("draw_guides", "Tree", 0)
+	for c in ["HBoxContainer", "VBoxContainer"]:
+		t.set_constant("separation", c, int(6 * S))
+	for c in ["h_separation", "v_separation"]:
+		t.set_constant(c, "GridContainer", int(6 * S))
+	return t
+
+static func button(text: String, ic: String, cb: Callable, kind := "") -> Button:
+	var b := Button.new()
+	b.text = text
+	if ic != "": b.icon = icon(ic)
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(46, 46) * S
+	b.pressed.connect(cb)
+	if text == "": b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	style(b, kind)
+	return b
+
+static func style(b: Button, kind: String) -> void:
+	for s in ["normal", "hover", "pressed"]: b.remove_theme_stylebox_override(s)
+	for c in ["font_color", "font_hover_color", "font_pressed_color", "icon_normal_color", "icon_hover_color", "icon_pressed_color"]: b.remove_theme_color_override(c)
+	var bg := Color(0, 0, 0, 0); var ink := INK
+	match kind:
+		"main": bg = ACCENT; ink = ON
+		"on": bg = TINT; ink = ACCENT
+		"fill", "tile": bg = FIELD
+		_: return
+	b.add_theme_stylebox_override("normal", box(bg))
+	b.add_theme_stylebox_override("hover", box(bg.lightened(.06)))
+	b.add_theme_stylebox_override("pressed", box(bg.darkened(.1)))
+	for c in ["font_color", "font_hover_color", "font_pressed_color", "icon_normal_color", "icon_hover_color", "icon_pressed_color"]:
+		b.add_theme_color_override(c, ink)
+	if kind == "tile":
+		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.custom_minimum_size = Vector2(84, 76) * S
+
+static func label(text: String, size := 16, color := INK, bold := false) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", int(size * S))
+	l.add_theme_color_override("font_color", color)
+	if bold: l.add_theme_font_override("font", font(true))
+	return l
+
+static func row(kids: Array, vertical := false) -> BoxContainer:
+	var b: BoxContainer = VBoxContainer.new() if vertical else HBoxContainer.new()
+	for k in kids: b.add_child(k)
+	return b
+
+static func gap() -> Control:
+	var c := Control.new()
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return c
+
+static func scroll(child: Control) -> ScrollContainer:
+	var s := ScrollContainer.new()
+	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	s.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	child.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	s.add_child(child)
+	return s

@@ -1,0 +1,56 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/goal.gd" id="1_evn5x"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_llwrq"]
+size = Vector3(0.85, 0.5, 0.05)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3fkv6"]
+albedo_color = Color(0.9372549, 0.35686275, 0.27058825, 1)
+metallic_specular = 0.1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_n25gf"]
+top_radius = 0.05
+bottom_radius = 0.05
+radial_segments = 8
+rings = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qnv1l"]
+albedo_color = Color(0.94509804, 0.92941177, 0.9019608, 1)
+metallic_specular = 0.1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_cfcob"]
+top_radius = 0.25
+bottom_radius = 0.3
+height = 0.14
+radial_segments = 12
+rings = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ebgxo"]
+albedo_color = Color(0.56078434, 0.5411765, 0.5137255, 1)
+metallic_specular = 0.1
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_54o1a"]
+size = Vector3(1, 2, 1)
+
+[node name="Goal Flag" type="Area3D" unique_id=869924546]
+script = ExtResource("1_evn5x")
+
+[node name="Main" type="MeshInstance3D" parent="." unique_id=1231545629]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 1.7, 0)
+mesh = SubResource("BoxMesh_llwrq")
+surface_material_override/0 = SubResource("StandardMaterial3D_3fkv6")
+
+[node name="Pole" type="MeshInstance3D" parent="." unique_id=225236572]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+mesh = SubResource("CylinderMesh_n25gf")
+surface_material_override/0 = SubResource("StandardMaterial3D_qnv1l")
+
+[node name="Base" type="MeshInstance3D" parent="." unique_id=1192040419]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.07, 0)
+mesh = SubResource("CylinderMesh_cfcob")
+surface_material_override/0 = SubResource("StandardMaterial3D_ebgxo")
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=1961132900]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+shape = SubResource("BoxShape3D_54o1a")

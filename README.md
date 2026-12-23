@@ -1,0 +1,58 @@
+# GoPad
+
+A free, open-source, touch-first Godot editor for iPad, then iPhone. Early prototype. Unofficial, not made by the Godot team.
+
+GoPad currently runs as a plugin inside the normal Godot 4.8 editor on Windows, so you can build and test it without an iPad or a Mac.
+
+## Try it
+
+1. Get [Godot 4.8](https://godotengine.org/download) (standard version).
+2. Run `launcher\build.cmd` to build **GoPad iPad Mode.exe**. It uses the compiler that comes with Windows.
+3. Open the EXE. It looks for Godot next to this folder, in a nearby `Engine` folder, in the `GODOT` environment variable and in `PATH`. If it finds none, it asks once.
+
+To open GoPad without the iPad, open `app` in Godot.
+
+## iPad Mode
+
+| On your PC | On the iPad |
+|---|---|
+| Click, drag | One finger: tap, drag |
+| Click and hold still | Touch and hold |
+| Alt + drag | Pinch with two fingers |
+| Alt + Shift + drag | Slide two fingers |
+| Alt + click | Two-finger tap (undo) |
+| Alt + Shift + click | Three-finger tap (redo) |
+| Tap a text field | On-screen keyboard |
+
+Only the left button works, because an iPad has no right click.
+
+The bar above the iPad picks the model and size, rotates it, and switches to your PC keyboard. **Real size** makes the iPad about as big on your monitor as in your hands. Drag the iPad's edge to move the window; it refits itself to the monitor you drop it on. It opens on your main monitor. Play runs the game inside the iPad, using Godot's own game embedding. While it runs, the drop-down switches between the game, the 3D level and the 2D screen, and your changes reach the running game straight away. The game pauses while you are away from it and resumes when you return.
+
+**What it can't tell you:** speed, memory use, Pencil feel, and how iPadOS itself behaves. Check those on a real iPad.
+
+To add an iPad model, add a line to `app/addons/gopad/ipad/devices.json`.
+
+## Where things are
+
+| Path in `app/addons/gopad` | What it does |
+|---|---|
+| `shell.gd` | Main screen: top drop-down, bottom bar, Add, Play |
+| `view.gd`, `view3d.gd`, `view2d.gd` | Touch gestures, 3D view, 2D and UI view |
+| `script_view.gd` | Script editor and its focus mode |
+| `settings_panel.gd` | Simple settings, and Godot's full inspector |
+| `game_box.gd`, `live.gd` | Embeds the running game; sends level and script changes to it |
+| `ui.gd` | Colors, icons and shared controls |
+| `ipad/` | iPad Mode: frame, keyboard, and the helper that runs inside the game |
+
+`launcher/` holds the EXE's source. `app/tools/` holds the tests and the script that generates the sample level. `prototype/` is the older web mock-up.
+
+## Test
+
+From Git Bash. Set `GODOT` to your Godot console EXE first. Tests send simulated input to GoPad's own window and don't take over your mouse. They run on a temporary copy, so your level is safe.
+
+```sh
+AT=100,100 sh app/tools/run_test.sh --gopad-window=100,100,1180,690
+AT=100,100 sh app/tools/run_test.sh --gopad-ipad --gopad-screen=0
+```
+
+`AT` is where the window first opens; `--gopad-screen` is the monitor number, starting at 0.

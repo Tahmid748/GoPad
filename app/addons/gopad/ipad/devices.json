@@ -1,0 +1,13 @@
+{
+  "note": "Screen sizes are in points, portrait. pixels = points x 2. corner and bezel are in points. Add a line to add a model.",
+  "devices": [
+    { "name": "iPad Pro 13-inch", "size": [1032, 1376], "corner": 30, "bezel": 34 },
+    { "name": "iPad Pro 11-inch", "size": [834, 1210], "corner": 30, "bezel": 34 },
+    { "name": "iPad Air 13-inch", "size": [1024, 1366], "corner": 18, "bezel": 42 },
+    { "name": "iPad Air 11-inch", "size": [820, 1180], "corner": 18, "bezel": 42 },
+    { "name": "iPad (10th gen, A16)", "size": [820, 1180], "corner": 25, "bezel": 46 },
+    { "name": "iPad mini", "size": [744, 1133], "corner": 21, "bezel": 42 },
+    { "name": "iPad 9th gen", "size": [810, 1080], "corner": 0, "bezel": 38, "home_button": true },
+    { "name": "iPad Pro 11-inch (2018-2022)", "size": [834, 1194], "corner": 18, "bezel": 42 }
+  ]
+}

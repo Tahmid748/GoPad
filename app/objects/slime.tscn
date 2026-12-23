@@ -1,0 +1,47 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/slime.gd" id="1_ahvyy"]
+[ext_resource type="ArrayMesh" path="res://objects/meshes/slime.res" id="2_qra4t"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fhcgk"]
+albedo_color = Color(0.64705884, 0.41960785, 0.8392157, 1)
+metallic_specular = 0.1
+
+[sub_resource type="BoxMesh" id="BoxMesh_c2mx5"]
+size = Vector3(0.1, 0.14, 0.06)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hx3wf"]
+albedo_color = Color(0.14117648, 0.101960786, 0.18039216, 1)
+metallic_specular = 0.1
+
+[sub_resource type="BoxMesh" id="BoxMesh_6v7ag"]
+size = Vector3(0.1, 0.14, 0.06)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_di5y8"]
+albedo_color = Color(0.14117648, 0.101960786, 0.18039216, 1)
+metallic_specular = 0.1
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_7cg68"]
+radius = 0.42
+
+[node name="Slime" type="Area3D" unique_id=668210229]
+script = ExtResource("1_ahvyy")
+
+[node name="Main" type="MeshInstance3D" parent="." unique_id=1312179883]
+transform = Transform3D(1, 0, 0, 0, 0.72, 0, 0, 0, 1, 0, 0.34, 0)
+mesh = ExtResource("2_qra4t")
+surface_material_override/0 = SubResource("StandardMaterial3D_fhcgk")
+
+[node name="Eye0" type="MeshInstance3D" parent="." unique_id=424835601]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.15, 0.42, 0.45)
+mesh = SubResource("BoxMesh_c2mx5")
+surface_material_override/0 = SubResource("StandardMaterial3D_hx3wf")
+
+[node name="Eye2" type="MeshInstance3D" parent="." unique_id=2130611812]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.15, 0.42, 0.45)
+mesh = SubResource("BoxMesh_6v7ag")
+surface_material_override/0 = SubResource("StandardMaterial3D_di5y8")
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=1050172916]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
+shape = SubResource("SphereShape3D_7cg68")

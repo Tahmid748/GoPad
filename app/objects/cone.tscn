@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_2y025"]
+top_radius = 0.0
+height = 1.0
+radial_segments = 32
+rings = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_nthsf"]
+albedo_color = Color(0.84705883, 0.39215687, 0.49803922, 1)
+metallic_specular = 0.1
+
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_ojsf5"]
+points = PackedVector3Array(0, 0.5, 0, 0.097494125, -0.5, -0.4904072, 0, -0.5, -0.5, -0.097592026, -0.5, -0.4904072, -0.1913665, -0.5, -0.46202037, -0.27779955, -0.5, -0.41581833, -0.35356304, -0.5, -0.35356304, -0.41581833, -0.5, -0.27779955, -0.46202037, -0.5, -0.1913665, -0.4904072, -0.5, -0.097592026, -0.5, -0.5, 0, -0.4904072, -0.5, 0.097494125, -0.46202037, -0.5, 0.19126862, -0.41581833, -0.5, 0.27770162, -0.35356304, -0.5, 0.35346514, -0.27779955, -0.5, 0.41572046, -0.1913665, -0.5, 0.46192247, -0.097592026, -0.5, 0.4903093, 0, -0.5, 0.5, 0.097494125, -0.5, 0.4903093, 0.19126862, -0.5, 0.46192247, 0.27770162, -0.5, 0.41572046, 0.35346514, -0.5, 0.35346514, 0.41572046, -0.5, 0.27770162, 0.46192247, -0.5, 0.19126862, 0.4903093, -0.5, 0.097494125, 0.5, -0.5, 0, 0.4903093, -0.5, -0.097592026, 0.46192247, -0.5, -0.1913665, 0.41572046, -0.5, -0.27779955, 0.35346514, -0.5, -0.35356304, 0.27770162, -0.5, -0.41581833, 0.19126862, -0.5, -0.46202037)
+
+[node name="Cone" type="StaticBody3D" unique_id=99741965]
+
+[node name="Main" type="MeshInstance3D" parent="." unique_id=1904156269]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+mesh = SubResource("CylinderMesh_2y025")
+surface_material_override/0 = SubResource("StandardMaterial3D_nthsf")
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=295983355]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+shape = SubResource("ConvexPolygonShape3D_ojsf5")

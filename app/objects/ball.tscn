@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[sub_resource type="SphereMesh" id="SphereMesh_5oij1"]
+radial_segments = 32
+rings = 16
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ct1s3"]
+albedo_color = Color(0.9098039, 0.3764706, 0.29803923, 1)
+metallic_specular = 0.1
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_n16w4"]
+
+[node name="Ball" type="StaticBody3D" unique_id=819479964]
+
+[node name="Main" type="MeshInstance3D" parent="." unique_id=1266034471]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+mesh = SubResource("SphereMesh_5oij1")
+surface_material_override/0 = SubResource("StandardMaterial3D_ct1s3")
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=356751571]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+shape = SubResource("SphereShape3D_n16w4")

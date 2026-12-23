@@ -1,0 +1,135 @@
+@tool
+extends Control
+# Focus-mode scripting. While the keyboard is open, only the code and the keyboard show.
+
+const UI := preload("res://addons/gopad/ui.gd")
+signal closed
+signal play_wanted
+signal saved(path: String, text: String)
+
+class Watcher extends Logger:
+	var first := []
+	func _log_error(_fn: String, _file: String, line: int, _code: String, why: String, _n: bool, type: int, _b: Array[ScriptBacktrace]) -> void:
+		if type == 2 and first.is_empty(): first = [line, why]
+
+var path := ""
+var typing := false
+var code: CodeEdit
+var bar: PanelContainer
+var keys: PanelContainer
+var foot: PanelContainer
+var title: Label
+var status: Label
+var jumps: HBoxContainer
+var rows: VBoxContainer
+var column: VBoxContainer
+var bad := -1
+var dirty := false
+var wait: Timer
+
+func _init() -> void:
+	set_anchors_preset(PRESET_FULL_RECT)
+	var bg := ColorRect.new(); bg.color = UI.PANEL; bg.set_anchors_preset(PRESET_FULL_RECT); add_child(bg)
+	var v := VBoxContainer.new(); v.set_anchors_preset(PRESET_FULL_RECT); v.add_theme_constant_override("separation", 0); add_child(v); column = v
+	title = UI.label("", 18, UI.INK, true); status = UI.label("", 15, UI.SUB)
+	status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; status.size_flags_horizontal = SIZE_EXPAND_FILL
+	bar = card(UI.row([UI.button("Done", "back", leave), title, status, UI.button("", "undo", func(): code.undo()), UI.button("", "redo", func(): code.redo()), UI.button("Play", "play", func(): save(); play_wanted.emit(), "main")]))
+	v.add_child(bar)
+	code = CodeEdit.new()
+	code.size_flags_vertical = SIZE_EXPAND_FILL
+	code.gutters_draw_line_numbers = true; code.indent_automatic = true; code.auto_brace_completion_enabled = true
+	code.draw_tabs = false; code.caret_blink = true; code.scroll_smooth = true; code.scroll_past_end_of_file = true; code.highlight_current_line = true
+	var box := UI.box(UI.PANEL, 0, 20, 14)
+	for s in ["normal", "focus", "read_only"]: code.add_theme_stylebox_override(s, box)
+	code.add_theme_font_override("font", EditorInterface.get_base_control().get_theme_font("source", "EditorFonts"))
+	code.add_theme_font_size_override("font_size", int(19 * UI.S)); code.add_theme_constant_override("line_spacing", int(9 * UI.S))
+	code.add_theme_color_override("font_color", UI.INK); code.add_theme_color_override("caret_color", UI.ACCENT); code.add_theme_color_override("line_number_color", UI.SUB)
+	code.add_theme_color_override("current_line_color", Color(1, 1, 1, .04)); code.add_theme_color_override("background_color", UI.PANEL); code.add_theme_color_override("selection_color", UI.TINT.lightened(.15))
+	code.syntax_highlighter = colors()
+	code.gui_input.connect(on_code_input); code.focus_exited.connect(func(): save(); set_typing(false)); code.text_changed.connect(func(): dirty = true; wait.start())
+	v.add_child(code)
+	jumps = HBoxContainer.new()
+	foot = card(UI.row([UI.label("Jump to", 15, UI.SUB), jumps])); v.add_child(foot)
+	rows = VBoxContainer.new(); keys = PanelContainer.new(); keys.add_theme_stylebox_override("panel", UI.box(Color("17171a"), 0, 10, 10)); keys.add_child(rows); v.add_child(keys)
+	wait = Timer.new(); wait.one_shot = true; wait.wait_time = .5; wait.timeout.connect(check); add_child(wait)
+	draw_keys(); set_typing(false)
+
+func card(c: Control) -> PanelContainer:
+	var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", UI.box(UI.PANEL, 0, 14, 10)); p.add_child(c); return p
+
+func colors() -> CodeHighlighter:
+	var h := CodeHighlighter.new()
+	h.number_color = Color("9fd49a"); h.symbol_color = Color("d9d7dc"); h.function_color = Color("7cc4f0"); h.member_variable_color = UI.INK
+	for k in "extends func var const if elif else for while in return not and or signal true false pass class_name match break continue null self await static enum class is as super".split(" "): h.add_keyword_color(k, Color("ff8a72"))
+	h.add_color_region('"', '"', Color("e6c477")); h.add_color_region("#", "", UI.SUB, true)
+	return h
+
+func open(p: String) -> void:
+	path = p; dirty = false
+	title.text = p.get_file().get_basename().capitalize()
+	code.text = FileAccess.get_file_as_string(p); code.clear_undo_history()
+	code.release_focus(); set_typing(false); check()
+
+func set_typing(on: bool) -> void:
+	typing = on
+	bar.visible = not on; foot.visible = not on
+	keys.visible = on
+	if not on and code: check()
+
+# Wait until the finger lifts, so the page does not move under it.
+func on_code_input(e: InputEvent) -> void:
+	if typing or not code.has_focus(): return
+	if (e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not e.pressed) or (e is InputEventKey and e.pressed): set_typing.call_deferred(true)
+
+func close_keyboard() -> void:
+	code.release_focus()
+	if DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD): DisplayServer.virtual_keyboard_hide()
+	save(); set_typing(false)
+
+func leave() -> void: save(); closed.emit()
+
+func save() -> void:
+	if not dirty or path == "": return
+	var s := ResourceLoader.load(path) as GDScript
+	s.source_code = code.text
+	if ResourceSaver.save(s, path) == OK: dirty = false
+	if bad < 0: s.reload(true); saved.emit(path, code.text)
+	EditorInterface.get_resource_filesystem().update_file(path)
+
+func check() -> void:
+	if path == "": return
+	var w := Watcher.new(); var g := GDScript.new(); g.source_code = code.text
+	OS.add_logger(w); var err := g.reload(); OS.remove_logger(w)
+	if bad >= 0 and bad < code.get_line_count(): code.set_line_background_color(bad, Color(0, 0, 0, 0))
+	bad = -1
+	if err != OK:
+		bad = clampi((w.first[0] if w.first else 1) - 1, 0, code.get_line_count() - 1)
+		code.set_line_background_color(bad, Color(UI.ACCENT, .28))
+	status.text = "No problems" if bad < 0 else "Line %d: %s" % [bad + 1, str(w.first[1]).trim_prefix("Parse Error: ") if w.first else "Check this line"]
+	status.add_theme_color_override("font_color", UI.SUB if bad < 0 else UI.ACCENT)
+	for c in jumps.get_children(): c.queue_free()
+	var n := 0
+	for i in code.get_line_count():
+		var l := code.get_line(i)
+		if l.begins_with("func ") and n < 7:
+			n += 1; jumps.add_child(UI.button(l.substr(5).get_slice("(", 0), "", func(): code.set_caret_line(i); code.center_viewport_to_caret(), "fill"))
+	foot.visible = n > 0 and not typing
+
+func put(s: String) -> void: code.insert_text_at_caret(s)
+
+func _process(_d: float) -> void:
+	if visible: column.offset_bottom = -maxf(UI.keyboard_height(self), 0.0 if typing else UI.safe_bottom(self) * .6)
+
+func key(text: String, cb: Callable, wide := 1.0, ic := "") -> Button:
+	var b := UI.button(text, ic, cb, "fill")
+	b.size_flags_horizontal = SIZE_EXPAND_FILL; b.size_flags_stretch_ratio = wide; b.custom_minimum_size = Vector2(20, 50) * UI.S; b.clip_text = text.length() < 3
+	b.add_theme_font_size_override("font_size", int(19 * UI.S))
+	return b
+
+func draw_keys() -> void:
+	for c in rows.get_children(): rows.remove_child(c); c.queue_free()
+	var sym := UI.row([])
+	sym.add_child(key("Tab", func(): code.indent_lines(), 1.3))
+	for s in ["(", ")", "\"", ":", "=", ".", "_", ",", "+", "-", "*"]: sym.add_child(key(s, put.bind(s)))
+	for s in ["func", "var", "if", "return"]: sym.add_child(key(s, put.bind(s + " "), 1.7))
+	sym.add_child(key("", close_keyboard, 1.3, "keyboard_down")); rows.add_child(sym)

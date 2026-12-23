@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[sub_resource type="BoxMesh" id="BoxMesh_03cya"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7xen6"]
+albedo_color = Color(0.8980392, 0.6039216, 0.36078432, 1)
+metallic_specular = 0.1
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_4cycn"]
+
+[node name="Cube" type="StaticBody3D" unique_id=1424448929]
+
+[node name="Main" type="MeshInstance3D" parent="." unique_id=87620143]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+mesh = SubResource("BoxMesh_03cya")
+surface_material_override/0 = SubResource("StandardMaterial3D_7xen6")
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=1107761082]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+shape = SubResource("BoxShape3D_4cycn")

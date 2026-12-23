@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[sub_resource type="PrismMesh" id="PrismMesh_sufts"]
+left_to_right = 1.0
+size = Vector3(2, 1, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1u36c"]
+albedo_color = Color(0.30980393, 0.65882355, 0.84705883, 1)
+metallic_specular = 0.1
+
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_24q7c"]
+points = PackedVector3Array(1, 0.5, 0.5, 1, 0.5, -0.5, -1, -0.5, 0.5, 1, -0.5, 0.5, 1, -0.5, -0.5, -1, -0.5, -0.5)
+
+[node name="Ramp" type="StaticBody3D" unique_id=2078231546]
+
+[node name="Main" type="MeshInstance3D" parent="." unique_id=155207491]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+mesh = SubResource("PrismMesh_sufts")
+surface_material_override/0 = SubResource("StandardMaterial3D_1u36c")
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=720285953]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+shape = SubResource("ConvexPolygonShape3D_24q7c")

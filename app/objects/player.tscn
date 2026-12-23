@@ -1,0 +1,117 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/player.gd" id="1_eqqp1"]
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_ykyjo"]
+top_radius = 0.3
+bottom_radius = 0.36
+height = 0.62
+radial_segments = 16
+rings = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_uxov2"]
+albedo_color = Color(0.9372549, 0.35686275, 0.27058825, 1)
+metallic_specular = 0.1
+
+[sub_resource type="SphereMesh" id="SphereMesh_nmc1l"]
+radius = 0.34
+height = 0.68
+radial_segments = 20
+rings = 10
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_f46kd"]
+albedo_color = Color(0.9647059, 0.8117647, 0.6509804, 1)
+metallic_specular = 0.1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_3rerk"]
+top_radius = 0.36
+bottom_radius = 0.36
+height = 0.14
+radial_segments = 16
+rings = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_i825w"]
+albedo_color = Color(0.9372549, 0.35686275, 0.27058825, 1)
+metallic_specular = 0.1
+
+[sub_resource type="BoxMesh" id="BoxMesh_3rfka"]
+size = Vector3(0.16, 0.28, 0.2)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_i8sra"]
+albedo_color = Color(0.23529412, 0.22745098, 0.2901961, 1)
+metallic_specular = 0.1
+
+[sub_resource type="BoxMesh" id="BoxMesh_4vq5b"]
+size = Vector3(0.07, 0.1, 0.04)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3nfmf"]
+albedo_color = Color(0.16470589, 0.15686275, 0.2, 1)
+metallic_specular = 0.1
+
+[sub_resource type="BoxMesh" id="BoxMesh_42cpl"]
+size = Vector3(0.16, 0.28, 0.2)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vqq2l"]
+albedo_color = Color(0.23529412, 0.22745098, 0.2901961, 1)
+metallic_specular = 0.1
+
+[sub_resource type="BoxMesh" id="BoxMesh_r673r"]
+size = Vector3(0.07, 0.1, 0.04)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mqnmn"]
+albedo_color = Color(0.16470589, 0.15686275, 0.2, 1)
+metallic_specular = 0.1
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_5esnd"]
+radius = 0.34
+height = 1.46
+
+[node name="Player" type="CharacterBody3D" unique_id=432312587]
+script = ExtResource("1_eqqp1")
+
+[node name="Body" type="Node3D" parent="." unique_id=2112647784]
+
+[node name="Main" type="MeshInstance3D" parent="Body" unique_id=49933289]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+mesh = SubResource("CylinderMesh_ykyjo")
+surface_material_override/0 = SubResource("StandardMaterial3D_uxov2")
+
+[node name="Head" type="MeshInstance3D" parent="Body" unique_id=1778719370]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 0)
+mesh = SubResource("SphereMesh_nmc1l")
+surface_material_override/0 = SubResource("StandardMaterial3D_f46kd")
+
+[node name="Hat" type="MeshInstance3D" parent="Body" unique_id=1448000328]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.38, 0)
+mesh = SubResource("CylinderMesh_3rerk")
+surface_material_override/0 = SubResource("StandardMaterial3D_i825w")
+
+[node name="Leg0" type="MeshInstance3D" parent="Body" unique_id=292538512]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.15, 0.14, 0)
+mesh = SubResource("BoxMesh_3rfka")
+surface_material_override/0 = SubResource("StandardMaterial3D_i8sra")
+
+[node name="Eye0" type="MeshInstance3D" parent="Body" unique_id=1215042537]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.12, 1.17, 0.33)
+mesh = SubResource("BoxMesh_4vq5b")
+surface_material_override/0 = SubResource("StandardMaterial3D_3nfmf")
+
+[node name="Leg2" type="MeshInstance3D" parent="Body" unique_id=2057845680]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.15, 0.14, 0)
+mesh = SubResource("BoxMesh_42cpl")
+surface_material_override/0 = SubResource("StandardMaterial3D_vqq2l")
+
+[node name="Eye2" type="MeshInstance3D" parent="Body" unique_id=300480351]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.12, 1.17, 0.33)
+mesh = SubResource("BoxMesh_r673r")
+surface_material_override/0 = SubResource("StandardMaterial3D_mqnmn")
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=1266515841]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.73, 0)
+shape = SubResource("CapsuleShape3D_5esnd")
+
+[node name="Camera" type="Camera3D" parent="." unique_id=1907795543]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 5, 8)
+top_level = true
+current = true
+fov = 45.0

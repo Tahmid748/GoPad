@@ -1,0 +1,4 @@
+.godot/
+.claude/
+*.tmp
+*.exe

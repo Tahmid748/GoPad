@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>GoPad design prototype</title>
+<meta name="claude:search" content="Interactive design prototype of GoPad, a touch-first 3D game editor for iPad and iPhone. Open a sample game, tap and drag objects in a full-screen 3D level, add shapes and characters, change settings, edit a script and play the result. Dark, calm interface with floating panels and four modes: Scene, Model, Script and Play. Also known as a Godot iPad editor mock-up.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+html,body{height:100%;margin:0;overflow:hidden;background:#111113;overscroll-behavior:none}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{display:grid;place-items:center;font:15px/1.4 Figtree,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#app{--p:#222226;--ink:#f4f3f1;--sub:#adabb1;--line:#3a3a41;--f:#303036;--f2:#3d3d45;--a:#ff6f52;--on:#2b0c04;--tint:#4a2c27;
+ position:relative;width:100%;height:100%;overflow:hidden;background:var(--p);color:var(--ink);color-scheme:dark}
+#app.light{--p:#fff;--ink:#1c1b1e;--sub:#65636a;--line:#dedcd9;--f:#f0eeec;--f2:#e3e0dd;--a:#d4452a;--on:#fff;--tint:#fbe3dd;color-scheme:light}
+#app.ipad{width:min(100vw,133.33vh);height:auto;aspect-ratio:4/3;border-radius:22px}
+#app.iphone{width:390px;height:min(844px,100vh);border-radius:34px}
+[hidden]{display:none!important}
+button,input,select,textarea{font:inherit;color:inherit}
+button{border:0;background:none;min-height:44px;min-width:44px;padding:0 12px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;touch-action:manipulation;font-weight:500}
+button:hover{background:var(--f)}button:active{background:var(--f2)}
+:focus-visible{outline:2px solid var(--a);outline-offset:-2px}
+.ti{font-size:20px;line-height:1;flex:none}
+.on,.on:hover{background:var(--tint);color:var(--a)}
+.main,.main:hover{background:var(--a);color:var(--on);font-weight:600}
+.fill{background:var(--f)}
+.card{position:absolute;background:var(--p);border-radius:18px;padding:6px;box-shadow:0 4px 18px #0004}
+canvas#view{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;outline:0}
+
+#top{position:absolute;inset:12px 12px auto;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+#top>*{position:static;display:flex;align-items:center;pointer-events:auto}
+#title{font-weight:600;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#saved{color:var(--sub);font-size:13px;padding:0 10px 0 2px}
+#left,#right{top:80px;width:232px;max-height:calc(100% - 172px);display:flex;flex-direction:column}
+#left{left:12px}#right{right:12px;width:272px}
+.lefty #left{left:auto;right:12px}.lefty #right{right:auto;left:12px}
+.scroll{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin}
+.seg{display:flex;background:var(--f);border-radius:12px;padding:3px;margin-bottom:6px}
+.seg button{flex:1;min-height:38px;border-radius:9px;padding:0 6px}
+.seg .on{background:var(--p);color:var(--ink)}
+.row{display:flex;align-items:center;border-radius:12px}
+.row>button:first-child{flex:1;justify-content:flex-start;text-align:left;overflow:hidden;white-space:nowrap}
+.row.on>button{color:var(--a)}
+.wide{width:100%;margin-top:6px}
+#right .scroll{padding:4px 8px 6px}
+#right h2{font-size:18px;font-weight:600;margin:4px 0 10px;display:flex;align-items:center;gap:8px}
+#right h3{font-size:14px;font-weight:600;color:var(--sub);margin:16px 0 6px}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.num{background:var(--f);border-radius:12px;padding:5px 9px 6px;touch-action:pan-y;cursor:ew-resize;display:block}
+.num span{font-size:13px;color:var(--sub);display:block}
+.num input{width:100%;border:0;background:none;padding:0;font-size:16px;font-weight:500;outline:0;cursor:inherit;font-variant-numeric:tabular-nums}
+.num:focus-within{outline:2px solid var(--a)}
+.sw{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.sw button{padding:0;min-width:0}.sw i{width:32px;height:32px;border-radius:50%;border:1px solid #8886;display:block}
+.sw .on i{outline:3px solid var(--a);outline-offset:2px}.sw .on{background:none}
+.opt{width:100%;justify-content:flex-start;text-align:left;min-height:52px;background:var(--f);margin-bottom:6px}
+.opt small{display:block;color:var(--sub);font-size:13px;font-weight:400}
+.opt .ti:last-child{margin-left:auto;color:var(--sub)}
+.tog{display:flex;justify-content:space-between;align-items:center;min-height:44px}
+.tog input{appearance:none;width:48px;height:29px;border-radius:15px;background:var(--f2);margin:0;position:relative;cursor:pointer;flex:none}
+.tog input::after{content:"";position:absolute;width:23px;height:23px;border-radius:50%;background:#fff;left:3px;top:3px;transition:left .15s}
+.tog input:checked{background:var(--a)}.tog input:checked::after{left:22px}
+
+#bottom{position:absolute;left:0;right:0;bottom:12px;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+#bottom>*{position:static;display:flex;pointer-events:auto}
+#modes button{min-width:92px;min-height:48px}
+#tools button{flex-direction:column;gap:2px;font-size:13px;min-height:52px;min-width:60px;padding:0 8px}
+#tools hr{width:1px;border:0;background:var(--line);margin:6px 4px}
+
+#sheetwrap{position:absolute;inset:0;background:#0007;display:grid;place-items:center;z-index:5}
+#sheet{position:relative;width:min(680px,calc(100% - 32px));max-height:calc(100% - 48px);display:flex;flex-direction:column;padding:16px;border-radius:24px;animation:up .18s ease-out}
+@keyframes up{from{transform:translateY(24px)}}
+#sheet header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+#sheet h2{font-size:22px;font-weight:600;margin:0}
+.search{display:flex;align-items:center;gap:8px;background:var(--f);border-radius:12px;padding:0 12px;margin-bottom:10px}
+.search input{flex:1;border:0;background:none;min-height:44px;font-size:16px;outline:0}
+.chips{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;flex:none;scrollbar-width:none}
+.chips button{flex:none;background:var(--f)}.chips .on{background:var(--tint)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
+#left .tiles{grid-template-columns:1fr 1fr;gap:6px}
+.tile{flex-direction:column;background:var(--f);padding:8px 6px 10px;gap:4px;border-radius:16px;touch-action:pan-y}
+.tile img{width:100%;aspect-ratio:4/3;object-fit:contain;pointer-events:none}
+#ghost{position:absolute;width:120px;pointer-events:none;z-index:9;transform:translate(-50%,-70%)}
+#menu{z-index:6;min-width:216px}
+#menu button{width:100%;justify-content:flex-start}
+#toast{position:absolute;top:76px;left:50%;transform:translateX(-50%);z-index:7;padding:12px 18px;max-width:calc(100% - 32px);text-align:center;pointer-events:none;font-weight:500}
+
+#projects{position:absolute;inset:0;background:var(--p);z-index:3;padding:clamp(20px,4vw,48px)}
+#projects header{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;gap:12px}
+#projects h1{font-size:clamp(32px,4.5vw,46px);line-height:1.05;font-weight:700;margin:0;letter-spacing:-.02em}
+.covers{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:20px}
+.cover{display:block;padding:0;text-align:left;border-radius:20px;overflow:hidden;background:var(--f);width:100%}
+.cover img{width:100%;aspect-ratio:3/2;object-fit:cover;display:block}
+.cover b{display:block;font-size:18px;font-weight:600;padding:12px 16px 0}.cover span{display:block;color:var(--sub);padding:0 16px 14px;font-weight:400}
+
+#script{position:absolute;inset:0;background:var(--p);padding:80px 0 84px;display:flex;flex-direction:column}
+#script .bar{display:flex;align-items:center;gap:8px;padding:0 20px 8px;flex-wrap:wrap}
+#script select{min-height:44px;border:0;border-radius:12px;background:var(--f);padding:0 12px;font-weight:500;font-size:16px}
+#err{color:var(--sub);font-size:14px}#err.bad{color:var(--a)}
+#ed{position:relative;flex:1;overflow:auto;overscroll-behavior:contain}
+#ed .in{position:relative;min-height:100%;width:max-content;min-width:100%}
+#ed pre,#ed textarea{margin:0;border:0;padding:8px 24px 40px 64px;font:16px/28px "JetBrains Mono",ui-monospace,monospace;white-space:pre;tab-size:4;letter-spacing:0}
+#ed textarea{position:absolute;inset:0;width:100%;height:100%;background:none;color:transparent;caret-color:var(--a);resize:none;outline:0;overflow:hidden;-webkit-user-select:text;user-select:text}
+#ed .g{position:absolute;left:0;top:8px;width:46px;text-align:right;font:14px/28px "JetBrains Mono",monospace;color:var(--sub)}
+#ed .g .bad{background:var(--a);color:var(--on);border-radius:6px;padding:2px 6px}
+.k{color:#ff8a72}.fn{color:#7cc4f0}.st{color:#e6c477}.nu{color:#9fd49a}.cm{color:var(--sub)}
+.light .k{color:#b93619}.light .fn{color:#17699c}.light .st{color:#85610a}.light .nu{color:#2f7a35}
+#sym{display:flex;gap:6px;overflow-x:auto;padding:8px 16px;flex:none;scrollbar-width:none}
+#sym button{flex:none;background:var(--f);font:500 16px "JetBrains Mono",monospace;min-width:48px}
+
+#part{position:absolute;inset:0;background:var(--p);padding:80px 0 84px;overflow:auto}
+.soon{min-height:100%;display:grid;place-content:center;justify-items:center;text-align:center;padding:0 24px}
+.soon img{width:min(320px,70%)}.soon h2{font-size:26px;font-weight:600;margin:8px 0}.soon p{color:var(--sub);max-width:44ch;margin:0 auto 16px}
+.tag{margin-left:auto;font-size:13px;color:var(--sub);white-space:nowrap}
+
+#hud{position:absolute;inset:0;pointer-events:none}
+#hud>*{pointer-events:auto}
+#stop{position:absolute;top:14px;left:14px;background:#17171ad9;color:#fff}
+#coins{position:absolute;top:14px;right:14px;background:#17171ad9;color:#fff;border-radius:12px;min-height:44px;padding:0 16px;display:flex;align-items:center;gap:8px;font-weight:600;font-size:18px}
+#stick{position:absolute;left:32px;bottom:32px;width:136px;height:136px;border-radius:50%;background:#17171a80;touch-action:none}
+#stick i{position:absolute;left:38px;top:38px;width:60px;height:60px;border-radius:50%;background:#fff}
+#jump{position:absolute;right:36px;bottom:44px;width:104px;height:104px;border-radius:50%;background:#17171a99;color:#fff;flex-direction:column;gap:0;touch-action:none}
+#win{position:absolute;left:50%;top:32%;transform:translate(-50%,-50%);background:#17171af0;color:#fff;border-radius:22px;padding:22px 30px;text-align:center;font-size:24px;font-weight:600}
+#win button{margin-top:12px;font-size:16px;background:#fff;color:#17171a}
+#load{position:absolute;inset:0;display:grid;place-items:center;z-index:10;background:var(--p);text-align:center;padding:24px}
+
+.phone #saved,.phone #title{display:none}
+.phone #left,.phone #right,.phone.lefty #left,.phone.lefty #right{left:8px;right:8px;width:auto;top:auto;bottom:76px;max-height:52%;z-index:2}
+.phone #modes button{min-width:0;padding:0 11px;gap:6px}
+.phone #modes{padding:5px}
+.phone #tools button{min-width:46px;padding:0 5px}
+.phone #tools hr{margin:6px 1px}
+.phone #sheetwrap{place-items:end stretch}
+.phone #sheet{width:100%;max-height:86%;border-radius:24px 24px 0 0}
+.phone #stick{left:18px;bottom:22px}.phone #jump{right:20px;bottom:36px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="view" tabindex="0" aria-label="3D level. Drag to look around, tap an object to select it."></canvas>
+
+  <div id="script" hidden>
+    <div class="bar"><label for="which">Script for</label><select id="which"></select><span id="err" role="status"></span></div>
+    <div id="ed"><div class="in"><div class="g" id="gut" aria-hidden="true"></div><pre id="hl" aria-hidden="true"></pre>
+      <textarea id="code" aria-label="Script" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off"></textarea></div></div>
+    <div id="sym"></div>
+  </div>
+
+  <section id="part" hidden></section>
+
+  <div id="top">
+    <div class="card"><button id="home" aria-label="Projects"><i class="ti ti-layout-grid"></i></button><span id="title"></span><span id="saved" role="status"></span></div>
+    <div class="card">
+      <button id="undo" aria-label="Undo"><i class="ti ti-arrow-back-up"></i></button>
+      <button id="redo" aria-label="Redo"><i class="ti ti-arrow-forward-up"></i></button>
+      <button id="tl" aria-label="Objects panel"><i class="ti ti-layout-sidebar"></i></button>
+      <button id="tr" aria-label="Settings panel"><i class="ti ti-layout-sidebar-right"></i></button>
+      <button id="more" aria-label="More"><i class="ti ti-dots"></i></button>
+    </div>
+  </div>
+  <section class="card" id="left" aria-label="Objects and files"></section>
+  <section class="card" id="right" aria-label="Settings"></section>
+  <div id="bottom">
+    <div class="card" id="tools" role="toolbar" aria-label="Selected object"></div>
+    <nav class="card" id="modes" aria-label="Modes"></nav>
+  </div>
+
+  <div id="hud" hidden>
+    <button id="stop"><i class="ti ti-player-stop"></i>Stop</button>
+    <div id="coins"><i class="ti ti-coin"></i><span id="cn">0</span></div>
+    <div id="stick" aria-label="Move"><i></i></div>
+    <button id="jump"><i class="ti ti-arrow-big-up"></i>Jump</button>
+    <div id="win" hidden>You made it<br><button id="again">Play again</button></div>
+  </div>
+
+  <div id="projects" class="scroll"></div>
+  <div class="card" id="menu" role="menu" hidden></div>
+  <div id="sheetwrap" hidden><div class="card" id="sheet" role="dialog" aria-modal="true"></div></div>
+  <div class="card" id="toast" role="status" hidden></div>
+  <img id="ghost" alt="" hidden>
+  <div id="load"><div><h2>GoPad design prototype</h2><p id="loadmsg">Loading the 3D view…</p></div></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" onerror="document.getElementById('loadmsg').textContent='The 3D view could not load. Check your internet connection, then reload.'"></script>
+<script>window.GoPadParts = [];</script>
+<script src="parts/model.js"></script>
+<script src="parts/planned.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

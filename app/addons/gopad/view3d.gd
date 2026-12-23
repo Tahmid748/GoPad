@@ -1,0 +1,209 @@
+@tool
+extends "res://addons/gopad/view.gd"
+# The 3D level. Drag an object to slide it; pull its arrows to lift it or move it sideways.
+
+var box: SubViewportContainer
+var port: SubViewport
+var cam: Camera3D
+var target := Vector3(4, .2, 0)
+var dist := 22.0
+var yaw := .5
+var tilt := .5
+var tris := {}
+var ed := {}
+
+func _init() -> void:
+	super()
+	box = SubViewportContainer.new()
+	box.stretch = true
+	box.set_anchors_preset(PRESET_FULL_RECT)
+	box.mouse_filter = MOUSE_FILTER_IGNORE
+	port = SubViewport.new()
+	port.gui_disable_input = true
+	port.msaa_3d = Viewport.MSAA_4X
+	cam = Camera3D.new()
+	cam.fov = 42
+	cam.cull_mask = (1 << 20) - 1
+	port.add_child(cam)
+	box.add_child(port)
+	add_child(box)
+	make_overlay()
+
+func set_root(r: Node) -> void:
+	root = r
+	tris.clear()
+	if live():
+		port.world_3d = r.get_viewport().find_world_3d()
+		cam.current = true
+	aim()
+
+func aim() -> void:
+	cam.position = target + Vector3(sin(yaw) * cos(tilt), sin(tilt), cos(yaw) * cos(tilt)) * dist
+	cam.look_at_from_position(cam.position, target)
+	overlay.queue_redraw()
+
+func look(d: Vector2) -> void:
+	yaw -= d.x * .007 / UI.S
+	tilt = clampf(tilt + d.y * .006 / UI.S, .03, 1.5)
+	aim()
+func pan(d: Vector2) -> void:
+	var k := dist / size.y * .78
+	target -= Vector3(cos(yaw), 0, -sin(yaw)) * d.x * k + Vector3(sin(yaw), 0, cos(yaw)) * d.y * k
+	aim()
+func zoom(f: float, _at: Vector2) -> void:
+	dist = clampf(dist / f, 2, 120)
+	aim()
+func focus_on(n: Node) -> void:
+	var b := bounds(n)
+	target = b.get_center()
+	dist = clampf(b.size.length() * 3.0, 4, 40)
+	aim()
+
+func bounds(n: Node) -> AABB:
+	var out := AABB(); var first := true
+	var list := n.find_children("*", "VisualInstance3D", true, false)
+	if n is VisualInstance3D: list.append(n)
+	for v in list:
+		if v is Light3D: continue
+		var b: AABB = v.global_transform * v.get_aabb()
+		out = b if first else out.merge(b); first = false
+	if first and n is Node3D: out = AABB(n.global_position - Vector3.ONE * .3, Vector3.ONE * .6)
+	return out
+
+func marks() -> Array:
+	return root.find_children("*", "", true, false).filter(func(n): return (n is Light3D or n is Camera3D) and n.get_parent() == root and n.is_visible_in_tree()) if live() else []
+
+func hit(p: Vector2) -> Dictionary:
+	var from := cam.project_ray_origin(p); var to := from + cam.project_ray_normal(p) * 500.0
+	for n in marks():
+		if not cam.is_position_behind(n.global_position) and cam.unproject_position(n.global_position).distance_to(p) < 24 * UI.S:
+			return {"node": n, "point": n.global_position}
+	var best := {}; var near := INF
+	for m: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		if not m.is_visible_in_tree() or m.mesh == null: continue
+		var inv := m.global_transform.affine_inverse()
+		var a := inv * from; var b := inv * to
+		if m.mesh.get_aabb().grow(.001).intersects_segment(a, b) == null: continue
+		var id := m.mesh.get_instance_id()
+		if not tris.has(id): tris[id] = m.mesh.generate_triangle_mesh()
+		if tris[id] == null: continue
+		var r: Dictionary = tris[id].intersect_segment(a, b)
+		if r.is_empty(): continue
+		var w: Vector3 = m.global_transform * r.position
+		if w.distance_to(from) < near: near = w.distance_to(from); best = {"node": m, "point": w}
+	return best
+
+func pick(p: Vector2) -> Node:
+	var h := hit(p)
+	return top_object(h.node) if h else null
+func can_drag(n: Node) -> bool: return n is Node3D
+func ground(p: Vector2) -> Vector3:
+	var h := hit(p)
+	if h: return h.point
+	var g = Plane(Vector3.UP, 0).intersects_ray(cam.project_ray_origin(p), cam.project_ray_normal(p))
+	return g if g != null and g.distance_to(target) < 60 else target
+
+func screen_box() -> Rect2:
+	var b := bounds(sel); var r := Rect2(cam.unproject_position(b.get_center()), Vector2.ZERO)
+	for i in 8:
+		if not cam.is_position_behind(b.get_endpoint(i)): r = r.expand(cam.unproject_position(b.get_endpoint(i)))
+	return r
+func handles() -> Dictionary:
+	if not has_sel() or not sel is Node3D or locked(sel) or cam.is_position_behind(sel.global_position): return {}
+	var r := screen_box(); var k := 34 * UI.S
+	var h := {"lift": in_view(Vector2(r.get_center().x, r.position.y - k)), "slide": in_view(Vector2(r.position.x - k, r.get_center().y)), "turn": in_view(Vector2(r.end.x + k, r.get_center().y))}
+	if not (sel is Light3D or sel is Camera3D): h.size = in_view(r.end + Vector2(k, k) * .7)
+	if h.has("size") and h.size.distance_to(h.turn) < 50 * UI.S: h.size.y = h.turn.y + 50 * UI.S
+	return h
+func handle_at(p: Vector2) -> String:
+	var hs := handles()
+	for h in hs: if hs[h].distance_to(p) < 27 * UI.S: return h
+	return ""
+# Sideways as you see it now: the level direction closest to the screen's left-right.
+func side_axis() -> Vector3:
+	return Vector3.RIGHT if absf(cos(yaw)) >= absf(sin(yaw)) else Vector3.BACK
+
+func state(n: Node) -> Dictionary: return {"transform": n.transform}
+
+func top_at(x: float, z: float) -> float:
+	var y := -INF
+	for b: AABB in ed.solids:
+		if x >= b.position.x and x <= b.end.x and z >= b.position.z and z <= b.end.z: y = maxf(y, b.end.y)
+	return y
+
+func start_edit(p: Vector2, mode: String) -> void:
+	var h := hit(p) if mode == "move" else {}
+	var y: float = h.point.y if h else sel.global_position.y
+	ed = {"mode": mode, "at": p, "pos": sel.global_position, "rot": sel.rotation, "scale": sel.scale, "y": y, "from": on_plane(p, y), "solids": []}
+	ed.axis = side_axis()
+	var way := cam.unproject_position(ed.pos + ed.axis) - cam.unproject_position(ed.pos)
+	ed.pull = way / maxf(way.length_squared(), 1.0) # finger distance to level distance
+	for n in root.get_children():
+		if n != sel and n is PhysicsBody3D and n.visible: ed.solids.append(bounds(n))
+	var t := top_at(ed.pos.x, ed.pos.z)
+	ed.above = ed.pos.y - (t if t > -INF and t <= ed.pos.y + .01 else 0.0)
+
+func on_plane(p: Vector2, y: float) -> Variant:
+	var v = Plane(Vector3.UP, y).intersects_ray(cam.project_ray_origin(p), cam.project_ray_normal(p))
+	return v if v != null and v.distance_to(cam.position) < 150 else null
+
+func edit(p: Vector2) -> void:
+	var d: Vector2 = p - ed.at; var s := func(v, g): return snappedf(v, g) if snap else v
+	match ed.mode:
+		"move":
+			var w = on_plane(p, ed.y)
+			if w == null or ed.from == null: return
+			var n: Vector3 = ed.pos + w - ed.from
+			n.x = s.call(n.x, .5); n.z = s.call(n.z, .5); n.y = ed.pos.y
+			if snap and not (sel is Light3D or sel is Camera3D):
+				var t := top_at(n.x, n.z)
+				n.y = (t if t > -INF else 0.0) + ed.above
+			sel.global_position = n
+		"lift":
+			sel.global_position.y = s.call(ed.pos.y - d.y * dist / size.y * .78, .25)
+			tip = "Height " + str(snappedf(sel.global_position.y, .01))
+		"slide":
+			var a: Vector3 = ed.axis
+			sel.global_position = ed.pos + a * d.dot(ed.pull)
+			if snap: sel.global_position = ed.pos * (Vector3.ONE - a) + a * snappedf(sel.global_position.dot(a), .5)
+			tip = ("Side " if a == Vector3.RIGHT else "Depth ") + str(snappedf(sel.global_position.dot(a), .01))
+		"turn":
+			sel.rotation.y = s.call(ed.rot.y + d.x * .012 / UI.S, PI / 12)
+			tip = str(roundi(rad_to_deg(wrapf(sel.rotation.y, -PI, PI)))) + "°"
+		"size":
+			var f := clampf(1 + (d.x + d.y) * .005 / UI.S, .1, 10)
+			if snap: f = maxf(snappedf(f, .1), .1)
+			sel.scale = ed.scale * f
+			tip = str(roundi(f * 100)) + "%"
+	var r := screen_box()
+	tip_at = in_view(Vector2(r.get_center().x, r.position.y - 62 * UI.S))
+
+func paint() -> void:
+	for n in marks():
+		if cam.is_position_behind(n.global_position): continue
+		var p := cam.unproject_position(n.global_position)
+		overlay.draw_circle(p, 17 * UI.S, UI.ACCENT if n == sel else Color(UI.PANEL, .85), true, -1, true)
+		var t := UI.icon("camera" if n is Camera3D else "sun" if n is DirectionalLight3D else "lamp", 20)
+		overlay.draw_texture(t, p - t.get_size() / 2, UI.ON if n == sel else UI.INK)
+	if not has_sel() or not sel is Node3D: return
+	if not (sel is Light3D or sel is Camera3D):
+		var b := bounds(sel)
+		for i in 8:
+			for bit in [1, 2, 4]:
+				if i & bit: continue
+				var a := b.get_endpoint(i); var c := b.get_endpoint(i | bit)
+				if cam.is_position_behind(a) or cam.is_position_behind(c): continue
+				overlay.draw_line(cam.unproject_position(a), cam.unproject_position(c), UI.ACCENT, 2 * UI.S, true)
+	if not one.is_empty() and one.kind == "edit":
+		if ed.mode == "lift":
+			var b2 := bounds(sel); var base := Vector3(b2.get_center().x, 0, b2.get_center().z)
+			var foot := Vector3(base.x, b2.position.y, base.z); var t2 := top_at(base.x, base.z)
+			base.y = t2 if t2 > -INF else 0.0
+			if not cam.is_position_behind(base) and not cam.is_position_behind(foot): overlay.draw_dashed_line(cam.unproject_position(foot), cam.unproject_position(base), UI.INK, 2 * UI.S, 6 * UI.S)
+		if ed.mode == "slide":
+			var c2 := bounds(sel).get_center(); var e1: Vector3 = c2 - ed.axis * 4; var e2: Vector3 = c2 + ed.axis * 4
+			if not cam.is_position_behind(e1) and not cam.is_position_behind(e2): overlay.draw_dashed_line(cam.unproject_position(e1), cam.unproject_position(e2), UI.INK, 2 * UI.S, 6 * UI.S)
+		draw_tip()
+		return
+	var hs := handles()
+	for h in hs: draw_handle(hs[h], h)
