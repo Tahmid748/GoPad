@@ -252,7 +252,9 @@ func use_tool(name: String, what: Callable) -> void:
 
 func set_flat(on: bool) -> void:
 	if in_game: show_game(false)
-	end_reshape(); close_editor(); flat = on; v3.visible = not on; v2.visible = on
+	end_reshape()
+	if editor and not editor.both_views(): close_editor()
+	flat = on; v3.visible = not on; v2.visible = on
 	if on: v2.set_root(root()); v2.fit(); v2.fitted = true
 	if sel and ((on and not sel is CanvasItem) or (not on and not sel is Node3D)): select(null)
 	if tray.visible: fill_tray()
@@ -402,12 +404,16 @@ func set_prop(what: String, n: Node, vals: Dictionary, merge := false) -> void:
 func undo() -> void:
 	if vm.visible: vm.keep_color()
 	var h := hist()
-	if h and h.has_undo(): toast("Undone"); h.undo(); after_history()
+	if h and h.has_undo():
+		if editor: editor.rest()
+		toast("Undone"); h.undo(); after_history()
 	else: toast("Nothing to undo")
 func redo() -> void:
 	if vm.visible: vm.keep_color()
 	var h := hist()
-	if h and h.has_redo(): h.redo(); toast("Redone"); after_history()
+	if h and h.has_redo():
+		if editor: editor.rest()
+		h.redo(); toast("Redone"); after_history()
 	else: toast("Nothing to redo")
 func after_history() -> void:
 	live.sync.call_deferred()

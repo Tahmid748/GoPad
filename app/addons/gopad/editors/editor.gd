@@ -13,6 +13,8 @@ func dock() -> float: return 0.0 # height taken at the bottom of the screen, in 
 func stays(_n: Node) -> bool: return false # keep this open when another node is selected?
 func refresh() -> void: pass # something changed, for example by undo
 func edited(_n: Node, _props: Array) -> void: pass # a node was changed in the level or in Settings
+func rest() -> void: pass # put the level back as it is saved, because undo or redo comes next. refresh() follows
+func both_views() -> bool: return false # stay open when switching between 3D and 2D?
 func can_undo() -> bool: return true
 
 # One finger in the level, if view_down says it wants it. Two fingers always move the view.
