@@ -60,7 +60,7 @@ func pan(d: Vector2) -> void:
 	target -= Vector3(cos(yaw), 0, -sin(yaw)) * d.x * k + Vector3(sin(yaw), 0, cos(yaw)) * d.y * k
 	aim()
 func zoom(f: float, _at: Vector2) -> void:
-	dist = clampf(dist / f, 2, 120)
+	dist = clampf(dist / f, .5, 120)
 	aim()
 func focus_on(n: Node) -> void:
 	var b := bounds(n)
