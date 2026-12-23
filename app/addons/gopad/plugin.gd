@@ -24,6 +24,7 @@ func _enter_tree() -> void:
 
 func _run_scene(_scene: String, args: PackedStringArray) -> PackedStringArray:
 	if not is_instance_valid(shell) or not shell.stage.visible: return args
+	if "--gopad-test" in OS.get_cmdline_user_args(): args.append_array(["--audio-driver", "Dummy"]) # tests are silent
 	var level: Node = shell.root()
 	args.append_array(["--", "--gopad-game=" + ("ipad" if is_instance_valid(frame) else "window"), "--gopad-level=" + (level.scene_file_path if level else "")])
 	if "--gopad-test" in OS.get_cmdline_user_args(): args.append("--gopad-test")

@@ -1,0 +1,259 @@
+@tool
+extends "res://addons/gopad/view3d.gd"
+# Reshape: the level is dimmed and one part of an object stands in front of it.
+# Tap faces to pick them, drag an arrow to change them. Dragging anywhere else looks around.
+
+const Shape := preload("res://addons/gopad/model/shape.gd")
+const Ops := preload("res://addons/gopad/model/ops.gd")
+const FRONT := 1 << 20 # a layer only this view's front camera sees
+signal changed
+
+var parts: Array[MeshInstance3D] = []
+var shape: Shape # null while you still have to choose a part
+var picks := []
+var tool := "pull"
+var shown: Mesh # the mesh our shape belongs to
+var front: SubViewport
+var front_cam: Camera3D
+var lines := MeshInstance3D.new()
+var tapped := Vector2.ZERO
+var glide: Tween # moves the camera back when arrows would leave the screen
+var finger: Variant = null # where the dragging finger is, until the shape has caught up
+
+func _init() -> void:
+	super()
+	var shade := ColorRect.new(); shade.color = Color(.07, .07, .09, .62); shade.mouse_filter = MOUSE_FILTER_IGNORE; shade.set_anchors_preset(PRESET_FULL_RECT); add_child(shade)
+	var c := SubViewportContainer.new(); c.stretch = true; c.mouse_filter = MOUSE_FILTER_IGNORE; c.set_anchors_preset(PRESET_FULL_RECT); add_child(c)
+	front = SubViewport.new(); front.gui_disable_input = true; front.msaa_3d = Viewport.MSAA_4X; front.transparent_bg = true; c.add_child(front)
+	front_cam = Camera3D.new(); front_cam.fov = cam.fov; front_cam.cull_mask = FRONT; front.add_child(front_cam)
+	lines.layers = FRONT; lines.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; front.add_child(lines)
+	move_child(overlay, -1)
+	picked.connect(func(_n): tap(tapped))
+
+# ---- Starting and stopping ----
+
+# Returns why it can't, or "".
+func start(n: Node, from: Control) -> String:
+	parts.clear(); var why := "There is no shape here to change"
+	if not n is Node3D: return why
+	var list: Array = n.find_children("*", "MeshInstance3D", true, false)
+	if n is MeshInstance3D: list.push_front(n)
+	for m: MeshInstance3D in list:
+		if not m.is_visible_in_tree(): continue
+		if m != from.root and m.owner != from.root: why = "%s can't be reshaped inside a level yet" % n.name; continue
+		var no := "Animated shapes can't be reshaped" if m.skin else Shape.why_not(m.mesh)
+		if no == "": parts.append(m)
+		else: why = no
+	if parts.is_empty(): return why
+	root = from.root; yaw = from.yaw; tilt = from.tilt; snap = from.snap; sel = null; shape = null; tool = "pull"
+	var w := root.get_viewport().find_world_3d(); port.world_3d = w; front.world_3d = w; cam.current = true; front_cam.current = true
+	front_cam.environment = clear_sky(w)
+	if parts.size() == 1: open(parts[0])
+	else: stand_in(parts)
+	look_at_it(n)
+	return ""
+
+# The level's own lighting, but with nothing painted behind the object.
+func clear_sky(w: World3D) -> Environment:
+	var from := w.environment if w.environment else w.fallback_environment
+	var e: Environment = from.duplicate() if from else Environment.new(); var had := e.background_mode
+	if had == Environment.BG_SKY and e.ambient_light_source == Environment.AMBIENT_SOURCE_BG: e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	elif had == Environment.BG_COLOR and e.ambient_light_source == Environment.AMBIENT_SOURCE_BG: e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = e.background_color
+	e.background_mode = Environment.BG_CLEAR_COLOR; e.fog_enabled = false; e.volumetric_fog_enabled = false; e.glow_enabled = false
+	return e
+
+func open(m: MeshInstance3D) -> void:
+	sel = m; picks = []; shape = Shape.from_node(m); shown = m.mesh
+	stand_in([m]); redraw()
+
+func stop() -> void:
+	stop_one(true); pts.clear(); multi = {}; sel = null; shape = null; shown = null; picks = []; parts.clear(); stand_in([]); lines.mesh = null
+
+# After undo or redo: the object may have another shape now, or be gone. False if it is gone.
+func reload() -> bool:
+	if shape == null: return parts.all(func(m): return is_instance_valid(m) and m.is_inside_tree())
+	if not has_sel() or sel.mesh == null: return false
+	if sel.mesh == shown: return true
+	var was := picks; open(sel)
+	if shape == null: return false
+	picks = was.filter(func(f): return f < shape.faces.size()); redraw(); changed.emit(); return true
+
+# Copies of the parts, drawn in front of the dimmed level.
+func stand_in(list: Array) -> void:
+	for c in front.get_children(): if c != front_cam and c != lines: front.remove_child(c); c.queue_free()
+	for m: MeshInstance3D in list:
+		var c := MeshInstance3D.new(); c.name = "Copy"; c.layers = FRONT; c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; front.add_child(c); dress(c, m)
+func dress(c: MeshInstance3D, m: MeshInstance3D) -> void:
+	c.mesh = m.mesh; c.global_transform = m.global_transform; c.material_override = m.material_override
+	for i in m.mesh.get_surface_count(): c.set_surface_override_material(i, m.get_surface_override_material(i))
+
+func redraw() -> void:
+	if has_sel() and shape:
+		var c := front.get_node_or_null("Copy"); if c: dress(c, sel)
+		lines.global_transform = sel.global_transform; lines.mesh = line_mesh()
+	overlay.queue_redraw()
+
+# Face outlines and the tint on picked faces, nudged towards the camera so they sit on the surface.
+func line_mesh() -> ArrayMesh:
+	var m := ArrayMesh.new(); var v := PackedVector3Array(); var t := PackedVector3Array()
+	for e in shape.edges(): v.append(shape.points[e.x]); v.append(shape.points[e.y])
+	for f: int in picks: for k in shape.triangles(f): t.append(shape.points[shape.faces[f][k]])
+	for x in [[v, Mesh.PRIMITIVE_LINES, Color(UI.INK, .5)], [t, Mesh.PRIMITIVE_TRIANGLES, Color(UI.ACCENT, .55)]]:
+		if x[0].is_empty(): continue
+		var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = x[0]; m.add_surface_from_arrays(x[1], a)
+		var mat := StandardMaterial3D.new(); mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; mat.albedo_color = x[2]; mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		mat.use_z_clip_scale = true; mat.z_clip_scale = .9998; m.surface_set_material(m.get_surface_count() - 1, mat)
+	return m
+
+# ---- Camera ----
+func aim() -> void:
+	super(); front_cam.global_transform = cam.global_transform
+func zoom(f: float, _at: Vector2) -> void: dist = clampf(dist / f, .3, 120); aim()
+func look(d: Vector2) -> void: # also from below, to reach the underside
+	yaw -= d.x * .007 / UI.S; tilt = clampf(tilt + d.y * .006 / UI.S, -1.5, 1.5); aim()
+func look_at_it(n: Node = null) -> void:
+	var b := bounds(n if n else sel if sel else parts[0]); target = b.get_center(); dist = clampf(b.size.length() * 2.4, .4, 60); aim()
+
+# If an arrow has no room on screen, step back until it does.
+func make_room() -> void:
+	if arrows().is_empty() or fits(): return
+	var was := [target, dist]; target = bounds(sel).get_center(); aim()
+	for i in 20:
+		if fits(): break
+		dist *= 1.1; aim()
+	var to := [target, dist]; target = was[0]; dist = was[1]; aim()
+	if glide: glide.kill()
+	glide = create_tween(); glide.tween_method(func(t: float): target = was[0].lerp(to[0], t); dist = lerpf(was[1], to[1], t); aim(), 0.0, 1.0, .2).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+func fits() -> bool:
+	var a := arrows(); return a.values().all(func(x): return x.at.is_equal_approx(x.free))
+func down(id: int, p: Vector2, alt: bool) -> void:
+	if glide: glide.kill()
+	super(id, p, alt)
+
+# ---- Picking ----
+func pick(p: Vector2) -> Node: tapped = p; return null
+func _process(_dt: float) -> void: # no hold gesture here, but keep up with the finger, once per frame
+	if finger != null: var p: Vector2 = finger; finger = null; follow(p)
+
+func tap(p: Vector2) -> void:
+	if shape == null:
+		var best: MeshInstance3D; var near := INF
+		for m in parts:
+			var d := ray(p, m, m.mesh.get_faces())
+			if d.y < near: near = d.y; best = m
+		if best: open(best); look_at_it()
+	else:
+		var f := face_at(p)
+		if f < 0: picks = []
+		elif f in picks: picks.erase(f)
+		else: picks.append(f)
+		redraw(); make_room()
+	changed.emit()
+
+func face_at(p: Vector2) -> int:
+	var v := PackedVector3Array(); var of := PackedInt32Array()
+	for f in shape.faces.size(): for k in shape.triangles(f): v.append(shape.points[shape.faces[f][k]]); of.append(f)
+	var h := ray(p, sel, v); return of[int(h.x) * 3] if h.x >= 0 else -1
+
+# The nearest triangle facing you, as (its number, distance). (-1, INF) if there is none.
+func ray(p: Vector2, m: Node3D, v: PackedVector3Array) -> Vector2:
+	var out := Vector2(-1, INF); var x := m.global_transform; var inv := x.affine_inverse(); var from := cam.project_ray_origin(p)
+	var a := inv * from; var d := inv.basis * cam.project_ray_normal(p)
+	for i in range(0, v.size(), 3):
+		if (v[i + 2] - v[i]).cross(v[i + 1] - v[i]).dot(d) >= 0: continue
+		var h: Variant = Geometry3D.ray_intersects_triangle(a, d, v[i], v[i + 1], v[i + 2])
+		if h != null and (x * h).distance_to(from) < out.y: out = Vector2(i / 3, (x * h).distance_to(from))
+	return out
+
+func use_tool(t: String) -> void: tool = t; make_room(); overlay.queue_redraw(); changed.emit()
+
+# ---- Arrows ----
+
+# name -> {at: on screen, free: where it would be on an endless screen, axis: direction in the shape, pull: screen distance for one metre}
+func arrows() -> Dictionary:
+	if not has_sel() or shape == null or picks.is_empty(): return {}
+	var g: Array = Ops.groups(shape, picks)[0] if tool == "pull" else picks; var n := Ops.way(shape, g)
+	if n == Vector3.ZERO:
+		if tool == "pull": return {}
+		n = Vector3.UP
+	var out := {}; var mid := heart()
+	if cam.is_position_behind(mid): return {}
+	var at := cam.unproject_position(mid); var scale := size.y / (2 * tan(deg_to_rad(cam.fov) / 2) * maxf((mid - cam.global_position).dot(-cam.global_basis.z), .05))
+	var dirs := {"out": n}
+	if tool == "move": dirs.across = n.cross(Vector3.UP if absf(n.y) < .9 else Vector3.BACK).normalized(); dirs.along = n.cross(dirs.across).normalized()
+	for k: String in dirs:
+		var axis: Vector3 = dirs[k]; var world: Vector3 = (sel.global_basis * axis).normalized()
+		# How the axis looks at this spot, without perspective: right and up on screen
+		var pull := Vector2(world.dot(cam.global_basis.x), -world.dot(cam.global_basis.y)) * scale
+		if pull.length() < scale * .3: # it points at you or away: use a slanted arrow instead
+			pull = Vector2(-.7, .7) * scale * (1.0 if world.dot(cam.global_basis.z) >= 0 else -1.0)
+		elif k != "out" and (pull.x < -.01 or (absf(pull.x) <= .01 and pull.y > 0)): pull = -pull; axis = -axis
+		var free := at + pull.normalized() * 88 * UI.S
+		for o in out: if out[o].free.distance_to(free) < 50 * UI.S: free = at + pull.normalized() * 148 * UI.S
+		out[k] = {"at": in_view(free), "free": free, "axis": axis, "pull": pull}
+	return out
+func heart() -> Vector3: return sel.global_transform * Ops.middle(shape, Ops.groups(shape, picks)[0] if tool == "pull" else picks)
+func handles() -> Dictionary:
+	var a := arrows(); var out := {}
+	for k in a: out[k] = a[k].at
+	return out
+
+# ---- Changing ----
+func state(n: Node) -> Dictionary:
+	var out := {"mesh": n.mesh} # the mesh must come first: it decides how many materials there are
+	for i in n.mesh.get_surface_count(): out["surface_material_override/%d" % i] = n.get_surface_override_material(i)
+	return out
+
+func start_edit(p: Vector2, mode: String) -> void:
+	ed = arrows().get(mode, {}); ed.at = p; ed.mode = mode; ed.base = shape; ed.room = Ops.room(shape, picks); ed.amount = 0.0
+	ed.long = (sel.global_basis * ed.axis).length() # metres in the level for one unit in the shape
+	one.word = tool.capitalize()
+
+func edit(p: Vector2) -> void: finger = p
+
+func follow(p: Vector2) -> void:
+	if one.get("kind") != "edit" or ed.is_empty(): return
+	var by: float = (p - ed.at).dot(ed.pull) / ed.pull.length_squared()
+	if snap: by = snappedf(by, .1)
+	var unit: float = by / ed.long
+	if ed.mode == "out" and unit < 0: unit = maxf(unit, -maxf(ed.room - .02 / ed.long, 0)); by = unit * ed.long
+	tip = "%s m" % snappedf(by, .01); tip_at = in_view(arrows().get(ed.mode, {"at": p}).at - Vector2(0, 34) * UI.S)
+	if is_equal_approx(unit, ed.amount): return
+	var next: Shape = Ops.pull(ed.base, picks, unit) if tool == "pull" else Ops.shift(ed.base, picks, ed.axis * unit)
+	if is_zero_approx(unit): put_back(); ed.amount = 0.0; return
+	if not next.problems().is_empty(): return # keep the last good shape
+	ed.amount = unit; shape = next; put(next.bake()); redraw()
+
+func put(m: ArrayMesh) -> void: # the new mesh carries its own materials
+	sel.mesh = m; shown = m
+	for i in m.get_surface_count(): sel.set_surface_override_material(i, null)
+func put_back() -> void:
+	for k in one.before: sel.set(k, one.before[k])
+	shape = ed.base; shown = sel.mesh; redraw()
+
+func stop_one(cancel: bool) -> void:
+	var editing: bool = one.get("kind") == "edit" and has_sel()
+	if editing and finger != null and not cancel: follow(finger)
+	finger = null
+	if editing and cancel: put_back()
+	super(cancel); ed = {}
+	if editing: make_room()
+
+# ---- Drawing ----
+func marks() -> Array: return []
+func paint() -> void:
+	if not has_sel() or shape == null: return
+	var a := arrows()
+	if a.is_empty(): return
+	var mid := cam.unproject_position(heart())
+	for k in a:
+		if one.get("kind") == "edit" and ed.mode != k: continue
+		var p: Vector2 = a[k].at; var d: Vector2 = a[k].pull.normalized(); var r := 21 * UI.S
+		overlay.draw_line(mid, p, UI.ACCENT, 3 * UI.S, true)
+		overlay.draw_circle(p, r + 2 * UI.S, Color(0, 0, 0, .35), true, -1, true)
+		overlay.draw_circle(p, r, UI.ACCENT if k == "out" else UI.PANEL, true, -1, true)
+		var ink := UI.ON if k == "out" else UI.INK; var side := d.orthogonal() * 6 * UI.S
+		overlay.draw_polyline([p + d * 1 * UI.S + side, p + d * 8 * UI.S, p + d * 1 * UI.S - side], ink, 2.500 * UI.S, true)
+		overlay.draw_line(p - d * 8 * UI.S, p + d * 8 * UI.S, ink, 2.500 * UI.S, true)
+	overlay.draw_circle(mid, 5 * UI.S, UI.ACCENT, true, -1, true)
+	draw_tip()

@@ -287,5 +287,11 @@ func read(d: Variant) -> bool:
 	for s: int in d.sizes: faces.append(d.corners.slice(at, at + s)); uvs.append(d.uvs.slice(at, at + s)); at += s
 	return problems().is_empty()
 
+func copy() -> RefCounted:
+	var o := new_one(); o.points = points.duplicate(); o.mats = mats.duplicate(); o.materials = materials.duplicate()
+	for i in faces.size(): o.faces.append(faces[i].duplicate()); o.uvs.append(uvs[i].duplicate())
+	return o
+static func new_one() -> RefCounted: return new()
+
 func same_as(o: RefCounted) -> bool:
 	return points == o.points and faces == o.faces and uvs == o.uvs and mats == o.mats and materials.size() == o.materials.size()

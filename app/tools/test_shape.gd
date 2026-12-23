@@ -3,6 +3,7 @@ extends SceneTree
 #   Godot --headless --path app --script res://tools/test_shape.gd
 
 const Shape := preload("res://addons/gopad/model/shape.gd")
+const Ops := preload("res://addons/gopad/model/ops.gd")
 var fails := 0
 var passes := 0
 
@@ -48,7 +49,7 @@ func corners(s: RefCounted) -> Dictionary:
 	return out
 
 func _init() -> void:
-	basics(); samples(); odd_ones(); damage(); speed()
+	basics(); samples(); odd_ones(); damage(); pulls(); wild(); speed()
 	print("SHAPE TESTS: %d passed, %d failed" % [passes, fails])
 	quit(1 if fails else 0)
 
@@ -111,6 +112,40 @@ func damage() -> void:
 		ok("missing %s is rebuilt" % key, s != null and s.faces.size() == 6 and s.problems().is_empty())
 	var off := d.duplicate(); var c: PackedInt32Array = d.corners.duplicate(); c[0] = 999; off.corners = c; good.set_meta(Shape.KEY, off)
 	var r: RefCounted = Shape.from_mesh(good); ok("wrong corners are rebuilt", r != null and r.faces.size() == 6 and r.problems().is_empty())
+
+func sound(what: String, s: RefCounted) -> void:
+	ok(what + " is sound", s.problems().is_empty() and s.is_closed(), s.problems())
+func facing(s: RefCounted, d: Vector3) -> int:
+	for i in s.faces.size(): if s.normal(i).dot(d) > .99: return i
+	return -1
+
+func pulls() -> void:
+	var s: RefCounted = Shape.from_mesh(BoxMesh.new()); var keep: RefCounted = s.copy(); var top := facing(s, Vector3.UP); var right := facing(s, Vector3.RIGHT); var low := facing(s, Vector3.DOWN)
+	var a: RefCounted = Ops.pull(s, [top], .5); sound("pull out", a)
+	ok("pull out grows", is_equal_approx(measure(a.bake()).volume, 1.5) and a.faces.size() == 10 and a.points.size() == 12, [a.faces.size(), a.points.size()])
+	ok("pulled face stays picked", a.normal(top).y > .99 and is_equal_approx(a.center(top).y, 1.0))
+	ok("the original is untouched", s.same_as(keep))
+	var c: RefCounted = Ops.pull(s, [top], -.4); sound("push in", c); ok("push in shrinks", is_equal_approx(measure(c.bake()).volume, .6), measure(c.bake()))
+	var two: RefCounted = Ops.pull(s, [top, right], .5); sound("two joined faces", two); ok("joined faces share walls", two.faces.size() == 12, two.faces.size())
+	var far: RefCounted = Ops.pull(s, [top, low], .5); sound("two far faces", far); ok("far faces go their own way", is_equal_approx(measure(far.bake()).volume, 2.0))
+	ok("pulling everything changes nothing", Ops.pull(s, range(6), .5).same_as(s) and Ops.pull(s, [], .5).same_as(s) and Ops.pull(s, [top], 0.0).same_as(s))
+	ok("room inwards", is_equal_approx(Ops.room(s, [top]), 1.0), Ops.room(s, [top]))
+	var m: RefCounted = Ops.shift(s, [top], Vector3(.3, .5, 0)); sound("move", m); ok("move adds nothing", m.faces.size() == 6 and is_equal_approx(measure(m.bake()).volume, 1.5))
+	s.materials.append(null); s.mats[top] = 1; var d: RefCounted = Ops.pull(s, [top], .5); ok("walls keep the face's color", d.mats.count(1) == 5, d.mats)
+
+# Many random pulls and moves in a row. The seed is fixed, so a failure can be repeated.
+func wild() -> void:
+	var r := RandomNumberGenerator.new(); r.seed = 7; var steps := 0
+	for run in 30:
+		var s: RefCounted = Shape.from_mesh([BoxMesh.new(), PrismMesh.new(), CylinderMesh.new()][run % 3])
+		for i in 15:
+			var picked := []
+			for k in r.randi_range(1, 3): var f := r.randi_range(0, s.faces.size() - 1); if not f in picked: picked.append(f)
+			var was: RefCounted = s.copy(); var by := r.randf_range(-.2, .6); var n: RefCounted = Ops.pull(s, picked, by) if r.randf() < .7 else Ops.shift(s, picked, Vector3(r.randf_range(-.2, .2), r.randf_range(-.2, .2), .1))
+			ok("random step leaves the original alone", s.same_as(was)); ok("random step stays closed", n.is_closed(), [run, i])
+			if not n.problems().is_empty(): continue # the screen refuses these too
+			var again: RefCounted = Shape.from_mesh(n.bake()); ok("random step saves", again != null and again.same_as(n), [run, i]); s = n; steps += 1
+	ok("random steps mostly work", steps > 400, steps)
 
 func speed() -> void:
 	var m := SphereMesh.new(); m.radial_segments = 50; m.rings = 39

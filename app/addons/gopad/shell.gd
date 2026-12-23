@@ -9,6 +9,7 @@ var plugin: EditorPlugin
 var frame: Control # set in iPad Mode
 var v3: Control
 var v2: Control
+var vm: Control # Reshape: changing one object's shape
 var code: Control
 var pill: Button
 var tray: PanelContainer
@@ -51,11 +52,13 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT); theme = UI.theme(); z_index = 50
 	stage = Control.new(); stage.set_anchors_preset(PRESET_FULL_RECT); add_child(stage)
 	var bg := ColorRect.new(); bg.color = UI.PANEL; bg.set_anchors_preset(PRESET_FULL_RECT); stage.add_child(bg)
-	v3 = preload("res://addons/gopad/view3d.gd").new(); v2 = preload("res://addons/gopad/view2d.gd").new()
-	for v in [v3, v2]:
+	v3 = preload("res://addons/gopad/view3d.gd").new(); v2 = preload("res://addons/gopad/view2d.gd").new(); vm = preload("res://addons/gopad/model/model_view.gd").new()
+	for v in [v3, v2, vm]:
 		stage.add_child(v)
-		v.picked.connect(select); v.committed.connect(commit); v.undo_wanted.connect(undo); v.redo_wanted.connect(redo)
-		v.touched.connect(func(): tray.hide(); toast_l.hide(); grab_focus()); v.add_wanted.connect(func(p): add_at = p; open_add())
+		if v != vm: v.picked.connect(select); v.add_wanted.connect(func(p): add_at = p; open_add())
+		v.committed.connect(commit); v.undo_wanted.connect(undo); v.redo_wanted.connect(redo)
+		v.touched.connect(func(): tray.hide(); toast_l.hide(); grab_focus())
+	vm.hide(); vm.changed.connect(refresh)
 	focus_mode = FOCUS_ALL; add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	build(); set_flat(false)
 	take_over.call_deferred()
@@ -74,7 +77,7 @@ func take_over() -> void:
 		if a.begins_with("--gopad-window="):
 			var n := a.get_slice("=", 1).split_floats(","); var w := get_window()
 			w.mode = Window.MODE_WINDOWED; w.position = Vector2i(n[0], n[1]); w.size = Vector2i(n[2], n[3])
-		if a == "--gopad-test": load("res://tools/test_gopad.gd").new().run(self)
+		if a == "--gopad-test": load("res://tools/test_model.gd" if "--model" in OS.get_cmdline_user_args() else "res://tools/test_gopad.gd").new().run(self)
 
 func cover(on: bool) -> void:
 	if on:
@@ -83,6 +86,7 @@ func cover(on: bool) -> void:
 			if c != self and c != frame and c is Control and c.visible: c.hide(); hidden_ui.append(c)
 	else:
 		if in_game: show_game(false)
+		end_reshape()
 		game_box.give_back()
 		for c in hidden_ui: if is_instance_valid(c): c.show()
 		hidden_ui.clear(); settings.give_back(); settings.full = false; settings.hide()
@@ -91,6 +95,7 @@ func cover(on: bool) -> void:
 func close() -> void: cover(false)
 
 func on_scene_changed(r: Node) -> void:
+	end_reshape()
 	sel = null; v3.sel = null; v2.sel = null
 	v3.set_root(r); v2.set_root(r); refresh()
 
@@ -120,7 +125,7 @@ func build() -> void:
 	playing = ColorRect.new(); playing.color = UI.PANEL; playing.set_anchors_preset(PRESET_FULL_RECT); stage.add_child(playing); stage.move_child(playing, v2.get_index() + 1); playing.hide()
 	var c := CenterContainer.new(); c.set_anchors_preset(PRESET_FULL_RECT); playing.add_child(c)
 	c.add_child(UI.label("Starting your game...", 22, UI.SUB))
-	toast_l = place(card([UI.label("")]), PRESET_CENTER_TOP, Vector2(0, 82)); toast_l.mouse_filter = MOUSE_FILTER_IGNORE; stage.add_child(toast_l); toast_l.hide()
+	toast_l = place(card([UI.label("")]), PRESET_CENTER_TOP, Vector2(0, 82)); toast_l.mouse_filter = MOUSE_FILTER_IGNORE; toast_l.get_child(0).mouse_filter = MOUSE_FILTER_IGNORE; stage.add_child(toast_l); toast_l.hide()
 	back_b = UI.button("GoPad", "back", func(): cover(true); on_scene_changed(root()), "main"); add_child(place(back_b, PRESET_BOTTOM_RIGHT, Vector2(-16, -40))); back_b.hide()
 	resized.connect(arrange); arrange()
 
@@ -157,13 +162,13 @@ func _process(_d: float) -> void:
 		if not p: live.finish(); game_box.after_play()
 		show_game(p)
 	if p and in_game: send_shape()
-	if p and view().one.get("kind") == "edit" and is_instance_valid(sel): live.follow(sel)
+	if p and not vm.visible and view().one.get("kind") == "edit" and is_instance_valid(sel): live.follow(sel)
 
 # ---- The running game ----
 func show_game(on: bool) -> void:
 	in_game = on; live.hold(not on); playing.visible = on; game_box.visible = on; tray.hide(); toast_l.hide()
 	if on:
-		code.hide(); sheet.hide(); close_side()
+		end_reshape(); code.hide(); sheet.hide(); close_side()
 		if settings.visible: settings.closed.emit()
 	for c in [undo_card, add_b.get_parent().get_parent(), side_tab]: c.visible = not on
 	refresh()
@@ -203,13 +208,26 @@ func use_tool(name: String, what: Callable) -> void:
 
 func set_flat(on: bool) -> void:
 	if in_game: show_game(false)
-	flat = on; v3.visible = not on; v2.visible = on
+	end_reshape(); flat = on; v3.visible = not on; v2.visible = on
 	if on: v2.set_root(root()); v2.fit(); v2.fitted = true
 	if sel and ((on and not sel is CanvasItem) or (not on and not sel is Node3D)): select(null)
 	if tray.visible: fill_tray()
 	refresh()
 
 func view() -> Control: return v2 if flat else v3
+
+# ---- Reshape ----
+func reshape() -> void:
+	var why: String = vm.start(sel, v3)
+	if why != "": toast(why); return
+	if settings.visible: settings.closed.emit()
+	close_side(); tray.hide(); show_reshape(true)
+func end_reshape() -> void:
+	if vm.visible: vm.stop(); show_reshape(false)
+func show_reshape(on: bool) -> void:
+	vm.visible = on; v3.visible = not on and not flat
+	for c in [pill.get_parent().get_parent(), add_b.get_parent().get_parent(), side_tab]: c.visible = not on
+	refresh()
 
 # ---- Selecting and changing ----
 func select(n: Node) -> void:
@@ -224,12 +242,14 @@ func refresh() -> void:
 	var r := root()
 	pill.text = String(r.name) if r else "No level open"
 	for c in bar.get_children(): bar.remove_child(c); c.queue_free()
-	bar.visible = is_instance_valid(sel) and r != null and not in_game
+	if vm.visible: bar.show(); bar.add_child(UI.row(preload("res://addons/gopad/model/model_bar.gd").tools(vm, end_reshape))); bar.reset_size(); vm.overlay.queue_redraw(); return
+	bar.visible = is_instance_valid(sel) and sel.is_inside_tree() and r != null and not in_game
 	if bar.visible:
 		var kids: Array = [UI.label("  " + String(sel.name) + "  ", 16, UI.INK, true)]
 		kids.append(UI.button("Settings", "sliders", open_settings, "on" if settings.visible else ""))
 		if v3.locked(sel): kids.append(UI.button("Unlock", "unlock", lock))
 		else:
+			if sel is Node3D and sel != r and v3.bounds(sel).size != Vector3.ZERO and not (sel is Light3D or sel is Camera3D): kids.append(UI.button("Reshape", "shape", reshape))
 			kids.append(UI.button("Script", "code", edit_script))
 			if sel != r: kids.append_array([UI.button("Copy", "copy", copy), UI.button("", "lock", lock), UI.button("", "trash", remove)])
 		bar.add_child(UI.row(kids)); bar.reset_size()
@@ -268,6 +288,7 @@ func redo() -> void:
 	else: toast("Nothing to redo")
 func after_history() -> void:
 	live.sync.call_deferred()
+	if vm.visible and not vm.reload(): end_reshape()
 	if not is_instance_valid(sel) or not sel.is_inside_tree(): select(null)
 	else: refresh()
 
@@ -462,6 +483,7 @@ func open_script(f: String) -> void:
 func save() -> void:
 	if root() and root().scene_file_path != "": EditorInterface.save_scene()
 func play() -> void:
+	end_reshape()
 	tray.hide(); save()
 	if EditorInterface.is_playing_scene(): show_game(true); return
 	game_box.before_play(); live.begin()
@@ -477,8 +499,11 @@ func _input(e: InputEvent) -> void:
 		if e.shift_pressed: redo()
 		else: undo()
 	elif cmd and e.keycode == KEY_Y: redo()
+	elif vm.visible and not cmd:
+		if e.keycode == KEY_ESCAPE: end_reshape()
+		elif e.keycode == KEY_F: vm.look_at_it() # other keys stop here, or Godot's own Delete would answer
 	elif cmd and e.keycode == KEY_S: save(); toast("Saved")
-	elif cmd and e.keycode == KEY_D and sel and sel != root(): copy()
+	elif cmd and e.keycode == KEY_D and not vm.visible and sel and sel != root(): copy()
 	elif e.keycode in [KEY_DELETE, KEY_BACKSPACE] and sel and sel != root() and not v3.locked(sel): remove()
 	elif e.keycode == KEY_F and sel is Node3D: v3.focus_on(sel)
 	elif e.keycode == KEY_ESCAPE:
