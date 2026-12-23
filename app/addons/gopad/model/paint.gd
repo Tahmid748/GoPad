@@ -10,7 +10,7 @@ const Bar := preload("res://addons/gopad/model/paint_bar.gd")
 const ALONE := 1 << 21 # a layer only for looking at the object from below, without the ground
 static var last_color := Color(Bar.COLORS[3])
 static var last_big := .4
-static var last_soft := true
+static var last_soft := false
 
 var docs: Array[Doc] = []
 var tip := Tips.new()

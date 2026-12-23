@@ -73,7 +73,7 @@ func note_under() -> void:
 	for l in looks: if l.meta: under = Sheet.of(l.tex)
 	under_turns = under.turns if under else 0
 # True while our pixels are what the part shows. Undo may bring back another shape or an older picture.
-func fits() -> bool: return part.mesh == mesh and mesh != null or (part.mesh == origin and (under == null or under.turns == under_turns))
+func fits() -> bool: return part.mesh == mesh and mesh != null or (part.mesh == origin and looks.all(func(l): return l.meta.is_empty() or l.meta.get("sharp", false) == sharp) and (under == null or under.turns == under_turns))
 
 func read(sharpness: int) -> bool:
 	var m := part.mesh; var had := {}
