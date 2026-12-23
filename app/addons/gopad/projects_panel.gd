@@ -20,9 +20,9 @@ func home() -> void:
 	page("Projects", Callable(), [UI.button("Open from this PC" if OS.get_name() == "Windows" else "Open from Files", "folder", pick_folder, "fill")], UI.scroll(g))
 
 func project(d: String, at: int) -> Button:
-	var now := d == Pro.here(); var pic: Texture2D = null; var f := d.path_join(".godot/gopad.png")
+	var here := d == Pro.here(); var now: bool = here and not shell.choosing; var pic: Texture2D = null; var f := d.path_join(".godot/gopad.png")
 	if FileAccess.file_exists(f): var im := Image.load_from_file(f); if im: pic = ImageTexture.create_from_image(im)
-	var b := card(Pro.name_of(d), "Open now" if now else when(at), pic if pic else UI.icon("cube", 54), func(): shell.sheet.hide() if now else shell.open_project(d), pic == null)
+	var b := card(Pro.name_of(d), "Open now" if now else when(at), pic if pic else UI.icon("cube", 54), shell.open_project.bind(d), pic == null)
 	b.set_meta("path", d)
 	if now: b.add_theme_stylebox_override("normal", UI.box(UI.TINT))
 	var m := UI.button("", "more", project_menu.bind(d), "fill"); m.size = Vector2(46, 42) * UI.S; m.position = Vector2(226 - 52, 6) * UI.S; b.add_child(m); return b

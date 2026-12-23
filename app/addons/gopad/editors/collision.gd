@@ -2,6 +2,7 @@
 extends "res://addons/gopad/editors/level_tool.gd"
 # Shape: choose what kind of solid a body or area is, fit it to what you see, and pull its sides in the level.
 
+const Solid := preload("res://addons/gopad/model/solid.gd") # marks shapes changed by hand, so nothing replaces them
 const FLAT := [["Box", "square", "RectangleShape2D"], ["Circle", "circle", "CircleShape2D"], ["Capsule", "capsule", "CapsuleShape2D"], ["Line", "line", "SegmentShape2D"], ["Flat wall", "wall", "WorldBoundaryShape2D"]]
 const DEEP := [["Box", "cube", "BoxShape3D"], ["Ball", "ball", "SphereShape3D"], ["Capsule", "capsule", "CapsuleShape3D"], ["Cylinder", "cylinder", "CylinderShape3D"], ["Wrapped", "wrap", "ConvexPolygonShape3D"], ["Exact", "exact", "ConcavePolygonShape3D"], ["Flat wall", "wall", "WorldBoundaryShape3D"]]
 
@@ -106,7 +107,7 @@ func place(s: Resource, t: Variant, what: String) -> void:
 		if not t.origin.is_equal_approx(node.position): p.position = t.origin
 		if absf(angle_difference(t.get_rotation(), node.rotation)) > .0001: p.rotation = t.get_rotation()
 		if not node.scale.is_equal_approx(t.get_scale()): p.scale = t.get_scale()
-	shell.set_prop(what, node, p)
+	p["metadata/" + Solid.KIND] = Solid.OWN; shell.set_prop(what, node, p)
 
 func choose(c: String) -> void:
 	if c.begins_with("Conc") or c.begins_with("Conv"): fit(c); return
@@ -182,7 +183,7 @@ func pull(p: Vector2) -> void:
 	node.shape = s
 	if not act.round: node.position = act.pos + (node.transform.basis if deep else node.transform.translated(-node.transform.origin)) * (along(a, act.sign) * (size / 2 - h[a])) # the other side stays put
 	var spot := on_screen(along(a, act.sign) * size / 2); show_tip(str(snappedf(size, .01)), spot)
-func dropped() -> void: shell.commit(act.word, node, act.before)
+func dropped() -> void: act.before["metadata/" + Solid.KIND] = node.get_meta(Solid.KIND, null); node.set_meta(Solid.KIND, Solid.OWN); shell.commit(act.word, node, act.before)
 
 # ---- The card ----
 func trouble() -> String:

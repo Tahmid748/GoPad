@@ -22,7 +22,8 @@ func page(title: String, back: Callable, tools: Array, content: Control, foot: C
 	var top := []
 	if back.is_valid(): top.append(UI.button("", "back", back))
 	var t := UI.label(title, 22, UI.INK, true); t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; t.size_flags_horizontal = SIZE_EXPAND_FILL; top.append(t)
-	top.append_array(tools); top.append(UI.button("", "x", shell.sheet.hide))
+	top.append_array(tools)
+	if not shell.choosing: top.append(UI.button("", "x", shell.sheet.hide)) # nothing to go back to before a project is picked
 	var kids := [UI.row(top)]; body = null
 	if content is ScrollContainer: body = content
 	kids.append(content)

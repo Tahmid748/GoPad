@@ -1,4 +1,4 @@
-// Opens GoPad in iPad Mode: finds Godot 4.8 and starts your last project with --gopad-ipad.
+// Opens GoPad in iPad Mode: finds Godot 4.8 and shows the Projects screen. Your last project is loaded behind it, so opening that one is instant.
 // Build with launcher/build.cmd. Needs nothing but Windows.
 using System;
 using System.Diagnostics;
@@ -27,7 +27,7 @@ static class IPadMode
 
         // "--position x,y" goes to Godot itself. Everything else goes to GoPad.
         // Godot opens on the main monitor unless told otherwise.
-        string engine = " --screen " + Math.Max(0, Array.FindIndex(Screen.AllScreens, x => x.Primary)), own = " --gopad-ipad";
+        string engine = " --screen " + Math.Max(0, Array.FindIndex(Screen.AllScreens, x => x.Primary)), own = " --gopad-ipad --gopad-projects";
         for (int i = 0; i < args.Length; i++)
             if (args[i] == "--position" && i + 1 < args.Length) engine = " --position " + args[++i];
             else own += " \"" + args[i] + "\"";
