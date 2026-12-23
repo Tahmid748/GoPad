@@ -197,7 +197,7 @@ func retarget(n: Node) -> void:
 # ---- Adding keys ----
 # Something changed in the level or in Settings. If it belongs in the animation, swap that change for a key.
 func edited(n: Node, props: Array) -> void:
-	if shut or anim() == null or n == node or not is_instance_valid(n) or not n.is_inside_tree(): return
+	if shut or "name" in props or anim() == null or n == node or not is_instance_valid(n) or not n.is_inside_tree(): return
 	if not recording and not pose.shown(n, props): return # an ordinary change to the level
 	var h: UndoRedo = shell.hist()
 	if h == null or not h.has_undo(): return
