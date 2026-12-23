@@ -44,6 +44,8 @@ func setting(key: String, v: Variant = null, fallback: Variant = null) -> Varian
 
 func host(s: Control) -> void:
 	shell = s; shell.frame = self
+	for a in OS.get_cmdline_user_args(): # coming from another project: keep the same iPad
+		if a.begins_with("--gopad-setup="): var n := a.get_slice("=", 1).split(","); setting("ipad", int(n[0])); setting("ipad_size", int(n[1])); setting("upright", n[2] == "1")
 	index = clampi(int(setting("ipad", null, 1)), 0, list.size() - 1); upright = setting("upright", null, false)
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--gopad-ipad="):

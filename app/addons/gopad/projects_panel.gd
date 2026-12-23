@@ -1,0 +1,94 @@
+@tool
+extends "res://addons/gopad/files_panel.gd"
+# The project screen: every project as a picture, and ways to make, bring in and tidy them.
+
+const Pro := preload("res://addons/gopad/project_ops.gd")
+var big := false # the list fills the screen, its other pages don't
+
+func wide() -> float: return shell.size.x - 48 * UI.S if big else super()
+func fit() -> void:
+	super()
+	if big and is_instance_valid(body): body.custom_minimum_size.y = shell.size.y - 120 * UI.S - UI.safe_bottom(shell)
+func page(title: String, back: Callable, tools: Array, content: Control, foot: Control = null) -> void:
+	big = title == "Projects"; super(title, back, tools, content, foot)
+
+func home() -> void:
+	var g := GridContainer.new(); g.columns = maxi(2, int((shell.size.x - 90 * UI.S) / (238 * UI.S)))
+	for x in ["h_separation", "v_separation"]: g.add_theme_constant_override(x, int(12 * UI.S))
+	g.add_child(card("New project", "", UI.icon("plus", 54), kinds, true))
+	for p in Pro.list(): g.add_child(project(p[0], p[1]))
+	page("Projects", Callable(), [UI.button("Open from this PC" if OS.get_name() == "Windows" else "Open from Files", "folder", pick_folder, "fill")], UI.scroll(g))
+
+func project(d: String, at: int) -> Button:
+	var now := d == Pro.here(); var pic: Texture2D = null; var f := d.path_join(".godot/gopad.png")
+	if FileAccess.file_exists(f): var im := Image.load_from_file(f); if im: pic = ImageTexture.create_from_image(im)
+	var b := card(Pro.name_of(d), "Open now" if now else when(at), pic if pic else UI.icon("cube", 54), func(): shell.sheet.hide() if now else shell.open_project(d), pic == null)
+	b.set_meta("path", d)
+	if now: b.add_theme_stylebox_override("normal", UI.box(UI.TINT))
+	var m := UI.button("", "more", project_menu.bind(d), "fill"); m.size = Vector2(46, 42) * UI.S; m.position = Vector2(226 - 52, 6) * UI.S; b.add_child(m); return b
+
+static func when(t: int) -> String:
+	if t == 0: return "Not opened yet"
+	var zone: int = Time.get_time_zone_from_system().bias * 60; var days := int((Time.get_unix_time_from_system() + zone) / 86400) - int((t + zone) / 86400.0)
+	return "Today" if days <= 0 else "Yesterday" if days == 1 else "%d days ago" % days if days < 30 else Time.get_date_string_from_unix_time(t)
+
+func card(text: String, note: String, tex: Texture2D, cb: Callable, small: bool) -> Button:
+	var b := UI.button("", "", cb, "fill"); b.custom_minimum_size = Vector2(226, 206) * UI.S; b.set_meta("name", text)
+	var t := TextureRect.new(); t.texture = tex; t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED if small else TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	t.clip_contents = true; t.set_anchors_and_offsets_preset(PRESET_FULL_RECT); t.offset_left = 8 * UI.S; t.offset_top = 8 * UI.S; t.offset_right = -8 * UI.S; t.offset_bottom = -64 * UI.S; t.mouse_filter = MOUSE_FILTER_IGNORE; b.add_child(t)
+	for l in [[text, 17, UI.INK, true, -60, -34], [note, 14, UI.SUB, false, -35, -12]]:
+		var x := UI.label(l[0], l[1], l[2], l[3]); x.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE); x.offset_left = 12 * UI.S; x.offset_right = -12 * UI.S; x.offset_top = l[4] * UI.S; x.offset_bottom = l[5] * UI.S
+		x.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; b.add_child(x)
+	return b
+
+# ---- New ----
+func kinds() -> void:
+	var v := VBoxContainer.new()
+	for k in Pro.KINDS: v.add_child(row(k[0], k[1], k[2], name_page.bind(k[0])))
+	page("New project", home, [], UI.scroll(v))
+func name_page(kind: String) -> void:
+	ask("New " + (kind if kind != "Empty" else "empty project"), "", "Make project", kinds, func(n):
+		var d: String = Pro.create(kind, n)
+		if d == "": return "Couldn't make it in " + Pro.home()
+		Pro.remember(d); shell.open_project(d); return "")
+
+# ---- One project ----
+func project_menu(d: String) -> void:
+	var v := VBoxContainer.new(); var now := d == Pro.here(); var mine := Ops.inside(d, Pro.home())
+	v.add_child(UI.label("  " + d, 14, UI.SUB))
+	if not now: v.add_child(line("Open", "folder", shell.open_project.bind(d)))
+	v.add_child(line("Rename", "text", func(): ask("Rename project", Pro.name_of(d), "Rename", project_menu.bind(d), func(n): Pro.rename(d, n); home(); return "")))
+	v.add_child(line("Make a copy", "copy", func(): ask("Copy project", Pro.name_of(d) + " copy", "Make a copy", project_menu.bind(d), func(n): return copied(d, n))))
+	if not now and mine: v.add_child(line("Delete", "trash", drop_page.bind(d)))
+	elif not now and d != Pro.master(): v.add_child(line("Take off this list", "x", func(): Pro.forget(d); home(); shell.toast("Off the list. Its files are still there")))
+	page(Pro.name_of(d), home, [], UI.scroll(v))
+func copied(d: String, name: String) -> String:
+	if d == Pro.here(): EditorInterface.save_all_scenes()
+	var to: String = Pro.make_copy(d, name)
+	if to == "": return "Couldn't copy it"
+	Pro.remember(to); home(); shell.toast("Copied"); return ""
+func drop_page(d: String) -> void:
+	var v := VBoxContainer.new(); v.add_child(UI.label("The whole project goes, with everything in it.", 16, UI.ACCENT))
+	if OS.get_name() == "Windows": v.add_child(UI.label("You can get it back from your PC's Recycle Bin.", 16, UI.SUB))
+	v.add_child(UI.row([line("Keep", "back", project_menu.bind(d)), line("Delete", "trash", drop.bind(d), "main")])); page("Delete %s?" % Pro.name_of(d), project_menu.bind(d), [], v)
+func drop(d: String) -> void:
+	var good := Ops.inside(d, Pro.home()) and d != Pro.home() and d != Pro.here() and OS.move_to_trash(d) == OK
+	if good: Pro.forget(d)
+	home(); shell.toast("Deleted" if good else "Couldn't delete it. Is it open somewhere else?")
+
+# ---- Projects made elsewhere ----
+func pick_folder() -> void:
+	DisplayServer.file_dialog_show("Choose a Godot project's folder", Pro.home().get_base_dir(), "", false, DisplayServer.FILE_DIALOG_MODE_OPEN_DIR, [], func(good, paths, _i): if good and paths.size(): bring_in.call_deferred(paths[0]))
+func bring_in(d: String) -> void:
+	d = d.replace("\\", "/").trim_suffix("/"); var why: String = Pro.trouble(d)
+	if why != "": home(); shell.toast(why); return
+	if DirAccess.dir_exists_absolute(d + Pro.ADDON): Pro.remember(d); shell.open_project(d); return
+	var name: String = Pro.name_of(d); var v := VBoxContainer.new()
+	var l := UI.label("GoPad adds its own folder, addons/gopad, to a project and switches itself on there. A project from an older Godot is also updated to %s. A copy keeps the original as it is." % Engine.get_version_info().string.get_slice("-", 0), 16, UI.SUB); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; v.add_child(l)
+	v.add_child(line("Open a copy", "copy", func():
+		var to: String = Pro.make_copy(d, name)
+		if to == "": shell.toast("Couldn't copy it")
+		else: Pro.remember(to); shell.open_project(to)
+	, "main"))
+	v.add_child(line("Open the original", "folder", func(): Pro.remember(d); shell.open_project(d)))
+	page("Open " + name, home, [], v)

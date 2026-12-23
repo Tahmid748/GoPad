@@ -165,6 +165,7 @@ static func new_scene(kind: String, p: String, name: String) -> bool:
 	for n in r.find_children("*", "", true, false): n.owner = r
 	var s := PackedScene.new(); var good := s.pack(r) == OK and ResourceSaver.save(s, p) == OK; r.free()
 	if good: EditorInterface.get_resource_filesystem().update_file(p)
+	if good and main_scene() == "" and kind != "3D object": ProjectSettings.set_setting("application/run/main_scene", p); ProjectSettings.save() # the first scene is where the game starts
 	return good
 
 static func new_script(p: String, base := "Node") -> void:

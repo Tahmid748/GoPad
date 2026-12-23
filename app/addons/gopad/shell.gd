@@ -4,6 +4,7 @@ extends Control
 
 const UI := preload("res://addons/gopad/ui.gd")
 const Ops := preload("res://addons/gopad/file_ops.gd")
+const Pro := preload("res://addons/gopad/project_ops.gd")
 const NodeList := preload("res://addons/gopad/node_list.gd")
 const UI_ITEMS := [["Text", "text", "Label"], ["Button", "button", "Button"], ["Panel", "panel", "Panel"], ["Picture", "image", "TextureRect"], ["Progress bar", "bar", "ProgressBar"], ["Slider", "sliders", "HSlider"], ["Text field", "input", "LineEdit"], ["Color block", "panel", "ColorRect"]]
 
@@ -49,6 +50,8 @@ var cams := {} # where you were looking in each scene
 var busy_files := false
 var empty_l: Label
 var files_ui: PanelContainer = preload("res://addons/gopad/files_panel.gd").new()
+var projects_ui: PanelContainer = preload("res://addons/gopad/projects_panel.gd").new()
+var leaving := false
 
 func root() -> Node: return EditorInterface.get_edited_scene_root()
 
@@ -77,12 +80,12 @@ func take_over() -> void:
 	if root() == null:
 		var main: String = ProjectSettings.get_setting("application/run/main_scene", "")
 		if main != "": EditorInterface.open_scene_from_path(ResourceUID.ensure_path(main))
-	on_scene_changed(root())
+	on_scene_changed(root()); Pro.opened()
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--gopad-window="):
 			var n := a.get_slice("=", 1).split_floats(","); var w := get_window()
 			w.mode = Window.MODE_WINDOWED; w.position = Vector2i(n[0], n[1]); w.size = Vector2i(n[2], n[3])
-		if a == "--gopad-test": load("res://tools/test_files.gd" if "--files" in OS.get_cmdline_user_args() else "res://tools/test_gopad.gd").new().run(self)
+		if a == "--gopad-test": load("res://tools/test_projects.gd" if "--projects" in OS.get_cmdline_user_args() else "res://tools/test_files.gd" if "--files" in OS.get_cmdline_user_args() else "res://tools/test_gopad.gd").new().run(self)
 
 func cover(on: bool) -> void:
 	if on:
@@ -133,9 +136,9 @@ func build() -> void:
 	code = preload("res://addons/gopad/script_view.gd").new(); stage.add_child(code); code.hide()
 	code.closed.connect(func(): code.hide(); refresh()); code.play_wanted.connect(play); code.saved.connect(live.script)
 	sheet = ColorRect.new(); sheet.color = Color(0, 0, 0, .5); sheet.set_anchors_preset(PRESET_FULL_RECT); stage.add_child(sheet); sheet.hide()
-	sheet.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed: sheet.hide())
+	sheet.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and not leaving: sheet.hide())
 	sheet.visibility_changed.connect(func(): if not sheet.visible: clear_sheet())
-	files_ui.shell = self
+	files_ui.shell = self; projects_ui.shell = self
 	empty_l = UI.label("", 18, UI.SUB); empty_l.set_anchors_and_offsets_preset(PRESET_CENTER); empty_l.grow_horizontal = GROW_DIRECTION_BOTH; empty_l.mouse_filter = MOUSE_FILTER_IGNORE; stage.add_child(empty_l); stage.move_child(empty_l, v2.get_index() + 1)
 	playing = ColorRect.new(); playing.color = UI.PANEL; playing.set_anchors_preset(PRESET_FULL_RECT); stage.add_child(playing); stage.move_child(playing, v2.get_index() + 1); playing.hide()
 	var c := CenterContainer.new(); c.set_anchors_preset(PRESET_FULL_RECT); playing.add_child(c)
@@ -217,7 +220,9 @@ func fill_tray() -> void:
 		if frame and t[0] == "Full Godot": continue
 		g.add_child(UI.button(t[0], t[1], use_tool.bind(t[0], t[2]), "tile"))
 	var sn := CheckButton.new(); sn.text = "Snap to grid"; sn.button_pressed = v3.snap; sn.focus_mode = FOCUS_NONE; sn.toggled.connect(func(on): v3.snap = on; v2.snap = on)
-	tray.add_child(UI.row([UI.row(tabs), g, sn], true))
+	var home := UI.button("Projects", "back", use_tool.bind("Projects", open_projects)); var name_l := UI.label(ProjectSettings.get_setting("application/config/name", "") + "  ", 15, UI.SUB)
+	name_l.size_flags_horizontal = SIZE_EXPAND_FILL; name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	tray.add_child(UI.row([UI.row([home, name_l]), UI.row(tabs), g, sn], true))
 	tray.reset_size()
 
 func use_tool(name: String, what: Callable) -> void:
@@ -245,7 +250,7 @@ func select(n: Node) -> void:
 func refresh() -> void:
 	if bar == null: return
 	var r := root(); v3.preview_light()
-	empty_l.text = "Nothing here yet. Tap + to add something." if r and r.get_child_count() == 0 else ""; empty_l.visible = not in_game
+	empty_l.text = "No scene open. Tap + to make one." if r == null else "Nothing here yet. Tap + to add something." if r.get_child_count() == 0 else ""; empty_l.visible = not in_game
 	pill.text = String(r.name) if r else "No level open"
 	for c in bar.get_children(): bar.remove_child(c); c.queue_free()
 	bar.visible = is_instance_valid(sel) and r != null and not in_game
@@ -427,6 +432,34 @@ func add_item(n: Node, parent: TreeItem, closed: Dictionary) -> void:
 func node_icon(type: String) -> Texture2D:
 	var base := EditorInterface.get_base_control(); return base.get_theme_icon(type if base.has_theme_icon(type, "EditorIcons") else "Node", "EditorIcons")
 
+# ---- Projects ----
+func open_projects() -> void: keep_picture(); show_sheet(projects_ui); projects_ui.home()
+func keep_picture() -> void: # what the project screen shows for this project
+	if root() == null: return
+	var im: Image = (v2 if root() is CanvasItem else v3).port.get_texture().get_image()
+	if im and not im.is_empty(): im.resize(480, int(480.0 * im.get_height() / im.get_width())); im.save_png("res://.godot/gopad.png")
+
+# Godot opens one project at a time, so another project means starting it again. This one waits until the new one is ready.
+func open_project(d: String) -> void:
+	if leaving: return
+	if d == Pro.here(): sheet.hide(); return
+	var why := Pro.trouble(d)
+	if why != "": toast(why); return
+	leaving = true; EditorInterface.stop_playing_scene(); EditorInterface.save_all_scenes(); keep_picture(); show_sheet(UI.label("Opening %s..." % Pro.name_of(d), 24, UI.INK, true)); sheet.color = UI.PANEL
+	await get_tree().create_timer(.1).timeout
+	var c := Pro.cfg(); c.set_value("gopad", "last", ""); c.save(Pro.cfg_path()); var good := Pro.prepare(d); var pid := -1
+	if good:
+		var args := ["--editor", "--path", d, "--screen", str(get_window().current_screen)]
+		if "--gopad-test" in OS.get_cmdline_user_args(): args.append_array(["--audio-driver", "Dummy"])
+		var own := Array(OS.get_cmdline_user_args()).filter(func(a): return not ["--gopad-window=", "--gopad-ipad", "--gopad-setup=", "--gopad-screen="].any(func(x): return a.begins_with(x)))
+		if frame: own.append_array(["--gopad-ipad", "--gopad-setup=%d,%d,%d" % [frame.index, frame.scale_pick, int(frame.upright)], "--gopad-screen=%d" % frame.screen])
+		pid = OS.create_process(OS.get_executable_path(), args + ["--"] + own)
+	var until := Time.get_ticks_msec() + 180000
+	while pid > 0 and OS.is_process_running(pid) and Time.get_ticks_msec() < until:
+		await get_tree().create_timer(.3).timeout
+		if Pro.cfg().get_value("gopad", "last", "") == d: get_tree().quit(); return
+	leaving = false; sheet.color = Color(0, 0, 0, .5); Pro.opened(); open_projects(); toast("Couldn't open that project")
+
 # ---- Files ----
 func open_files(new := false) -> void:
 	show_sheet(files_ui)
@@ -447,7 +480,7 @@ func can_place(f: String) -> bool:
 
 func clear_sheet() -> void:
 	for c in sheet.get_children():
-		if files_ui.get_parent() == c: c.remove_child(files_ui)
+		for p in [files_ui, projects_ui]: if p.get_parent() == c: c.remove_child(p)
 		sheet.remove_child(c); c.queue_free()
 func show_sheet(p: Control) -> void:
 	tray.hide(); toast_l.hide(); clear_sheet()
@@ -561,6 +594,7 @@ func save() -> void:
 func play() -> void:
 	tray.hide(); save()
 	if EditorInterface.is_playing_scene(): show_game(true); return
+	if root() == null and Ops.main_scene() == "": toast("Make a scene first"); return
 	game_box.before_play(); live.begin()
 	var here := root().scene_file_path if root() else "" # an object on its own is not a game, so then the main scene plays
 	if here != "" and (flat or Ops.scene_kind(here)[1] or Ops.main_scene() == ""): EditorInterface.play_current_scene()
@@ -581,7 +615,8 @@ func _input(e: InputEvent) -> void:
 	elif e.keycode in [KEY_DELETE, KEY_BACKSPACE] and sel and sel != root() and not v3.locked(sel): remove()
 	elif e.keycode == KEY_F and sel is Node3D: v3.focus_on(sel)
 	elif e.keycode == KEY_ESCAPE:
-		if sheet.visible: sheet.hide()
+		if leaving: pass
+		elif sheet.visible: sheet.hide()
 		elif tray.visible: tray.hide()
 		else: select(null)
 	else: return

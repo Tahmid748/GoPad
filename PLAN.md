@@ -79,12 +79,12 @@ Built as a plugin inside Godot 4.8 (`app/addons/gopad`), so no engine build is n
 - **Nodes:** tucked off the left edge. A button there slides the list in and out. Tapping a node opens its settings, and nodes with a script have a button for it. Add node offers every kind of node, common ones first.
 - **Files:** folders and pictures of what is inside. New makes a folder, scene or script. Files can be renamed, moved in groups, copied and deleted, and links between them keep working.
 - **Moving:** drag an object to move it. Handles on the selected object lift it, move it sideways, turn it and resize it. No separate tools.
-- **2D and UI:** its own view with a dimmed 3D backdrop.
+- **2D:** its own view with a dimmed 3D backdrop.
 - **Gestures:** drag empty space to orbit, two fingers to pan and pinch, two- and three-finger tap to undo and redo, touch and hold to add.
 - **Script:** while typing, only the code and keyboard show. The other tools return when the keyboard closes.
 - **Play:** the game runs embedded in the same screen. The drop-down switches to 3D or 2D, which pauses the game, and edits reach it live. Going back to Game resumes it. (Windows only for now: on iPad this depends on section 3.)
 - **iPad Mode:** `GoPad iPad Mode.exe` shows GoPad inside a chosen iPad model on the PC, with touch and an on-screen keyboard. See `README.md`.
-- **Still to do:** project screen (open and create projects).
+- **Projects:** a full-screen page of pictures. Make a project from a starter, open, rename, copy or delete one, or bring in a normal Godot project. Changing project restarts the editor behind an "Opening" screen.
 - **Exit:** you can use every main screen in iPad Mode, and you approve the design.
 
 ### Phase 2: Sideload test on the iPad
@@ -151,8 +151,7 @@ Work on the modeller starts in Phase 4, after the interface and core mechanics a
 ## 7. Next steps
 
 1. Try GoPad in iPad Mode and adjust the design.
-2. Add the project screen.
-3. Fork Godot 4.8, include the plugin, and move to the sideload test.
+2. Fork Godot 4.8, include the plugin, and move to the sideload test.
 
 ## Sources
 

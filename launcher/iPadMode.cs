@@ -1,4 +1,4 @@
-// Opens GoPad in iPad Mode: finds Godot 4.8 and starts the project with --gopad-ipad.
+// Opens GoPad in iPad Mode: finds Godot 4.8 and starts your last project with --gopad-ipad.
 // Build with launcher/build.cmd. Needs nothing but Windows.
 using System;
 using System.Diagnostics;
@@ -11,6 +11,8 @@ static class IPadMode
     const string Need = "4.8";
     static readonly string Home = AppDomain.CurrentDomain.BaseDirectory;
     static readonly string Saved = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GoPad", "godot.txt");
+    // GoPad itself keeps this list, in Godot's own settings folder.
+    static readonly string Projects = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Godot", "gopad.cfg");
 
     [STAThread]
     static int Main(string[] args)
@@ -21,6 +23,7 @@ static class IPadMode
         if (project == null) return Fail("Can't find the GoPad project. Keep this file in the GoPad folder, next to \"app\".");
         string godot = Find() ?? Ask();
         if (godot == null) return 1;
+        project = Last(project) ?? project;
 
         // "--position x,y" goes to Godot itself. Everything else goes to GoPad.
         // Godot opens on the main monitor unless told otherwise.
@@ -34,6 +37,35 @@ static class IPadMode
             return 0;
         }
         catch (Exception e) { return Fail("Godot would not start.\n\n" + godot + "\n" + e.Message); }
+    }
+
+    // The project that was open last, with this version of GoPad put into it.
+    // It is struck off until GoPad reports it opened, so a broken project can't lock you out.
+    static string Last(string own)
+    {
+        try
+        {
+            if (!File.Exists(Projects)) return null;
+            var lines = File.ReadAllLines(Projects).ToList();
+            int at = lines.FindIndex(l => l.StartsWith("last=\""));
+            if (at < 0) return null;
+            string dir = lines[at].Substring(6).TrimEnd('"');
+            lines[at] = "last=\"\"";
+            File.WriteAllLines(Projects, lines);
+            if (dir == "" || !File.Exists(Path.Combine(dir, "project.godot")) || !Directory.Exists(Path.Combine(dir, "addons", "gopad"))) return null;
+            bool source = File.Exists(Path.Combine(dir, "..", "launcher", "iPadMode.cs")); // GoPad's own code is never overwritten
+            if (!source) Copy(Path.Combine(own, "addons", "gopad"), Path.Combine(dir, "addons", "gopad"));
+            return dir;
+        }
+        catch (Exception) { return null; }
+    }
+
+    static void Copy(string from, string to)
+    {
+        Directory.CreateDirectory(to);
+        foreach (string f in Directory.GetFiles(from)) File.Copy(f, Path.Combine(to, Path.GetFileName(f)), true);
+        foreach (string f in Directory.GetFiles(to)) if (!f.EndsWith(".uid") && !File.Exists(Path.Combine(from, Path.GetFileName(f)))) File.Delete(f);
+        foreach (string d in Directory.GetDirectories(from)) Copy(d, Path.Combine(to, Path.GetFileName(d)));
     }
 
     static bool Good(string p)

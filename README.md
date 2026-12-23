@@ -14,6 +14,10 @@ The source is free to build and sideload. A paid App Store version is planned fo
 
 To open GoPad without the iPad, open `app` in Godot.
 
+## Projects
+
+Open the drop-down at the top and tap **Projects**. New projects go in `Documents\GoPad`. Each is a normal Godot project with its own copy of GoPad in `addons/gopad`, updated whenever GoPad opens it. The EXE reopens your last project. **Open from this PC** brings in a project made elsewhere, as a copy if you like.
+
 ## iPad Mode
 
 | On your PC | On the iPad |
@@ -41,6 +45,7 @@ To add an iPad model, add a line to `app/addons/gopad/ipad/devices.json`.
 | `shell.gd` | Main screen: top drop-down, bottom bar, Add, Play |
 | `view.gd`, `view3d.gd`, `view2d.gd` | Touch gestures, 3D view, 2D view |
 | `files_panel.gd`, `file_ops.gd` | Files browser; moving, copying and deleting while keeping links between files working |
+| `projects_panel.gd`, `project_ops.gd` | Project screen; making, copying, switching projects |
 | `node_list.gd` | Every kind of node, with search |
 | `script_view.gd` | Script editor and its focus mode |
 | `settings_panel.gd`, `color_box.gd` | Simple settings with Godot's color picker, and Godot's full inspector |
@@ -58,6 +63,7 @@ From Git Bash. Set `GODOT` to your Godot console EXE first. Tests send simulated
 AT=100,100 sh app/tools/run_test.sh --gopad-window=100,100,1180,690
 AT=100,100 sh app/tools/run_test.sh --gopad-ipad --gopad-screen=0
 AT=100,100 sh app/tools/run_test.sh --gopad-ipad --gopad-screen=0 --files
+AT=100,100 sh app/tools/run_test.sh --gopad-ipad --gopad-screen=0 --projects
 ```
 
 `AT` is where the window first opens; `--gopad-screen` is the monitor number, starting at 0.
