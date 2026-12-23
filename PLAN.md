@@ -75,8 +75,9 @@ Order: **interface, then sideload test, then mechanics, then modeller.** Do not 
 ### Phase 1: Interface, on Windows (in progress)
 Built as a plugin inside Godot 4.8 (`app/addons/gopad`), so no engine build is needed yet. The same code goes into the iPad app later.
 
-- **Main screen:** only the scene, a top drop-down, Undo, Play and Add. Everything not needed all the time lives in the drop-down: 3D/2D switch, Files, Scripts, Settings, Save.
-- **Nodes:** tucked off the left edge. A button there slides the list in and out. Tapping a node opens its settings.
+- **Main screen:** only the scene, a top drop-down, Undo, Play and Add. Everything not needed all the time lives in the drop-down: 3D/2D switch, New scene, Files, Scripts, Save.
+- **Nodes:** tucked off the left edge. A button there slides the list in and out. Tapping a node opens its settings, and nodes with a script have a button for it. Add node offers every kind of node, common ones first.
+- **Files:** folders and pictures of what is inside. New makes a folder, scene or script. Files can be renamed, moved in groups, copied and deleted, and links between them keep working.
 - **Moving:** drag an object to move it. Handles on the selected object lift it, move it sideways, turn it and resize it. No separate tools.
 - **2D and UI:** its own view with a dimmed 3D backdrop.
 - **Gestures:** drag empty space to orbit, two fingers to pan and pinch, two- and three-finger tap to undo and redo, touch and hold to add.

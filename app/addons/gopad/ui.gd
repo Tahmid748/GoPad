@@ -35,7 +35,8 @@ const ICONS := {
 	"lift": "M12 3v18M7 8l5-5 5 5M7 16l5 5 5-5", "slide": "M3 12h18M8 7l-5 5 5 5M16 7l5 5-5 5", "turn": "M19 8a8 8 0 1 0 1 5M20 4v5h-5", "size": "M13 5h6v6M19 5L5 19M11 19H5v-6", "sun": "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M5 19l1.500-1.500M17.500 6.500L19 5",
 	"camera": "M4 7h11v10H4zM15 11l5-3v8l-5-3", "lamp": "M9 17h6M10 20h4M8 13a5 5 0 1 1 8 0c-1 1-1 2-1 3H9c0-1 0-2-1-3z", "cube": "M12 3l8 4.500v9L12 21l-8-4.500v-9zM12 12l8-4.500M12 12v9M12 12L4 7.500",
 	"screen": "M3 5h18v12H3zM8 21h8M12 17v4", "godot": "M4 5h16v14H4zM4 10h16M9 10v9", "check": "M5 12l5 5L20 7", "warn": "M12 4l9 16H3zM12 10v4M12 17v.500",
-	"keyboard_down": "M3 5h18v10H3zM7 9h.500M12 9h.500M17 9h.500M8 12h8M9 19l3 2 3-2", "text": "M5 6h14M12 6v13", "button": "M3 8h18v8H3zM9 12h6", "panel": "M4 4h16v16H4z", "image": "M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5M15 9h.500", "bar": "M3 9h18v6H3zM3 12h10", "input": "M3 8h18v8H3zM6 10v4", "back": "M15 6l-6 6 6 6"
+	"keyboard_down": "M3 5h18v10H3zM7 9h.500M12 9h.500M17 9h.500M8 12h8M9 19l3 2 3-2", "text": "M5 6h14M12 6v13", "button": "M3 8h18v8H3zM9 12h6", "panel": "M4 4h16v16H4z", "image": "M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5M15 9h.500", "bar": "M3 9h18v6H3zM3 12h10", "input": "M3 8h18v8H3zM6 10v4", "back": "M15 6l-6 6 6 6",
+	"more": "M5 11.200a.8.8 0 1 0 0 1.600.8.8 0 0 0 0-1.600zM12 11.200a.8.8 0 1 0 0 1.600.8.8 0 0 0 0-1.600zM19 11.200a.8.8 0 1 0 0 1.600.8.8 0 0 0 0-1.600z", "sound": "M4 10v4h4l5 4V6L8 10zM16 9a4 4 0 0 1 0 6", "shape3": "M12 4l7 14H5zM12 4v14"
 }
 
 static func icon(name: String, px := 22) -> Texture2D:
