@@ -39,6 +39,10 @@ var wet := {} # docs with paint the screen hasn't got yet
 var peek := 0 # show the brush size until then
 var slowest := 0 # microseconds, for the tests
 
+static func can(n: Node, root: Node) -> bool: # is there anything to paint? Quick, so it doesn't look inside the shapes
+	var list := n.find_children("*", "MeshInstance3D", true, false); if n is MeshInstance3D: list.append(n)
+	return list.any(func(m): return m.is_visible_in_tree() and m.mesh and (m == root or m.owner == root) and not m.skin and not m.get_active_material(0) is ShaderMaterial)
+
 func start() -> String:
 	if not node is Node3D: return "Only 3D objects can be painted"
 	var why := "There is no shape here to paint"; var list: Array = node.find_children("*", "MeshInstance3D", true, false); var root: Node = shell.root()

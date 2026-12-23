@@ -139,7 +139,11 @@ static func items(n: Node, key: String, list: Array) -> void:
 	if n is OptionButton: n.selected = 0
 
 # ---- Pictures made on the spot ----
-static func blank(px: int) -> Texture2D: var t := PlaceholderTexture2D.new(); t.size = Vector2(px, px); return t
+const BLANK := "No picture yet" # a calm gray stand-in, instead of Godot's pink one
+static func blank(px: int) -> Texture2D:
+	var t := GradientTexture2D.new(); t.width = px; t.height = px; t.resource_name = BLANK; t.fill_from = Vector2.ZERO; t.fill_to = Vector2.ONE
+	t.gradient = Gradient.new(); t.gradient.set_color(0, Color("b9c0cc")); t.gradient.set_color(1, Color("8d95a5")); return t
+static func is_blank(v: Variant) -> bool: return v is PlaceholderTexture2D or (v is GradientTexture2D and v.resource_name == BLANK)
 static func dot(px: int, ring := false) -> GradientTexture2D: # a soft round spot
 	var t := GradientTexture2D.new(); t.width = px; t.height = px; t.fill = GradientTexture2D.FILL_RADIAL; t.fill_from = Vector2(.5, .5); t.fill_to = Vector2(.5, 0)
 	t.gradient = fade([[0, Color(1, 1, 1, .35)], [.86, Color(1, 1, 1, .35)], [.9, Color.WHITE], [.97, Color.WHITE], [1, Color(1, 1, 1, 0)]] if ring else [[0, Color.WHITE], [1, Color(1, 1, 1, 0)]]); return t

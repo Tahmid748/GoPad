@@ -68,7 +68,7 @@ func run(shell: Control) -> void:
 	await wait(3); ok("three-finger tap redoes", c3.position.y > y + .5)
 	g.undo(); g.undo(); ok("undo back to start", c3.position.is_equal_approx(was), c3.position)
 	var yaw: float = g.v3.yaw; await drag(Vector2(w.size.x - 150, 300), Vector2(w.size.x - 60, 320)); ok("drag empty looks", g.v3.yaw != yaw); g.v3.yaw = yaw; g.v3.aim()
-	await click(at(c)); await press(find("Settings", g.bar)); await shot("4_settings")
+	await click(at(c)); ok("crates can be painted, the player not", find("Paint", g.bar) != null and not preload("res://addons/gopad/model/paint.gd").can(r.get_node("Player"), r)); ok("bar is clear of +", not g.bar.get_global_rect().intersects(g.add_b.get_global_rect()) and g.get_global_rect().encloses(g.bar.get_global_rect()), [g.bar.get_global_rect(), g.add_b.get_global_rect()]); await press(find("Settings", g.bar)); await shot("4_settings")
 	ok("settings open", g.settings.visible)
 	g.settings.paint(Color("4fa8d8")); await wait(); ok("color", c.get_node("Main").get_active_material(0).albedo_color.is_equal_approx(Color("4fa8d8"))); g.undo()
 	await press(find("All settings", g.settings)); await wait(20); await shot("5_all_settings"); g.settings.closed.emit()
@@ -120,6 +120,10 @@ func run_ipad() -> void:
 	ok("pulled fully on screen", DisplayServer.screen_get_usable_rect(f.screen).encloses(Rect2i(w.position, w.size)), [f.screen, w.position, w.size])
 	f.center = DisplayServer.screen_get_usable_rect(home).get_center(); f.scale_pick = 0; f.arrange(); await wait(4)
 	f.index = 1; f.upright = true; f.arrange(); await wait(4); ok("rotates", g.size.is_equal_approx(f.points()), g.size); await shot("ipad_upright")
+	for i in f.list.size(): # every iPad, upright
+		f.index = i; f.arrange(); g.select(null); await wait(3); g.select(r.get_node("Crate 3")); await wait(4); var br: Rect2 = g.bar.get_global_rect()
+		ok("bar fits upright on " + f.list[i].name, not br.intersects(g.add_b.get_global_rect()) and br.position.x >= 0 and br.end.x <= g.size.x, [br, g.add_b.get_global_rect(), g.size]); if i == f.list.size() - 1: await shot("ipad_bar")
+	g.select(null); f.index = 1; f.arrange(); await wait(4)
 	f.upright = false; f.arrange(); await wait(4)
 	var c: Node3D = r.get_node("Crate 3"); var was := c.position
 	await drag(px(at(c)), px(at(c) + Vector2(160, 60))); ok("finger drag moves", c.position != was, c.position)

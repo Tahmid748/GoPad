@@ -46,7 +46,7 @@ func outline(n: Node) -> Variant:
 	return PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]) if r.has_area() else PackedVector2Array()
 # Leaves out the see-through edges of a picture. part: which piece of it is shown, and r: where.
 func seen(t: Texture2D, part: Rect2, r: Rect2, fx: bool, fy: bool) -> Rect2:
-	if t is PlaceholderTexture2D: return r
+	if preload("res://addons/gopad/node_start.gd").is_blank(t): return r
 	var im := t.get_image(); if im == null or im.is_empty() or im.is_compressed() and im.decompress() != OK: return r
 	var cut := Rect2i(part).intersection(Rect2i(Vector2i.ZERO, im.get_size())); if not cut.has_area(): return r
 	var u := Rect2(im.get_region(cut).get_used_rect()); if not u.has_area(): return r

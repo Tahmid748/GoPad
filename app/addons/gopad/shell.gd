@@ -178,6 +178,7 @@ func place(c: Control, preset: int, off: Vector2) -> Control:
 func arrange() -> void:
 	var held: float = editor.dock() * UI.S if editor else 0.0; var low := maxf(12 * UI.S, UI.safe_bottom(self)) + held
 	for c in [bar, add_b.get_parent().get_parent()]: c.offset_bottom = -low; c.offset_top = -low
+	fit_bar()
 	var m := 12 * UI.S; var narrow := size.x < 700 * UI.S
 	var h := minf(size.y - 180 * UI.S - held, size.y - 92 * UI.S - UI.keyboard_height(self))
 	side.size = Vector2(310 * UI.S, h); place_side(side_t)
@@ -354,6 +355,19 @@ func select(n: Node) -> void:
 	if n == null and settings.visible: settings.hide(); settings.full = false; settings.give_back()
 	refresh()
 
+# Keeps the bar on the screen and off the + button: icons only when it is too wide, and + moves up when they would touch.
+func fit_bar() -> void:
+	var plus: Control = add_b.get_parent().get_parent(); var room := size.x - 24 * UI.S
+	if bar.visible and not vm.visible:
+		var all := bar.find_children("*", "Button", true, false); all.reverse()
+		for b: Button in all:
+			if bar.get_combined_minimum_size().x <= room: break
+			if b.text != "" and b.icon: b.tooltip_text = b.text; b.text = ""
+		bar.reset_size()
+	var touching: bool = bar.visible and size.x / 2 + bar.get_combined_minimum_size().x / 2 > size.x - plus.get_combined_minimum_size().x - 24 * UI.S
+	var low: float = -bar.offset_bottom + (bar.get_combined_minimum_size().y + 10 * UI.S if touching else 0.0)
+	plus.offset_bottom = -low; plus.offset_top = -low
+
 func refresh() -> void:
 	if bar == null: return
 	var r := root(); v3.preview_light()
@@ -371,12 +385,14 @@ func refresh() -> void:
 			for e in Editors.for_node(sel): kids.append(UI.button(e[0], e[1], open_editor.bind(e[2], sel)))
 			if sel is Node3D and sel != r and v3.bounds(sel).size != Vector3.ZERO and not (sel is Light3D or sel is Camera3D):
 				kids.append(UI.button("Reshape", "shape", reshape))
-				if ResourceLoader.exists(PAINT): kids.append(UI.button("Paint", "brush", open_editor.bind(PAINT, sel)))
+				if ResourceLoader.exists(PAINT) and load(PAINT).can(sel, r): kids.append(UI.button("Paint", "brush", open_editor.bind(PAINT, sel)))
 			if made == "": kids.append(UI.button("Script", "code", edit_script))
 			if sel != r: kids.append_array([UI.button("Copy", "copy", copy), UI.button("", "lock", lock), UI.button("", "trash", remove)])
 		bar.add_child(UI.row(kids)); bar.reset_size()
+		fit_bar()
 		if settings.visible and settings.node != sel: settings.show_node(sel)
 		else: settings.refresh()
+	if not bar.visible: fit_bar()
 	if side.visible and side_kind == "nodes": fill_nodes()
 	v3.overlay.queue_redraw(); v2.overlay.queue_redraw()
 
@@ -702,7 +718,7 @@ func add_ui(type: String, title: String) -> void:
 	var s: Vector2 = {"Label": Vector2(220, 52), "Button": Vector2(220, 72), "Panel": Vector2(320, 220), "TextureRect": Vector2(200, 200), "ProgressBar": Vector2(300, 36), "HSlider": Vector2(300, 40), "LineEdit": Vector2(300, 60), "ColorRect": Vector2(200, 200)}[type]
 	if "text" in n: n.text = "Text" if type == "Label" else "Button" if type == "Button" else ""
 	if type in ["Label", "Button"]: n.add_theme_font_size_override("font_size", 30)
-	if n is TextureRect: n.texture = PlaceholderTexture2D.new(); n.texture.size = Vector2(200, 200); n.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	if n is TextureRect: n.texture = NodeList.Start.blank(200); n.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	if n is ProgressBar: n.value = 60
 	var at: Vector2 = v2.xf().affine_inverse() * add_at if add_at.x >= 0 else v2.screen() / 2
 	n.position = (at - s / 2).snapped(Vector2(4, 4)); n.size = s

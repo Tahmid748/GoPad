@@ -239,7 +239,7 @@ static func stored(n: Node, r: Array, v: Variant) -> Dictionary: # the value a w
 		var bits: int = r[3].get("bit", r[3].get("mask", 0)); return {r[0]: (int(now) & ~bits) | (bits if r[3].has("bit") and v else 0 if r[3].has("bit") else int(v))}
 	return {r[0]: to_node(v, unit(r), now)}
 static func count(n: Node, key: String) -> int: return n.tab_count if key.begins_with("tab") else n.item_count
-static func empty(v: Variant) -> bool: return v == null or v is PlaceholderTexture2D
+static func empty(v: Variant) -> bool: return v == null or preload("res://addons/gopad/node_start.gd").is_blank(v)
 
 # ---- The page for a node: [title, rows] in order, then what waits under More ----
 static func good(n: Node, r: Array) -> bool:
