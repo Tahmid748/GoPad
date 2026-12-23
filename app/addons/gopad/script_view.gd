@@ -30,6 +30,7 @@ var wait: Timer
 var blocks: Control
 var in_blocks := false
 var tabs: HBoxContainer
+var predict: Control
 
 func _init() -> void:
 	set_anchors_preset(PRESET_FULL_RECT)
@@ -57,6 +58,7 @@ func _init() -> void:
 	jumps = HBoxContainer.new()
 	var slide := ScrollContainer.new(); slide.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; slide.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER; slide.size_flags_horizontal = SIZE_EXPAND_FILL; slide.add_child(jumps)
 	foot = card(UI.row([UI.label("Jump to", 15, UI.SUB), slide])); v.add_child(foot)
+	predict = preload("res://addons/gopad/predict.gd").new(code)
 	rows = VBoxContainer.new(); keys = PanelContainer.new(); keys.add_theme_stylebox_override("panel", UI.box(Color("17171a"), 0, 10, 10)); keys.add_child(rows); v.add_child(keys)
 	wait = Timer.new(); wait.one_shot = true; wait.wait_time = .5; wait.timeout.connect(func(): check(); if in_blocks: save()); add_child(wait)
 	draw_keys(); set_typing(false); resized.connect(fit_bar)
@@ -91,6 +93,20 @@ func show_blocks(on: bool) -> void:
 	else: blocks.close_card()
 	check()
 
+# What predictions need to know about this script.
+func facts() -> Dictionary:
+	var s := ResourceLoader.load(path) as GDScript; var base := String(s.get_instance_base_type()) if s else ""; var nodes := []; var r := EditorInterface.get_edited_scene_root(); var me: Node
+	if r: for n in [r] + r.find_children("*", "", true, false): if n.get_script() and n.get_script().resource_path == path: me = n; break
+	for p: String in nodes_inside():
+		var n: Node = me.get_node_or_null(p.trim_prefix("$").trim_prefix("\"").trim_suffix("\"")) if me else null; if n == null: continue
+		var own := []; var g: Script = n.get_script()
+		if g:
+			for m in g.get_script_method_list(): if not m.name[0] in ["_", "@"] and not m.name + "()" in own: own.append(m.name + "()")
+			for v in g.get_script_property_list(): if v.usage & PROPERTY_USAGE_SCRIPT_VARIABLE: own.append(v.name)
+		nodes.append({"path": p, "kind": n.get_class(), "own": own, "anims": Array(n.get_animation_list()).filter(func(a): return a != "RESET") if n is AnimationPlayer else []})
+	var actions := []; for p in ProjectSettings.get_property_list(): if p.name.begins_with("input/") and not p.name.begins_with("input/ui_"): actions.append(p.name.substr(6))
+	return {"path": path, "base": base if base != "" else "Node", "nodes": nodes, "actions": actions}
+
 # The nodes under the one this script is on, written the way code names them.
 func nodes_inside() -> Array:
 	var r := EditorInterface.get_edited_scene_root(); if r == null: return []
@@ -123,10 +139,15 @@ func set_typing(on: bool) -> void:
 	typing = on
 	bar.visible = not on; foot.visible = not on
 	keys.visible = on
+	if on and not predict.on: predict.start(facts())
+	elif not on: predict.stop()
 	if not on and code: check()
 
 # Wait until the finger lifts, so the page does not move under it.
 func on_code_input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and predict.best: # Tab takes the gray guess, Escape waves it away
+		if e.keycode == KEY_TAB and not e.shift_pressed: predict.take(predict.best); code.accept_event(); return
+		if e.keycode == KEY_ESCAPE: predict.clear(); code.accept_event(); return
 	if typing or not code.has_focus(): return
 	if (e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not e.pressed) or (e is InputEventKey and e.pressed): set_typing.call_deferred(true)
 
@@ -185,12 +206,15 @@ func key(text: String, cb: Callable, wide := 1.0, ic := "") -> Button:
 	var b := UI.button(text, ic, cb, "fill")
 	b.size_flags_horizontal = SIZE_EXPAND_FILL; b.size_flags_stretch_ratio = wide; b.custom_minimum_size = Vector2(20, 50) * UI.S; b.clip_text = text.length() < 3
 	b.add_theme_font_size_override("font_size", int(19 * UI.S))
+	for st in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]: # narrow keys on small iPads still show their symbol; Godot leaves room for the widest of these
+		var s := b.get_theme_stylebox(st if st in ["normal", "hover", "pressed"] else "normal").duplicate(); s.content_margin_left = 2; s.content_margin_right = 2; b.add_theme_stylebox_override(st, s)
 	return b
 
 func draw_keys() -> void:
-	for c in rows.get_children(): rows.remove_child(c); c.queue_free()
+	for c in rows.get_children(): rows.remove_child(c); if c != predict.row: c.queue_free()
+	rows.add_child(predict.row)
 	var sym := UI.row([])
-	sym.add_child(key("Tab", func(): code.indent_lines(), 1.3))
+	sym.add_child(key("Tab", func(): if predict.best: predict.take(predict.best) else: code.indent_lines(), 1.3))
 	for s in ["(", ")", "\"", ":", "=", ".", "_", ",", "+", "-", "*"]: sym.add_child(key(s, put.bind(s)))
 	for s in ["func", "var", "if", "return"]: sym.add_child(key(s, put.bind(s + " "), 1.7))
 	sym.add_child(key("", close_keyboard, 1.3, "keyboard_down")); rows.add_child(sym)

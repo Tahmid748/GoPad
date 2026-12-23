@@ -40,6 +40,7 @@ To add an iPad model, add a line to `app/addons/gopad/ipad/devices.json`.
 
 ## Make, paint and animate
 
+- **Predictions while coding:** names and whole lines appear above the keyboard as you type, and the best one in gray after the cursor. Tap one, or press **Tab** for the gray one. Keep typing to ignore them. They know your nodes, variables, input actions and habits, and work offline.
 - **Make a 3D object:** open the drop-down and tap **Make**. Pick a shape and start reshaping it right away. **Arrange** moves whole shapes, **+** adds more, **Paint** colors them. Then save it. It appears in **Add > Ready-made**.
 - **Paint:** select a 3D object, tap **Paint** and drag on it. See [MODELLER.md](MODELLER.md#9-painting).
 - **Collision:** select a 3D object, tap **Collision** and pick a shape. It goes on the object's body, or on a new StaticBody3D if it has none.
@@ -90,6 +91,7 @@ To add a block, add a line to `app/addons/gopad/block_list.gd`. That line puts i
 | `editors/` | Touch editors for animation, frames, tiles, points and shapes |
 | `outlines.gd` | Outlines and icons for things you can't see, such as sounds |
 | `script_view.gd` | Script editor and its focus mode |
+| `predict.gd`, `guess.gd` | Predictions while typing: names from Godot, whole lines from habits |
 | `block_view.gd`, `blocks.gd`, `block_list.gd` | Blocks: the screen, turning code into blocks and back, and the list of blocks |
 | `settings_panel.gd`, `node_props.gd`, `prop_row.gd`, `color_box.gd` | Simple settings with Godot's color picker, and Godot's full inspector |
 | `model/` | Reshape, the built-in modeller. See [MODELLER.md](MODELLER.md) |
@@ -109,7 +111,7 @@ AT=100,100 sh app/tools/run_test.sh --gopad-ipad --gopad-screen=0
 AT=100,100 sh app/tools/run_test.sh --gopad-ipad --gopad-screen=0 --files
 AT=100,100 sh app/tools/run_test.sh --gopad-ipad --gopad-screen=0 --projects
 AT=100,100 sh app/tools/run_test.sh --gopad-ipad --gopad-screen=0 --blocks
-# also: --model --make --paint --paint2 --animation --animation2 --frames --tiles --points --collision --collide --start --settings --settings_all
+# also: --model --make --paint --paint2 --animation --animation2 --frames --tiles --points --collision --collide --start --settings --settings_all --predict "--model --cuts"
 "$GODOT" --headless --path app -s res://tools/test_blocks.gd
 # also: test_nodes.gd test_shape.gd test_unwrap.gd
 ```
