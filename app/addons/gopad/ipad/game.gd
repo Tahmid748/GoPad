@@ -71,7 +71,7 @@ func report() -> void:
 	var s := get_tree().current_scene; var c := s.get_node_or_null("Crate 3"); var w := get_window(); var m = s.get_node_or_null("Crate 3/Main"); var foe := s.get_node_or_null("Slime")
 	var out := {"rect": [w.position.x, w.position.y, w.size.x, w.size.y], "touch": DisplayServer.is_touchscreen_available(), "embedded": Engine.is_embedded_in_editor(), "holes": holes.size(),
 		"crate": [c.position.x, c.position.y, c.position.z] if c else [], "names": s.get_children().map(func(n): return String(n.name)), "slime": str(foe.position) if foe else "",
-		"color": m.get_active_material(0).albedo_color.to_html(false) if m and m.get_active_material(0) is StandardMaterial3D else "", "speed": s.get_node("Player").speed}
+		"color": m.get_active_material(0).albedo_color.to_html(false) if m and m.get_active_material(0) is StandardMaterial3D else "", "speed": s.get_node("Player").speed, "tall": m.mesh.get_aabb().size.y if m else 0.0}
 	var f := FileAccess.open("user://shots/game.tmp", FileAccess.WRITE); f.store_string(JSON.stringify(out)); f.close()
 	DirAccess.rename_absolute("user://shots/game.tmp", "user://shots/game.json")
 

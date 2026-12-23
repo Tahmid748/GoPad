@@ -117,23 +117,14 @@ Detailed in section 5.
 
 ## 5. Modeller
 
-**Design**
-- A C++ module, `modules/gopad_modeler`, that also builds on Windows.
-- An `EditableMesh` resource stores faces, edges, UVs and materials in a half-edge structure, so quads and polygons survive editing.
-- It bakes to a normal `ArrayMesh`, so desktop Godot can show the result without GoPad.
-- Every tool is an undoable operation in Godot's existing undo system.
-- Tests cover each operation: closed meshes stay closed, and undo restores the exact mesh.
-
-**Growth**
+**Version 1 is built** as **Reshape**: pick an object, tap Reshape, then tap faces, edges or points and drag. It is written in GDScript inside the plugin, with C++ kept as an option if an iPad needs the speed. Design, tests and limits are in [MODELLER.md](MODELLER.md).
 
 | Version | Tools |
 |---|---|
-| v1 | Primitives, select vertex/edge/face, move/rotate/scale, extrude, inset, delete, per-face colour and material, snapping, mirror, glTF export |
-| v2 | Bevel, loop cut, knife, merge, booleans through Manifold, automatic UVs, automatic collision shape |
+| v1 (done) | Pull, shrink, move, turn, resize, delete, color, snapping, mirror, matching collision, Save as object, glTF export |
+| v2 | Bevel, loop cut, knife, merge, booleans through Manifold, automatic UVs, smooth shading |
 | v3 | Pencil sculpting, texture painting, subdivision |
 | Later | UV editor, simple rigging and animation |
-
-Work on the modeller starts in Phase 4, after the interface and core mechanics are done.
 
 ## 6. Risks
 

@@ -49,6 +49,7 @@ To add an iPad model, add a line to `app/addons/gopad/ipad/devices.json`.
 | `node_list.gd` | Every kind of node, with search |
 | `script_view.gd` | Script editor and its focus mode |
 | `settings_panel.gd`, `color_box.gd` | Simple settings with Godot's color picker, and Godot's full inspector |
+| `model/` | Reshape, the built-in modeller. See [MODELLER.md](MODELLER.md) |
 | `game_box.gd`, `live.gd` | Embeds the running game; sends level and script changes to it |
 | `ui.gd` | Colors, icons and shared controls |
 | `ipad/` | iPad Mode: frame, keyboard, and the helper that runs inside the game |
