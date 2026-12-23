@@ -1,73 +1,81 @@
 @tool
 extends VBoxContainer
-# Every kind of node Godot has: the common ones first, the rest through search.
+# Every kind of node Godot has: the common ones first, the rest by group or through search. What they are is in node_notes.gd.
 
 const UI := preload("res://addons/gopad/ui.gd")
-const COMMON := {
-	"3D": [["Node3D", "Empty group, to keep objects together"], ["MeshInstance3D", "A 3D shape"], ["StaticBody3D", "Solid and doesn't move"], ["RigidBody3D", "Falls and can be pushed"], ["CharacterBody3D", "Moved by your script, like a player"], ["Area3D", "Notices what enters it"], ["CollisionShape3D", "The solid outline of a body or area"],
-		["Camera3D", "What the player sees"], ["OmniLight3D", "Light in every direction, like a bulb"], ["SpotLight3D", "A cone of light"], ["DirectionalLight3D", "Sunlight"], ["WorldEnvironment", "Sky, fog and glow"], ["GPUParticles3D", "Smoke, sparks and rain"], ["Label3D", "Text in the level"], ["AudioStreamPlayer3D", "Sound from one spot"]],
-	"2D": [["Node2D", "Empty group, to keep objects together"], ["Sprite2D", "A picture"], ["AnimatedSprite2D", "A picture that moves"], ["TileMapLayer", "A level made of tiles"], ["StaticBody2D", "Solid and doesn't move"], ["RigidBody2D", "Falls and can be pushed"], ["CharacterBody2D", "Moved by your script, like a player"], ["Area2D", "Notices what enters it"], ["CollisionShape2D", "The solid outline of a body or area"], ["Camera2D", "What the player sees"]],
-	"UI": [["Label", "Text"], ["Button", "Something to tap"], ["TextureRect", "A picture"], ["Panel", "A plain background"], ["HBoxContainer", "Lines things up side by side"], ["VBoxContainer", "Stacks things"], ["GridContainer", "Lays things out in a grid"], ["MarginContainer", "Adds space around things"], ["Control", "Empty UI group"], ["CanvasLayer", "Keeps UI on top of the game"]],
-	"Other": [["Node", "Empty, often used just for a script"], ["Timer", "Does something after a while"], ["AudioStreamPlayer", "Music and sounds"], ["AnimationPlayer", "Plays animations"]]}
+const Notes := preload("res://addons/gopad/node_notes.gd")
+const Start := preload("res://addons/gopad/node_start.gd")
 
 var shell: Control
 var box: LineEdit
 var rows: VBoxContainer
-var where: HBoxContainer
+var where: HFlowContainer
+var groups: HFlowContainer
+var group := "Common"
 var parent: Node
 var every := []
+var page: ScrollContainer
 
 func setup(s: Control, into: Node) -> void:
 	shell = s; parent = into; size_flags_vertical = SIZE_EXPAND_FILL
-	where = HBoxContainer.new(); add_child(where); draw_where()
-	box = LineEdit.new(); box.placeholder_text = "Search all nodes"; box.custom_minimum_size.y = 46 * UI.S; box.clear_button_enabled = true; box.text_changed.connect(func(_t): fill()); add_child(box)
-	rows = VBoxContainer.new(); add_child(UI.scroll(rows)); fill()
+	where = HFlowContainer.new(); add_child(where); draw_where()
+	box = LineEdit.new(); box.placeholder_text = "Search, for example jump, coin or light"; box.custom_minimum_size.y = 46 * UI.S; box.clear_button_enabled = true; box.text_changed.connect(func(_t): fill()); add_child(box)
+	groups = HFlowContainer.new(); add_child(groups)
+	for f in [where, groups]: for k in ["h_separation", "v_separation"]: f.add_theme_constant_override(k, int(6 * UI.S))
+	for g in ["Common"] + Notes.ALL.keys().filter(func(k): return k != "For experts"): groups.add_child(UI.button(g, "", func(): group = g; box.text = ""; fill(), "fill"))
+	rows = VBoxContainer.new(); page = UI.scroll(rows); add_child(page); fill()
 
 func draw_where() -> void:
 	for c in where.get_children(): where.remove_child(c); c.queue_free()
-	where.add_child(UI.label("  Goes inside ", 15, UI.SUB)); var spots := [shell.root()]
+	var l := UI.label("  Goes inside ", 15, UI.SUB); l.custom_minimum_size.y = 46 * UI.S; l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; where.add_child(l); var spots := [shell.root()]
 	if is_instance_valid(shell.sel) and shell.sel != shell.root(): spots.append(shell.sel)
 	for n in spots: where.add_child(UI.button(String(n.name), "", func(): parent = n; draw_where.call_deferred(), "on" if n == parent else "fill"))
 
 func fill() -> void:
 	for c in rows.get_children(): rows.remove_child(c); c.queue_free()
-	var q := box.text.strip_edges().replace(" ", "").to_lower()
-	if q == "":
-		for k in (["2D", "UI", "3D", "Other"] if shell.flat else ["3D", "UI", "2D", "Other"]):
-			rows.add_child(UI.label("  " + k, 14, UI.SUB, true))
-			for t in COMMON[k]: rows.add_child(row(t[0], t[1]))
-		return
+	if page: page.scroll_vertical = 0
+	var q := box.text.strip_edges(); groups.visible = q == ""
+	for b in groups.get_children(): UI.style(b, "on" if b.text == group else "fill")
 	if every.is_empty(): every = kinds()
-	var first := []; var rest := []
-	for t in every:
-		var at: int = t.to_lower().find(q)
-		if at == 0: first.append(t)
-		elif at > 0: rest.append(t)
-	var notes := {}
-	for k in COMMON: for t in COMMON[k]: notes[t[0]] = t[1]
-	for t in (first + rest).slice(0, 40): rows.add_child(row(t, notes.get(t, "")))
-	if rows.get_child_count() == 0: rows.add_child(UI.label("  Nothing found", 16, UI.SUB))
+	if q != "":
+		var hits := search(q, shell.flat, every); part("", hits)
+		if hits.is_empty(): rows.add_child(UI.label("  Nothing found. Try another word", 16, UI.SUB))
+		return
+	if group == "Common":
+		for k in (["2D", "UI", "3D", "Other"] if shell.flat else ["3D", "UI", "2D", "Other"]): part(k, Notes.COMMON[k])
+		return
+	var mine := every.filter(func(t): return Notes.find(t)[0] == group); var order: Array = Notes.ALL[group].map(func(t): return t[0]); mine.sort_custom(func(a, b): return order.find(a) < order.find(b) if a in order and b in order else a in order)
+	var other := "3D" if shell.flat else "2D"; var here := mine.filter(func(t): return not t.ends_with(other) or group == other); var there := mine.filter(func(t): return t.ends_with(other) and group != other)
+	part("", here)
+	if there: part("For " + other, there)
+	if group == "Other": part("For experts", Notes.ALL["For experts"].map(func(t): return t[0]).filter(func(t): return t in every))
+
+static func search(q: String, flat: bool, all: Array) -> Array:
+	var hits := []
+	for t in all:
+		var s := Notes.score(t, q, flat)
+		if s > 0: hits.append([s, t])
+	hits.sort_custom(func(a, b): return a[0] > b[0] if a[0] != b[0] else a[1] < b[1]); return hits.slice(0, 40).map(func(h): return h[1])
 
 static func kinds() -> Array:
-	var out := Array(ClassDB.get_inheriters_from_class("Node")).filter(func(c): return ClassDB.can_instantiate(c) and ClassDB.is_class_enabled(c) and ClassDB.class_get_api_type(c) == ClassDB.API_CORE).map(func(c): return String(c))
+	var out := Array(ClassDB.get_inheriters_from_class("Node")).filter(func(c): return ClassDB.can_instantiate(c) and ClassDB.is_class_enabled(c) and ClassDB.class_get_api_type(c) == ClassDB.API_CORE and not c in Notes.HIDDEN).map(func(c): return String(c))
 	for c in ProjectSettings.get_global_class_list(): if ClassDB.is_parent_class(c.base, "Node") and not c.path.begins_with("res://addons/"): out.append(String(c.class))
 	out.append("Node"); out.sort(); return out
 
+func part(title: String, list: Array) -> void:
+	if title != "": rows.add_child(UI.label("  " + title, 14, UI.SUB, true))
+	var g := GridContainer.new(); g.columns = 2; rows.add_child(g)
+	for t in list: g.add_child(row(t, Notes.note(t) if ClassDB.class_exists(t) else "Yours"))
+	if list.is_empty(): rows.remove_child(g); g.queue_free()
+
 func row(type: String, note: String) -> Button:
 	var b := UI.button(type, "", func(): shell.sheet.hide(); shell.add_node(type, parent), "fill"); b.icon = shell.node_icon(type); b.expand_icon = false; b.add_theme_constant_override("icon_max_width", int(22 * UI.S))
-	b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.custom_minimum_size.y = 50 * UI.S; b.set_meta("type", type)
-	var l := UI.label(note, 14, UI.SUB); l.set_anchors_and_offsets_preset(PRESET_FULL_RECT); l.offset_left = 230 * UI.S; l.offset_right = -10 * UI.S; l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; l.mouse_filter = MOUSE_FILTER_IGNORE; b.add_child(l); return b
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.custom_minimum_size = Vector2(100, 58) * UI.S; b.size_flags_horizontal = SIZE_EXPAND_FILL; b.clip_text = true; b.mouse_filter = MOUSE_FILTER_PASS; b.set_meta("type", type)
+	for s in ["normal", "hover", "pressed"]: b.get_theme_stylebox(s).content_margin_bottom = 26 * UI.S
+	var l := UI.label(note, 13, UI.SUB); l.set_anchors_and_offsets_preset(PRESET_FULL_RECT); l.offset_left = 44 * UI.S; l.offset_top = 30 * UI.S; l.offset_right = -8 * UI.S; l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; l.mouse_filter = MOUSE_FILTER_IGNORE; b.add_child(l); return b
 
 # A new node, ready to be seen where Godot's own default would be blank.
-static func make(type: String) -> Node:
-	if not ClassDB.class_exists(type):
-		for c in ProjectSettings.get_global_class_list(): if c.class == type: return load(c.path).new()
-		return null
-	var n: Node = ClassDB.instantiate(type); n.name = type
-	if n is MeshInstance3D: n.mesh = BoxMesh.new()
-	elif n is CollisionShape3D: n.shape = BoxShape3D.new()
-	elif n is CollisionShape2D: n.shape = RectangleShape2D.new(); n.shape.size = Vector2(64, 64)
-	elif n is Label3D or n is Label or n is Button: n.text = "Button" if n is Button else "Text"
-	elif n is Sprite2D or n is TextureRect:
-		n.texture = PlaceholderTexture2D.new(); n.texture.size = Vector2(200, 200)
-	return n
+static func make(type: String, into: Node = null) -> Node:
+	if ClassDB.class_exists(type): return Start.make(type, into)
+	for c in ProjectSettings.get_global_class_list(): if c.class == type: return load(c.path).new()
+	return null

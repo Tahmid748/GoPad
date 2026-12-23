@@ -247,7 +247,7 @@ static func good(n: Node, r: Array) -> bool:
 	if not r[4] is String: return true
 	var c: String = r[4]; var no := "!=" in c; var at := c.get_slice("!=" if no else "=", 0); var v: Variant = read(n, at)
 	if "=" in c: return (v != null and int(v) == int(c.get_slice("=", 1))) != no
-	return bool(v) if not v is Object else true
+	return v != null and (v is Object or bool(v))
 static func whole(r: Array) -> Array: # fill in what a short row leaves out
 	var out := r.duplicate(); while out.size() < 5: out.append(null)
 	return out
@@ -270,7 +270,7 @@ static func page(n: Node) -> Dictionary:
 		if p.usage & PROPERTY_USAGE_CATEGORY: at = p.name; continue
 		if not p.usage & PROPERTY_USAGE_EDITOR or p.usage & PROPERTY_USAGE_READ_ONLY: continue
 		var mine: bool = p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE
-		if not mine and (at in BASE or not at in chain or used.has(p.name)): continue
+		if not mine and (at in BASE or not at in chain or used.has(p.name) or p.name in SKIP): continue
 		var r := auto(p)
 		if r.is_empty(): continue
 		if mine: vars.append(r)
@@ -281,6 +281,7 @@ static func page(n: Node) -> Dictionary:
 		if rows: late.push_front(["More " + words(k.trim_suffix("2D").trim_suffix("3D")).to_lower(), rows])
 	return {"need": need, "main": main, "vars": vars, "late": late}
 
+const SKIP := ["playing", "stream_paused", "paused", "caret_column", "scroll_horizontal", "scroll_vertical", "scroll_offset", "sleeping", "custom_integrator", "current_animation", "structured_text_bidi_override", "text_direction", "frame_coords", "seed", "use_fixed_seed", "item_count", "tab_count", "setting_count", "secret_character", "ellipsis_char", "progress", "one_way_collision_direction"] # change by themselves, or only confuse
 const SAY := {"Hframes": "Columns", "Vframes": "Rows", "Bbcode": "Tags", "Db": "(dB)", "Fps": "a second", "Uv": "picture", "Lod": "detail", "Gi": "bounced light", "Aabb": "box", "Ccd": "fast", "Max": "Most", "Min": "Least"}
 static func words(s: String) -> String: # "light_volumetric_fog_energy" -> "Light volumetric fog energy"
 	var out := s.replace("/", " ").capitalize()

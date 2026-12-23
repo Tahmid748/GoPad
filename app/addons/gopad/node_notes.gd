@@ -189,6 +189,10 @@ const ALL := {
 	["Tree", "A list with branches, filled by a script", "list branches"],
 	["CodeEdit", "A place to type code", "code editor"],
 	["FileDialog", "Lets the player choose a file", "file open save"],
+	["BaseButton", "Empty base for your own button", "button"],
+	["Range", "Empty base for bars and sliders", "slider"],
+	["VisualInstance3D", "Empty base for things you can see", "shape"],
+	["GeometryInstance3D", "Empty base for 3D shapes", "shape"],
 	["Popup", "Base for things that pop up", "popup"],
 	["MenuBar", "A row of menus, like on a computer", "menu"],
 	["HScrollBar", "Just a scroll bar, sideways", "scroll"],
@@ -272,6 +276,7 @@ static func score(type: String, typed: String, flat: bool) -> float:
 	for w in words:
 		var s := 0.0; var one := w.trim_suffix("s") if w.length() > 3 else w # "sounds" finds "sound"
 		if low == w or bare == w: s = 120
+		elif f[1].to_lower().trim_prefix("a ") == w: s = 100
 		elif w in f[2] or one in f[2]: s = 70
 		elif low.begins_with(w): s = 80
 		elif Array(parts).any(func(p): return p.begins_with(w)): s = 60
@@ -284,5 +289,5 @@ static func score(type: String, typed: String, flat: bool) -> float:
 		total += s
 	total /= words.size()
 	for g in COMMON: if type in COMMON[g]: total += 25; break
-	if type.ends_with("2D") if flat else type.ends_with("3D"): total += 6
+	if not type.ends_with("3D" if flat else "2D"): total += 6
 	return maxf(1, total - 100) if f[0] == "For experts" else total
