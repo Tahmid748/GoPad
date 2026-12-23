@@ -3,7 +3,7 @@ extends PanelContainer
 # The simple settings for the selected object, with Godot's full inspector one tap away.
 
 const UI := preload("res://addons/gopad/ui.gd")
-const SWATCHES := ["ef5b45", "e59a5c", "ffc93c", "74b84a", "3d8062", "4fa8d8", "8f86d8", "d8647f", "f4f1ec", "55535c"]
+const ColorBox := preload("res://addons/gopad/color_box.gd")
 signal closed
 var shell: Control
 var node: Node
@@ -122,12 +122,8 @@ func simple(n: Node) -> void:
 	if n is Label or n is Button: body.add_child(UI.row([num("Text size", func(): return node.get_theme_font_size("font_size"), func(x): shell.set_prop("Text size", node, {"theme_override_font_sizes/font_size": int(x)}, true), 1, 6)]))
 	var c := color_target(n)
 	if c:
-		head("Color"); var g := GridContainer.new(); g.columns = 5
-		for s in SWATCHES:
-			var b := UI.button("", "", paint.bind(Color(s)), "fill"); b.size_flags_horizontal = SIZE_EXPAND_FILL; b.custom_minimum_size = Vector2(38, 44) * UI.S
-			for st in ["normal", "hover", "pressed"]: b.add_theme_stylebox_override(st, UI.box(Color(s), 12))
-			g.add_child(b)
-		body.add_child(g)
+		head("Color"); var box := ColorBox.new(); box.setup(color_now(), n is CanvasItem)
+		box.changed.connect(paint.bind(true)); fields[box] = color_now; body.add_child(box)
 	var kids := []
 	for p in n.get_property_list():
 		if p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE and p.usage & PROPERTY_USAGE_EDITOR and p.type in [TYPE_FLOAT, TYPE_INT] and kids.size() < 6:
@@ -149,14 +145,21 @@ func stick(p: Array) -> void:
 func color_target(n: Node) -> Array:
 	if n is Light3D: return [n, "light_color"]
 	if n is Label: return [n, "theme_override_colors/font_color"]
+	if n is ColorRect: return [n, "color"]
 	if n is CanvasItem: return [n, "self_modulate"]
 	var m := n.get_node_or_null("Main") as MeshInstance3D
 	if n is MeshInstance3D: m = n
 	return [m, "surface_material_override/0"] if m and (m == n or m.owner == shell.root()) else []
-func paint(c: Color) -> void:
+func color_now() -> Color:
+	var t := color_target(node)
+	if t.is_empty(): return Color.WHITE
+	if t[0] is MeshInstance3D: var m := t[0].get_active_material(0) as BaseMaterial3D; return m.albedo_color if m else Color.WHITE
+	if t[0] is Label: return t[0].get_theme_color("font_color")
+	return t[0].get(t[1])
+func paint(c: Color, merge := false) -> void: # merge: a drag through the picker is one undo step
 	var t := color_target(node); var v: Variant = c
 	if t[0] is MeshInstance3D:
 		var old: Material = t[0].get_active_material(0)
 		var mat: StandardMaterial3D = old.duplicate() if old is StandardMaterial3D else StandardMaterial3D.new()
 		mat.albedo_color = c; v = mat
-	shell.set_prop("Color", t[0], {t[1]: v})
+	shell.set_prop("Color", t[0], {t[1]: v}, merge)

@@ -158,7 +158,7 @@ func arrange() -> void:
 	var m := 12 * UI.S; var narrow := size.x < 700 * UI.S
 	var h := minf(size.y - 180 * UI.S, size.y - 92 * UI.S - UI.keyboard_height(self))
 	side.size = Vector2(310 * UI.S, h); place_side(side_t)
-	var w := 310 * UI.S
+	var w := 360 * UI.S
 	settings.size = Vector2(minf(w, size.x - m * 2), h if not narrow else size.y * .5); settings.position = Vector2(size.x - settings.size.x - m, 80 * UI.S if not narrow else size.y * .5 - 84 * UI.S)
 	if v2 and not v2.fitted: v2.fit()
 	if sheet and sheet.get_child_count():

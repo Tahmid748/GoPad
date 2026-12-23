@@ -21,12 +21,24 @@ func name_it(text: String, button: String) -> void:
 func settle() -> void:
 	for i in 40:
 		await wait(4)
-		if not EditorInterface.get_resource_filesystem().is_scanning(): return
+		if not EditorInterface.get_resource_filesystem().is_scanning(): await g.get_tree().create_timer(.3).timeout; return
 
 func run_ipad() -> void:
 	g.frame.index = 1; g.frame.arrange(); await wait(6); var r: Node = g.root()
 	await tap(g.pill); var names: Array = g.tray.find_children("*", "Button", true, false).map(func(b): return b.text); await shot("f_menu")
 	ok("menu", "2D" in names and "New scene" in names and not "Settings" in names and not "2D and UI" in names, names); await tap(g.pill)
+	# Colors
+	var crate: Node3D = r.get_node("Crate 3"); var main: MeshInstance3D = crate.get_node("Main"); var old: Color = main.get_active_material(0).albedo_color
+	g.select(crate); await wait(3); await tap(find("Settings", g.bar)); await wait(6); var cb: Control = g.settings.find_children("*", "ColorPicker", true, false)[0].get_parent()
+	ok("color starts as the object's", cb.value.is_equal_approx(old) and not cb.picker.visible, [cb.value, old]); await shot("f_color_shut")
+	var sc: ScrollContainer = g.settings.find_children("*", "ScrollContainer", true, false)[0]; sc.ensure_control_visible(cb.bar); await wait(4); await tap(cb.bar); await wait(8); ok("tapping opens the picker", cb.picker.visible and g.settings.get_global_rect().end.x <= g.size.x and g.settings.get_combined_minimum_size().x <= g.settings.size.x, [g.settings.get_global_rect(), g.settings.get_combined_minimum_size()])
+	sc.scroll_vertical = 10000; await wait(4); await shot("f_color_end"); sc.ensure_control_visible(cb.bar); await wait(4); await shot("f_color")
+	var sq: Rect2 = Rect2(); for x in cb.picker.find_children("*", "Control", true, false): if x.is_visible_in_tree() and x.size.x > 150 and x.size.y > 150 and not x is Container: sq = x.get_global_rect(); say("area %s %s" % [x.get_class(), sq])
+	await drag(px(sq.position + sq.size * Vector2(.3, .3)), px(sq.position + sq.size * Vector2(.8, .2))); await wait(4); var mid: Color = main.get_active_material(0).albedo_color
+	ok("dragging in it colors the object", not mid.is_equal_approx(old) and cb.value.is_equal_approx(mid), mid)
+	cb.picker.color_changed.emit(Color("12ab9f")); await wait(3); ok("any color works", main.get_active_material(0).albedo_color.is_equal_approx(Color("12ab9f"))); await shot("f_color_set")
+	await tap(g.undo_b); await wait(4); ok("one undo takes it all back", main.get_active_material(0).albedo_color.is_equal_approx(old) and cb.value.is_equal_approx(old), [main.get_active_material(0).albedo_color, cb.value])
+	await tap(cb.bar); g.settings.closed.emit(); g.select(null); await wait(3)
 	# Script button beside each node
 	await tap(g.side_tab); await g.get_tree().create_timer(.4).timeout; await shot("f_nodes")
 	var it: TreeItem = g.tree.get_root().get_first_child()
