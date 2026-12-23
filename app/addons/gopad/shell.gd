@@ -711,14 +711,16 @@ func add_ui(type: String, title: String) -> void:
 func add_node(type: String, parent: Node) -> void:
 	if root() == null or not is_instance_valid(parent): return
 	if parent == root() and UI_ITEMS.any(func(t): return t[2] == type): add_ui(type, type); return
-	var n: Node = NodeList.make(type)
+	var n: Node = NodeList.make(type, parent)
 	if n == null: toast("Couldn't add " + type); return
 	if n is Node3D and parent == root():
 		var p: Vector3 = v3.ground(add_at if add_at.x >= 0 else v3.size / 2); n.position = p.snapped(Vector3(.5, .01, .5)) if v3.snap else p
-		if n is MeshInstance3D: n.position.y += .5
+		n.position += NodeList.Start.lift(n)
 	elif n is Node2D and parent == root() and not n is TileMapLayer: n.position = (v2.xf().affine_inverse() * add_at if add_at.x >= 0 else v2.screen() / 2).snapped(Vector2(4, 4))
-	elif n is Control and not parent is Container and n.size.length() < 8: n.size = Vector2(200, 200); n.position = v2.screen() / 2 - n.size / 2 if parent == root() else Vector2.ZERO
-	insert("Add " + type, n, parent, []); toast("%s added to %s" % [n.name, parent.name])
+	elif n is Control and not parent is Container:
+		if n.size.length() < 8: n.size = Vector2(200, 200)
+		n.position = v2.screen() / 2 - n.size / 2 if parent == root() else Vector2.ZERO
+	insert("Add " + type, n, parent, NodeList.Start.kids(n)); toast("%s added to %s" % [n.name, parent.name])
 
 # ---- Scripts and playing ----
 func edit_script() -> void:

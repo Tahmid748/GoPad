@@ -157,5 +157,6 @@ static func scroll(child: Control) -> ScrollContainer:
 	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	s.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	child.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	s.add_child(child)
+	s.add_child(child); s.scroll_deadzone = int(10 * S)
+	for b in child.find_children("*", "BaseButton", true, false): b.mouse_filter = Control.MOUSE_FILTER_PASS # so a finger that starts on a button can still scroll
 	return s
