@@ -1,6 +1,7 @@
 @tool
 extends Control
 # Focus-mode scripting. While the keyboard is open, only the code and the keyboard show.
+# Blocks and Code are two views of the same text: the code editor always holds it, along with its undo history.
 
 const UI := preload("res://addons/gopad/ui.gd")
 signal closed
@@ -9,8 +10,8 @@ signal saved(path: String, text: String)
 
 class Watcher extends Logger:
 	var first := []
-	func _log_error(_fn: String, _file: String, line: int, _code: String, why: String, _n: bool, type: int, _b: Array[ScriptBacktrace]) -> void:
-		if type == 2 and first.is_empty(): first = [line, why]
+	func _log_error(_fn: String, _file: String, line: int, what: String, why: String, _n: bool, type: int, _b: Array[ScriptBacktrace]) -> void:
+		if type == 2 and first.is_empty(): first = [line, why if why != "" else what]
 
 var path := ""
 var typing := false
@@ -26,6 +27,9 @@ var column: VBoxContainer
 var bad := -1
 var dirty := false
 var wait: Timer
+var blocks: Control
+var in_blocks := false
+var tabs: HBoxContainer
 
 func _init() -> void:
 	set_anchors_preset(PRESET_FULL_RECT)
@@ -33,7 +37,8 @@ func _init() -> void:
 	var v := VBoxContainer.new(); v.set_anchors_preset(PRESET_FULL_RECT); v.add_theme_constant_override("separation", 0); add_child(v); column = v
 	title = UI.label("", 18, UI.INK, true); status = UI.label("", 15, UI.SUB)
 	status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; status.size_flags_horizontal = SIZE_EXPAND_FILL
-	bar = card(UI.row([UI.button("Done", "back", leave), title, status, UI.button("", "undo", func(): code.undo()), UI.button("", "redo", func(): code.redo()), UI.button("Play", "play", func(): save(); play_wanted.emit(), "main")]))
+	tabs = UI.row([UI.button("Blocks", "", show_blocks.bind(true)), UI.button("Code", "", show_blocks.bind(false))])
+	bar = card(UI.row([UI.button("Done", "back", leave), tabs, title, status, UI.button("", "undo", step.bind(false)), UI.button("", "redo", step.bind(true)), UI.button("Play", "play", play_now, "main")]))
 	v.add_child(bar)
 	code = CodeEdit.new()
 	code.size_flags_vertical = SIZE_EXPAND_FILL
@@ -48,11 +53,17 @@ func _init() -> void:
 	code.syntax_highlighter = colors()
 	code.gui_input.connect(on_code_input); code.focus_exited.connect(func(): save(); set_typing(false)); code.text_changed.connect(func(): dirty = true; wait.start())
 	v.add_child(code)
+	blocks = preload("res://addons/gopad/block_view.gd").new(); blocks.changed.connect(from_blocks); v.add_child(blocks); blocks.hide()
 	jumps = HBoxContainer.new()
-	foot = card(UI.row([UI.label("Jump to", 15, UI.SUB), jumps])); v.add_child(foot)
+	var slide := ScrollContainer.new(); slide.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; slide.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER; slide.size_flags_horizontal = SIZE_EXPAND_FILL; slide.add_child(jumps)
+	foot = card(UI.row([UI.label("Jump to", 15, UI.SUB), slide])); v.add_child(foot)
 	rows = VBoxContainer.new(); keys = PanelContainer.new(); keys.add_theme_stylebox_override("panel", UI.box(Color("17171a"), 0, 10, 10)); keys.add_child(rows); v.add_child(keys)
-	wait = Timer.new(); wait.one_shot = true; wait.wait_time = .5; wait.timeout.connect(check); add_child(wait)
-	draw_keys(); set_typing(false)
+	wait = Timer.new(); wait.one_shot = true; wait.wait_time = .5; wait.timeout.connect(func(): check(); if in_blocks: save()); add_child(wait)
+	draw_keys(); set_typing(false); resized.connect(fit_bar)
+
+func fit_bar() -> void: # phones have no room for every word
+	var kids := bar.get_child(0).get_children(); var w := size.x / UI.S
+	kids[0].text = "Done" if w > 480 else ""; kids[-1].text = "Play" if w > 600 else ""; title.visible = w > 640
 
 func card(c: Control) -> PanelContainer:
 	var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", UI.box(UI.PANEL, 0, 14, 10)); p.add_child(c); return p
@@ -68,7 +79,45 @@ func open(p: String) -> void:
 	path = p; dirty = false
 	title.text = p.get_file().get_basename().capitalize()
 	code.text = FileAccess.get_file_as_string(p); code.clear_undo_history()
-	code.release_focus(); set_typing(false); check()
+	code.release_focus(); set_typing(false); show_blocks(EditorInterface.get_editor_settings().get_project_metadata("gopad", "blocks", false))
+
+func show_blocks(on: bool) -> void:
+	in_blocks = on; EditorInterface.get_editor_settings().set_project_metadata("gopad", "blocks", on)
+	UI.style(tabs.get_child(0), "on" if on else "fill"); UI.style(tabs.get_child(1), "fill" if on else "on")
+	code.release_focus(); code.visible = not on; blocks.visible = on
+	if on:
+		var s := ResourceLoader.load(path) as GDScript; var base := String(s.get_instance_base_type()) if s else ""
+		blocks.open(code.text, base if base != "" else "Node", nodes_inside())
+	else: blocks.close_card()
+	check()
+
+# The nodes under the one this script is on, written the way code names them.
+func nodes_inside() -> Array:
+	var r := EditorInterface.get_edited_scene_root(); if r == null: return []
+	for n in [r] + r.find_children("*", "", true, false):
+		if n.get_script() == null or n.get_script().resource_path != path: continue
+		return n.find_children("*", "", true, false).filter(func(c): return c.owner != null).slice(0, 30).map(func(c): var p := str(n.get_path_to(c)); return "$" + p if RegEx.create_from_string("^[A-Za-z_]\\w*(/[A-Za-z_]\\w*)*$").search(p) else "$\"%s\"" % p)
+	return []
+
+func step(forward: bool) -> void:
+	if in_blocks: blocks.close_card()
+	if forward: code.redo()
+	else: code.undo()
+	dirty = true; wait.start()
+	if in_blocks: blocks.load_text(code.text)
+
+# Blocks changed the script: replace only the part that differs, as one step of undo.
+func from_blocks(t: String) -> void:
+	var a := code.text; var n := mini(a.length(), t.length()); var i := 0; var j := 0
+	while i < n and a[i] == t[i]: i += 1
+	while j < n - i and a[-1 - j] == t[-1 - j]: j += 1
+	if a != t:
+		var from := a.left(i); var to := a.left(a.length() - j); var line := from.count("\n"); var col := i - from.rfind("\n") - 1
+		code.begin_complex_operation()
+		if to.length() > i: code.remove_text(line, col, to.count("\n"), to.length() - to.rfind("\n") - 1)
+		if t.length() - j > i: code.insert_text(t.substr(i, t.length() - j - i), line, col)
+		code.end_complex_operation(); dirty = true; wait.start()
+	blocks.load_text(code.text)
 
 func set_typing(on: bool) -> void:
 	typing = on
@@ -86,7 +135,9 @@ func close_keyboard() -> void:
 	if DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD): DisplayServer.virtual_keyboard_hide()
 	save(); set_typing(false)
 
-func leave() -> void: save(); closed.emit()
+func leave() -> void:
+	if in_blocks: blocks.finish_edit()
+	save(); closed.emit()
 
 func save() -> void:
 	if not dirty or path == "": return
@@ -107,13 +158,23 @@ func check() -> void:
 		code.set_line_background_color(bad, Color(UI.ACCENT, .28))
 	status.text = "No problems" if bad < 0 else "Line %d: %s" % [bad + 1, str(w.first[1]).trim_prefix("Parse Error: ") if w.first else "Check this line"]
 	status.add_theme_color_override("font_color", UI.SUB if bad < 0 else UI.ACCENT)
+	blocks.set_bad(bad)
 	for c in jumps.get_children(): c.queue_free()
 	var n := 0
 	for i in code.get_line_count():
 		var l := code.get_line(i)
 		if l.begins_with("func ") and n < 7:
-			n += 1; jumps.add_child(UI.button(l.substr(5).get_slice("(", 0), "", func(): code.set_caret_line(i); code.center_viewport_to_caret(), "fill"))
+			n += 1; var fn := l.substr(5).get_slice("(", 0)
+			jumps.add_child(UI.button(blocks.name_of(l) if in_blocks else fn, "", jump.bind(i, fn), "fill"))
 	foot.visible = n > 0 and not typing
+
+func jump(line: int, fn: String) -> void:
+	if in_blocks: blocks.go_to(fn)
+	else: code.set_caret_line(line); code.center_viewport_to_caret()
+
+func play_now() -> void:
+	if in_blocks: blocks.finish_edit()
+	save(); play_wanted.emit()
 
 func put(s: String) -> void: code.insert_text_at_caret(s)
 
