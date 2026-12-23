@@ -18,10 +18,11 @@ func hit_file(p: String, more := false) -> void:
 	await tap(b.find_children("*", "Button", true, false)[0] if more else b); await wait(4)
 func name_it(text: String, button: String) -> void:
 	var box: LineEdit = g.sheet.find_children("*", "LineEdit", true, false)[0]; box.text = text; await b_in(button); await wait(10)
+# Ends on process_frame, not inside the timer's own signal: saving a scene there runs the main loop again, which frees the timer twice and crashes Godot.
 func settle() -> void:
 	for i in 40:
 		await wait(4)
-		if not EditorInterface.get_resource_filesystem().is_scanning(): await g.get_tree().create_timer(.3).timeout; return
+		if not EditorInterface.get_resource_filesystem().is_scanning(): await g.get_tree().create_timer(.3).timeout; await wait(1); return
 
 func run_ipad() -> void:
 	g.frame.index = 1; g.frame.arrange(); await wait(6); var r: Node = g.root()
