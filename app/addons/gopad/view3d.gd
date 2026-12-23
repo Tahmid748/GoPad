@@ -76,6 +76,7 @@ func bounds(n: Node) -> AABB:
 		if v is Light3D: continue
 		var b: AABB = v.global_transform * v.get_aabb()
 		out = b if first else out.merge(b); first = false
+	if first and n is Node3D: out = Outlines.box3(n); first = out.size == Vector3.ZERO # no picture, but it may have an outline
 	if first and n is Node3D: out = AABB(n.global_position - Vector3.ONE * .3, Vector3.ONE * .6)
 	return out
 
@@ -103,6 +104,7 @@ func hit(p: Vector2) -> Dictionary:
 	return best
 
 func pick(p: Vector2) -> Node:
+	var mark: Node = Outlines.icon_at(self, p); if mark: return mark
 	var h := hit(p)
 	return top_object(h.node) if h else null
 func can_drag(n: Node) -> bool: return n is Node3D
@@ -194,6 +196,8 @@ func paint() -> void:
 		overlay.draw_circle(p, 17 * UI.S, UI.ACCENT if n == sel else Color(UI.PANEL, .85), true, -1, true)
 		var t := UI.icon("camera" if n is Camera3D else "sun" if n is DirectionalLight3D else "lamp", 20)
 		overlay.draw_texture(t, p - t.get_size() / 2, UI.ON if n == sel else UI.INK)
+	Outlines.paint(self)
+	if is_instance_valid(guest) and "own_handles" in guest: return
 	if not has_sel() or not sel is Node3D: return
 	if not (sel is Light3D or sel is Camera3D):
 		var b := bounds(sel)

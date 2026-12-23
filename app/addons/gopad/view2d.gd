@@ -86,15 +86,17 @@ func rect_of(n: Node) -> Rect2:
 	var r := Rect2()
 	if n is Control: r = n.get_global_rect()
 	elif n is Sprite2D and n.texture: r = n.get_global_transform() * n.get_rect()
+	elif n is Node2D and Outlines.rect2(n).size != Vector2.ZERO: r = n.get_global_transform() * Outlines.rect2(n)
 	elif n is Node2D: r = Rect2(n.global_position - Vector2(24, 24), Vector2(48, 48))
 	var l: CanvasLayer = n.get_canvas_layer_node() if n is CanvasItem else null
 	return xf() * ((l.get_final_transform() * r) if l else r)
 
 func pick(p: Vector2) -> Node:
+	var mark: Node = Outlines.icon_at(self, p); if mark: return mark
 	var list := root.find_children("*", "CanvasItem", true, false)
 	list.reverse()
 	for n in list:
-		if n.owner == root and not locked(n) and (n.visible or n == sel) and rect_of(n).grow(6 * UI.S).has_point(p): return n
+		if n.owner == root and not locked(n) and (n.visible or n == sel) and rect_of(n).grow(6 * UI.S).has_point(p) and Outlines.over(self, n, p): return n
 	return null
 func can_drag(n: Node) -> bool: return not (n is Control and n.get_parent() is Container)
 func state(n: Node) -> Dictionary:
@@ -129,6 +131,8 @@ func paint() -> void:
 	var f := Rect2(shift, screen() * scl)
 	overlay.draw_rect(f, Color(1, 1, 1, .5), false, 2 * UI.S)
 	overlay.draw_string(UI.font(), f.position + Vector2(2, -8) * UI.S, "Game screen", HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * UI.S), UI.SUB)
+	Outlines.paint(self)
+	if is_instance_valid(guest) and "own_handles" in guest: return
 	if not has_sel() or not sel is CanvasItem: return
 	var r := rect_of(sel)
 	overlay.draw_rect(r, UI.ACCENT, false, 2 * UI.S)
