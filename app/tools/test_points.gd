@@ -12,7 +12,8 @@ func hit(text: String) -> void:
 	await tap(b); await wait(4)
 func open_tool(n: Node, button := "Edit points") -> void:
 	g.close_editor(); g.jump_to(n); await wait(4); var b := find(button, g.bar)
-	if b == null: ok("bar has %s for %s" % [button, n.name], false); return
+	if b == null: for x in g.bar.find_children("*", "Button", true, false): if x.tooltip_text == button: b = x # icon only, when there is little room
+	if b == null: ok("bar has %s for %s" % [button, n.name], false, [g.sel, g.bar.visible, g.bar.find_children("*", "Button", true, false).map(func(x): return x.text + "/" + x.tooltip_text)]); snap("no_button"); return
 	await tap(b); await wait(5)
 func make_scene(r: Node, f: String) -> void: # kids: [node, parent]
 	for n in r.find_children("*", "", true, false): n.owner = r

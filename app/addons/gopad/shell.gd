@@ -8,6 +8,8 @@ const Pro := preload("res://addons/gopad/project_ops.gd")
 const NodeList := preload("res://addons/gopad/node_list.gd")
 const Editors := preload("res://addons/gopad/editors/list.gd")
 const PAINT := "res://addons/gopad/model/paint.gd"
+const COLLIDE := preload("res://addons/gopad/editors/collide.gd")
+const Solid := preload("res://addons/gopad/model/solid.gd")
 const Make := preload("res://addons/gopad/make_panel.gd")
 const UI_ITEMS := [["Text", "text", "Label"], ["Button", "button", "Button"], ["Panel", "panel", "Panel"], ["Picture", "image", "TextureRect"], ["Progress bar", "bar", "ProgressBar"], ["Slider", "sliders", "HSlider"], ["Text field", "input", "LineEdit"], ["Color block", "panel", "ColorRect"]]
 
@@ -54,6 +56,7 @@ var cams := {} # where you were looking in each scene
 var busy_files := false
 var empty_l: Label
 var files_ui: PanelContainer = preload("res://addons/gopad/files_panel.gd").new()
+var choosing := false # GoPad just started and no project is picked yet
 var projects_ui: PanelContainer = preload("res://addons/gopad/projects_panel.gd").new()
 var leaving := false
 var make_ui: PanelContainer = Make.new()
@@ -93,6 +96,7 @@ func take_over() -> void:
 		var main: String = ProjectSettings.get_setting("application/run/main_scene", "")
 		if main != "": EditorInterface.open_scene_from_path(ResourceUID.ensure_path(main))
 	on_scene_changed(root()); Pro.opened()
+	if "--gopad-projects" in OS.get_cmdline_user_args(): choosing = true; sheet.color = UI.PANEL; show_sheet(projects_ui); projects_ui.home() # opened by the EXE: pick a project first
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--gopad-window="):
 			var n := a.get_slice("=", 1).split_floats(","); var w := get_window()
@@ -155,7 +159,8 @@ func build() -> void:
 	code = preload("res://addons/gopad/script_view.gd").new(); stage.add_child(code); code.hide()
 	code.closed.connect(func(): code.hide(); refresh()); code.play_wanted.connect(play); code.saved.connect(live.script)
 	sheet = ColorRect.new(); sheet.color = Color(0, 0, 0, .5); sheet.set_anchors_preset(PRESET_FULL_RECT); stage.add_child(sheet); sheet.hide()
-	sheet.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and not leaving: sheet.hide())
+	sheet.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and not leaving and not choosing: sheet.hide())
+	sheet.visibility_changed.connect(func(): if choosing and not sheet.visible: choosing = false; sheet.color = Color(0, 0, 0, .5))
 	sheet.visibility_changed.connect(func(): if not sheet.visible: clear_sheet())
 	edited.connect(func(n, props): if editor: editor.edited(n, props))
 	files_ui.shell = self; make_ui.shell = self; projects_ui.shell = self
@@ -278,7 +283,9 @@ func commit_shape(what: String, n: Node, before: Dictionary) -> void:
 	if n.mesh == before.mesh: return
 	ur().create_action(what, UndoRedo.MERGE_DISABLE, root())
 	for k in before: ur().add_do_property(n, k, n.get(k)); ur().add_undo_property(n, k, before[k])
-	var hard: Shape3D = vm.new_solid()
+	var fit: Dictionary = Solid.again(vm.collider, vm.solids) if is_instance_valid(vm.collider) and n in vm.solids else {} # the kind the person picked
+	for k in fit: ur().add_do_property(vm.collider, k, fit[k]); ur().add_undo_property(vm.collider, k, vm.collider.get(k)); vm.collider.set(k, fit[k])
+	var hard: Shape3D = vm.new_solid() if fit.is_empty() and not (is_instance_valid(vm.collider) and vm.collider.has_meta(Solid.KIND)) else null
 	if hard: ur().add_do_property(vm.collider, "shape", hard); ur().add_undo_property(vm.collider, "shape", vm.collider.shape); vm.collider.shape = hard
 	ur().commit_action(false); refresh()
 func show_reshape(on: bool) -> void:
@@ -357,14 +364,14 @@ func select(n: Node) -> void:
 
 # Keeps the bar on the screen and off the + button: icons only when it is too wide, and + moves up when they would touch.
 func fit_bar() -> void:
-	var plus: Control = add_b.get_parent().get_parent(); var room := size.x - 24 * UI.S
+	var plus: Control = add_b.get_parent().get_parent(); var room := size.x - 24 * UI.S; var w := bar.get_combined_minimum_size().x
 	if bar.visible and not vm.visible:
 		var all := bar.find_children("*", "Button", true, false); all.reverse()
 		for b: Button in all:
-			if bar.get_combined_minimum_size().x <= room: break
-			if b.text != "" and b.icon: b.tooltip_text = b.text; b.text = ""
+			if w <= room: break
+			if b.text != "" and b.icon: var had := b.get_minimum_size().x; b.tooltip_text = b.text; b.text = ""; w -= had - b.get_minimum_size().x # the bar itself only knows next frame
 		bar.reset_size()
-	var touching: bool = bar.visible and size.x / 2 + bar.get_combined_minimum_size().x / 2 > size.x - plus.get_combined_minimum_size().x - 24 * UI.S
+	var touching: bool = bar.visible and size.x / 2 + w / 2 > size.x - plus.get_combined_minimum_size().x - 24 * UI.S
 	var low: float = -bar.offset_bottom + (bar.get_combined_minimum_size().y + 10 * UI.S if touching else 0.0)
 	plus.offset_bottom = -low; plus.offset_top = -low
 
@@ -385,6 +392,7 @@ func refresh() -> void:
 			for e in Editors.for_node(sel): kids.append(UI.button(e[0], e[1], open_editor.bind(e[2], sel)))
 			if sel is Node3D and sel != r and v3.bounds(sel).size != Vector3.ZERO and not (sel is Light3D or sel is Camera3D):
 				kids.append(UI.button("Reshape", "shape", reshape))
+				if COLLIDE.can(sel, r): kids.append(UI.button("Collision", "wrap", open_editor.bind("res://addons/gopad/editors/collide.gd", sel)))
 				if ResourceLoader.exists(PAINT) and load(PAINT).can(sel, r): kids.append(UI.button("Paint", "brush", open_editor.bind(PAINT, sel)))
 			if made == "": kids.append(UI.button("Script", "code", edit_script))
 			if sel != r: kids.append_array([UI.button("Copy", "copy", copy), UI.button("", "lock", lock), UI.button("", "trash", remove)])
@@ -606,14 +614,14 @@ func open_project(d: String) -> void:
 	if good:
 		var args := ["--editor", "--path", d, "--screen", str(get_window().current_screen)]
 		if "--gopad-test" in OS.get_cmdline_user_args(): args.append_array(["--audio-driver", "Dummy"])
-		var own := Array(OS.get_cmdline_user_args()).filter(func(a): return not ["--gopad-window=", "--gopad-ipad", "--gopad-setup=", "--gopad-screen="].any(func(x): return a.begins_with(x)))
+		var own := Array(OS.get_cmdline_user_args()).filter(func(a): return not ["--gopad-window=", "--gopad-ipad", "--gopad-setup=", "--gopad-screen=", "--gopad-projects"].any(func(x): return a.begins_with(x)))
 		if frame: own.append_array(["--gopad-ipad", "--gopad-setup=%d,%d,%d" % [frame.index, frame.scale_pick, int(frame.upright)], "--gopad-screen=%d" % frame.screen])
 		pid = OS.create_process(OS.get_executable_path(), args + ["--"] + own)
 	var until := Time.get_ticks_msec() + 180000
 	while pid > 0 and OS.is_process_running(pid) and Time.get_ticks_msec() < until:
 		await get_tree().create_timer(.3).timeout
 		if Pro.cfg().get_value("gopad", "last", "") == d: get_tree().quit(); return
-	leaving = false; sheet.color = Color(0, 0, 0, .5); Pro.opened(); open_projects(); toast("Couldn't open that project")
+	leaving = false; sheet.color = UI.PANEL if choosing else Color(0, 0, 0, .5); Pro.opened(); open_projects(); toast("Couldn't open that project")
 
 # ---- Files ----
 func open_files(new := false) -> void:

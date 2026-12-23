@@ -16,7 +16,7 @@ To open GoPad without the iPad, open `app` in Godot.
 
 ## Projects
 
-Open the drop-down at the top and tap **Projects**. New projects go in `Documents\GoPad`. Each is a normal Godot project with its own copy of GoPad in `addons/gopad`, updated whenever GoPad opens it. The EXE reopens your last project. **Open from this PC** brings in a project made elsewhere, as a copy if you like.
+Open the drop-down at the top and tap **Projects**. New projects go in `Documents\GoPad`. Each is a normal Godot project with its own copy of GoPad in `addons/gopad`, updated whenever GoPad opens it. The EXE starts on this screen. **Open from this PC** brings in a project made elsewhere, as a copy if you like.
 
 ## iPad Mode
 
@@ -42,6 +42,16 @@ To add an iPad model, add a line to `app/addons/gopad/ipad/devices.json`.
 
 - **Make a 3D object:** open the drop-down and tap **Make**. Build it from shapes, reshape and paint it, then save it. It appears in **Add > Ready-made**.
 - **Paint:** select a 3D object, tap **Paint** and drag on it. See [MODELLER.md](MODELLER.md#9-painting).
+- **Collision:** select a 3D object, tap **Collision** and pick a shape. It goes on the object's body, or on a new StaticBody3D if it has none.
+
+| Button | In Godot |
+|---|---|
+| Box, Ball, Capsule, Cylinder | Bounding box, sphere, capsule, cylinder |
+| Wrapped, Simple wrap | Single convex, simplified convex |
+| Pieces | Multiple convex |
+| Exact | Trimesh |
+| Only notices touches | Area3D instead of StaticBody3D |
+
 - **Node editors:** select a node and tap its button in the bottom bar.
 
 | Node | Button | What you do |
@@ -99,7 +109,7 @@ AT=100,100 sh app/tools/run_test.sh --gopad-ipad --gopad-screen=0
 AT=100,100 sh app/tools/run_test.sh --gopad-ipad --gopad-screen=0 --files
 AT=100,100 sh app/tools/run_test.sh --gopad-ipad --gopad-screen=0 --projects
 AT=100,100 sh app/tools/run_test.sh --gopad-ipad --gopad-screen=0 --blocks
-# also: --model --make --paint --paint2 --animation --animation2 --frames --tiles --points --collision --settings --settings_all
+# also: --model --make --paint --paint2 --animation --animation2 --frames --tiles --points --collision --collide --start --settings --settings_all
 "$GODOT" --headless --path app -s res://tools/test_blocks.gd
 # also: test_nodes.gd test_shape.gd test_unwrap.gd
 ```

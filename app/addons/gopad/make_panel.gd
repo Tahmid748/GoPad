@@ -3,6 +3,7 @@ extends "res://addons/gopad/files_panel.gd"
 # Making your own objects. Each is a normal scene in res://objects, so it shows up in Add > Ready-made.
 
 const Share := preload("res://addons/gopad/model/share.gd")
+const Solid := preload("res://addons/gopad/model/solid.gd")
 const SHAPES := ["Cube", "Ball", "Cylinder", "Cone", "Wedge", "Donut", "Pill", "Tile"]
 const DIR := "res://objects"
 
@@ -34,6 +35,13 @@ static func create(shape: String) -> String:
 static func make_solid(r: Node3D) -> void:
 	if not r is CollisionObject3D: return
 	var all := r.get_children().filter(func(c): return c is CollisionShape3D)
+	if all.any(func(c): return c.has_meta(Solid.KIND)): # the person picked a kind: make it again, in case parts were added
+		var kind: String = Solid.kind_of(all); if kind in ["", Solid.OWN]: return
+		var got: Array = Solid.build(kind.trim_suffix("+"), kind.ends_with("+"), r, r.global_transform)
+		if got.is_empty(): return
+		for c in all: r.remove_child(c); c.queue_free()
+		for s in got: var c: Node = Solid.node_for(s, kind); r.add_child(c, true); c.owner = r
+		return
 	if all.size() > 1: return
 	var meshes := r.find_children("*", "MeshInstance3D", true, false).filter(func(m): return m.mesh and m.visible)
 	if meshes.is_empty(): return
