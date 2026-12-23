@@ -67,7 +67,7 @@ func show_3d(b: AABB, least: float) -> void:
 		var r := Rect2(a[0], Vector2.ZERO)
 		for p in a: r = r.expand(p)
 		if free_view().encloses(r) and (r.size.length() >= least * UI.S or b.size == Vector3.ZERO): return
-	v.target = b.get_center() - Vector3(0, b.size.y * .12, 0); v.dist = clampf(b.size.length() * 2.4, 2, 60) if b.size != Vector3.ZERO else v.dist; v.aim()
+	v.target = b.get_center() - Vector3(0, b.size.y * .12, 0); v.dist = clampf(b.size.length() * 2.9, 2, 60) if b.size != Vector3.ZERO else v.dist; v.aim()
 
 # ---- Fingers ----
 # An empty spot is ours too, so a tap there never picks another object. Dragging from there still moves the view.

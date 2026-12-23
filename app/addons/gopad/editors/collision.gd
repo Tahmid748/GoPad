@@ -8,7 +8,9 @@ const DEEP := [["Box", "cube", "BoxShape3D"], ["Ball", "ball", "SphereShape3D"],
 func begin() -> String:
 	if node.shape == null and not things().is_empty(): fit("RectangleShape2D" if not deep else "BoxShape3D")
 	if deep:
-		if not node.shape is WorldBoundaryShape3D: show_3d(Outlines.box3(node), 230)
+		var b := AABB(node.global_position, Vector3.ZERO) if node.shape == null or node.shape is WorldBoundaryShape3D else Outlines.box3(node)
+		for n in things(): b = b.merge(n.global_transform * n.get_aabb()) # the object too, so it all stays in sight once fitted
+		show_3d(b, 230)
 	elif not node.shape is WorldBoundaryShape2D: show_2d(Outlines.rect2(node), 170)
 	return ""
 
@@ -146,7 +148,7 @@ func handles() -> Array:
 		var d = along(x[0], x[1]); var at = d * h[x[0]]; var w := pace(at, d); var p := on_screen(at)
 		if p == Vector2.INF or w.length() * (1.0 if not deep else v.dist) < 60 * UI.S and deep: continue # it points right at you
 		var push := w.normalized() * 16 * UI.S # just outside, so the edge stays in sight
-		out.append({"axis": x[0], "sign": x[1], "round": x[2], "p": p + push, "way": w, "far": deep and (node.global_basis * d).dot(v.cam.global_position - node.global_transform * at) < 0})
+		out.append({"axis": x[0], "sign": x[1], "round": x[2], "p": p + push, "way": w, "far": deep and not x[2] and (node.global_basis * d).dot(v.cam.global_position - node.global_transform * at) < 0})
 	return out
 func now() -> Dictionary: return {"shape": node.shape, "position": node.position}
 func grab(p: Vector2) -> Dictionary:
@@ -195,13 +197,13 @@ func refresh() -> void:
 	var kids := []; var bad := trouble(); var hint := "Pull the dots to change its size"; var any := not things().is_empty()
 	for k in (DEEP if deep else FLAT):
 		if k[0] in ["Wrapped", "Exact"] and not any: continue
-		var b := UI.button(k[0], k[1], choose.bind(k[2]), "tile"); b.add_theme_font_size_override("font_size", int(14 * UI.S))
+		var b := UI.button(k[0], k[1], choose.bind(k[2]), "tile"); b.add_theme_font_size_override("font_size", int(13 * UI.S))
 		if node.shape and node.shape.is_class(k[2]):
 			for s in ["normal", "hover", "pressed"]: b.add_theme_stylebox_override(s, UI.box(UI.TINT))
 			for c in ["font_color", "font_hover_color", "icon_normal_color", "icon_hover_color"]: b.add_theme_color_override(c, UI.ACCENT)
-		kids.append(b)
+		b.custom_minimum_size.x = 76 * UI.S; kids.append(b)
 	if any and node.shape and not node.shape.get_class().begins_with("World"):
-		var f := UI.button("Fit to object" if deep else "Fit to picture", "fit", func(): fit(node.shape.get_class()), "tile"); f.add_theme_font_size_override("font_size", int(14 * UI.S)); kids.append(f)
+		var f := UI.button("Fit to object" if deep else "Fit to picture", "fit", func(): fit(node.shape.get_class()), "tile"); f.custom_minimum_size.x = 76 * UI.S; f.add_theme_font_size_override("font_size", int(13 * UI.S)); kids.append(f)
 	if node.shape is ConvexPolygonShape3D: hint = "Follows the outside, without dents"
 	elif node.shape is ConcavePolygonShape3D: hint = "Every dent and hole"
 	elif node.shape is WorldBoundaryShape3D or node.shape is WorldBoundaryShape2D: hint = "It never ends. The arrow points to the free side"
@@ -213,6 +215,6 @@ func view_paint(w: Control) -> void:
 	Outlines.draw(v, Outlines.lines(v, node), UI.ACCENT, 2.5)
 	var hs := handles(); hs.sort_custom(func(a, b): return a.get("far", false) and not b.get("far", false))
 	for h in hs:
-		if h.get("far", false): v.overlay.draw_circle(h.p, 7 * UI.S, Color(UI.INK, .45), true, -1, true)
+		if h.get("far", false): v.overlay.draw_circle(h.p, 8 * UI.S, Color(0, 0, 0, .4), true, -1, true); v.overlay.draw_circle(h.p, 6 * UI.S, Color(UI.INK, .6), true, -1, true)
 		else: dot(h.p, act.get("moved", false) and act.kind == "side" and act.get("axis") == h.get("axis") and act.get("sign") == h.get("sign") and act.get("end") == h.get("end"))
 	v.draw_tip()

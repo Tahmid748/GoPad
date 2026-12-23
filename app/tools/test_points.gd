@@ -70,7 +70,7 @@ func run_ipad() -> void:
 		if Geometry2D.is_point_in_polygon(Vector2(5, 5), a): inside = true
 	ok("goes around the wall", not inside); await shot("p_nav")
 	# Line and shadow
-	var l: Line2D = r.get_node("Rope"); await open_tool(l); await hit("Triangle"); ok("line starter", l.points.size() == 3 and l.closed); await hit("Close loop"); ok("line opens", not l.closed)
+	var l: Line2D = r.get_node("Rope"); await open_tool(l); await hit("Triangle"); ok("line starter", l.points.size() == 3 and l.closed); await hit("Close loop"); ok("line opens", not l.closed); await hit("Done"); g.select(null); await click(at2(l, (l.points[1] + l.points[2]) / 2)); ok("a line can be tapped", g.sel == l, g.sel)
 	var sh: LightOccluder2D = r.get_node("Shade"); await open_tool(sh); await hit("Circle"); ok("shadow starter", sh.occluder and sh.occluder.polygon.size() == 12 and sh.occluder.closed); await shot("p_circle"); await hit("Done"); ok("done closes", g.editor == null)
 	# Saved, and it really works
 	EditorInterface.save_scene(); var c: Node = ResourceLoader.load("res://flat_test.tscn", "", ResourceLoader.CACHE_MODE_IGNORE).instantiate(); ok("saved", c.get_node("Holder/Track").curve.point_count == 5 and c.get_node("Ground").navigation_polygon.get_polygon_count() == np.get_polygon_count(), [c.get_node("Holder/Track").curve, c.get_node("Ground").navigation_polygon])

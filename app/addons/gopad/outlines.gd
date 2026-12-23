@@ -135,7 +135,7 @@ static func wires(s: Shape3D, pts: PackedVector3Array) -> PackedVector3Array:
 # Room it takes, inside the node. Nothing if it has none.
 static func rect2(n: Node) -> Rect2:
 	var a := PackedVector2Array()
-	if n is Polygon2D: a = n.polygon; if a: a = Transform2D(0, n.offset) * a
+	if n is Polygon2D: a = Transform2D(0, n.offset) * n.polygon
 	elif n is Line2D: a = n.points
 	elif has_lines(n) and not (n is CollisionShape2D and n.shape is WorldBoundaryShape2D): a = lines2(n)
 	if a.is_empty(): return Rect2()
