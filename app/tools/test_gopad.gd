@@ -68,7 +68,7 @@ func run(shell: Control) -> void:
 	await wait(3); ok("three-finger tap redoes", c3.position.y > y + .5)
 	g.undo(); g.undo(); ok("undo back to start", c3.position.is_equal_approx(was), c3.position)
 	var yaw: float = g.v3.yaw; await drag(Vector2(w.size.x - 150, 300), Vector2(w.size.x - 60, 320)); ok("drag empty looks", g.v3.yaw != yaw); g.v3.yaw = yaw; g.v3.aim()
-	await click(at(c)); ok("crates can be painted, the player not", find("Paint", g.bar) != null and not preload("res://addons/gopad/model/paint.gd").can(r.get_node("Player"), r)); ok("bar is clear of +", not g.bar.get_global_rect().intersects(g.add_b.get_global_rect()) and g.get_global_rect().encloses(g.bar.get_global_rect()), [g.bar.get_global_rect(), g.add_b.get_global_rect()]); await press(find("Settings", g.bar)); await shot("4_settings")
+	await click(at(c)); ok("crates can be painted, the player not", g.bar.find_children("*", "Button", true, false).any(func(b): return "Paint" in [b.text, b.tooltip_text]) and not preload("res://addons/gopad/model/paint.gd").can(r.get_node("Player"), r)); ok("bar is clear of +", not g.bar.get_global_rect().intersects(g.add_b.get_global_rect()) and g.get_global_rect().encloses(g.bar.get_global_rect()), [g.bar.get_global_rect(), g.add_b.get_global_rect()]); await press(find("Settings", g.bar)); await shot("4_settings")
 	ok("settings open", g.settings.visible)
 	g.settings.paint(Color("4fa8d8")); await wait(); ok("color", c.get_node("Main").get_active_material(0).albedo_color.is_equal_approx(Color("4fa8d8"))); g.undo()
 	await press(find("All settings", g.settings)); await wait(20); await shot("5_all_settings"); g.settings.closed.emit()
