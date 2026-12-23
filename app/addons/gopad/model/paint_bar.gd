@@ -26,7 +26,7 @@ static func framed(b: Button, tex: Texture2D) -> Button: # a button filled with 
 	var t := TextureRect.new(); t.texture = tex; t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; t.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, int(5 * UI.S)); t.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(t); return b
 
 static func build(e: Control) -> Control:
-	var wide: float = minf(e.shell.size.x - 24 * UI.S, 800 * UI.S); var text: bool = wide > 760 * UI.S; var rows := []
+	var wide: float = minf(e.shell.size.x - 24 * UI.S, 880 * UI.S); var text: bool = wide > 760 * UI.S; var rows := []
 	if e.open == "patterns":
 		var r := []
 		for w in Tips.PATTERNS:
@@ -40,7 +40,7 @@ static func build(e: Control) -> Control:
 	var row := []; var now: Color = e.tip.color; var listed := false
 	for s in COLORS:
 		var c := Color(s); var on: bool = c.is_equal_approx(now); listed = listed or on; var b := named(UI.button("", "", e.use_color.bind(c)), "#" + s); b.custom_minimum_size.x = 30 * UI.S; b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var x := UI.box(c, 12); if on: x.set_border_width_all(int(3 * UI.S)); x.border_color = UI.ACCENT
+		var x := UI.box(c, 12); if on: x.set_border_width_all(int(3 * UI.S)); x.border_color = UI.ACCENT if c.get_luminance() > .7 else UI.INK
 		for st in ["normal", "hover", "pressed"]: b.add_theme_stylebox_override(st, x)
 		row.append(b)
 	var any := UI.button("Any color", "color", e.show_wheel, "on" if e.wheel else "fill"); any.tooltip_text = "Any color"
