@@ -692,7 +692,7 @@ func add_node(type: String, parent: Node) -> void:
 	if n is Node3D and parent == root():
 		var p: Vector3 = v3.ground(add_at if add_at.x >= 0 else v3.size / 2); n.position = p.snapped(Vector3(.5, .01, .5)) if v3.snap else p
 		if n is MeshInstance3D: n.position.y += .5
-	elif n is Node2D and parent == root(): n.position = (v2.xf().affine_inverse() * add_at if add_at.x >= 0 else v2.screen() / 2).snapped(Vector2(4, 4))
+	elif n is Node2D and parent == root() and not n is TileMapLayer: n.position = (v2.xf().affine_inverse() * add_at if add_at.x >= 0 else v2.screen() / 2).snapped(Vector2(4, 4))
 	elif n is Control and not parent is Container and n.size.length() < 8: n.size = Vector2(200, 200); n.position = v2.screen() / 2 - n.size / 2 if parent == root() else Vector2.ZERO
 	insert("Add " + type, n, parent, []); toast("%s added to %s" % [n.name, parent.name])
 
