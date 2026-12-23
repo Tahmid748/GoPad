@@ -235,3 +235,84 @@ static func mirror(s: Shape, face: int) -> Shape:
 	if out.faces.is_empty(): return null
 	out.tidy()
 	return out
+
+# ---- Cutting. Neighbours always get the same new points, so no gaps open up. New halves go to the end of the list. ----
+static func key(a: int, b: int) -> Vector2i: return Vector2i(mini(a, b), maxi(a, b))
+
+# Puts a point on each edge: spots is {edge: how far along it, from its smaller point}. Gives back {edge: the new point}. Changes s.
+static func put_points(s: Shape, spots: Dictionary) -> Dictionary:
+	var at := {}
+	for e: Vector2i in spots: at[e] = s.points.size(); s.points.append(s.points[e.x].lerp(s.points[e.y], spots[e]))
+	for f in s.faces.size():
+		var c := s.faces[f]; var u := s.uvs[f]; var nc := PackedInt32Array(); var nu := PackedVector2Array()
+		for k in c.size():
+			var k2 := (k + 1) % c.size(); var e := key(c[k], c[k2]); nc.append(c[k]); nu.append(u[k])
+			if at.has(e): nc.append(at[e]); nu.append(u[k].lerp(u[k2], spots[e] if c[k] == e.x else 1.0 - spots[e]))
+		if nc.size() > c.size(): s.faces[f] = nc; s.uvs[f] = nu
+	return at
+
+# Splits a face from one of its points to another, if the line between them runs inside it. Changes s.
+static func split(s: Shape, f: int, a: int, b: int) -> bool:
+	var c := s.faces[f]; var u := s.uvs[f]; var i := mini(c.find(a), c.find(b)); var j := maxi(c.find(a), c.find(b))
+	if i < 0 or j - i < 2 or i + c.size() - j < 2: return false
+	var one := c.slice(i, j + 1); var two := c.slice(j) + c.slice(0, i + 1); var whole := s.area_of(c)
+	for part in [one, two]: if s.area_of(part).dot(whole) < whole.length_squared() * .000001: return false
+	if c.size() > 4: # it may have a bay in its outline
+		var n := whole.normalized(); var x := n.cross(Vector3.UP if absf(n.y) < .9 else Vector3.RIGHT).normalized(); var y := n.cross(x); var flat := PackedVector2Array(); var o := s.points[c[0]]; var big := s.size_box().get_longest_axis_size()
+		for p in c: flat.append(Vector2((s.points[p] - o).dot(x), (s.points[p] - o).dot(y)) / big)
+		for t in [.2, .5, .8]: if not Geometry2D.is_point_in_polygon(flat[i].lerp(flat[j], t), flat): return false
+	s.faces[f] = one; s.uvs[f] = u.slice(i, j + 1); s.faces.append(two); s.uvs.append(u.slice(j) + u.slice(0, i + 1)); s.mats.append(s.mats[f]); return true
+
+# Cuts straight through the shape, or only through these faces. {shape, cuts: [from, to, face]}, or empty if it misses.
+static func slice(s: Shape, plane: Plane, only: Array = []) -> Dictionary:
+	var out := s.copy(); var who: Array = only if only else range(s.faces.size()); var near := maxf(s.size_box().get_longest_axis_size() * .0001, .000001)
+	var far := PackedFloat32Array(); var spots := {}
+	for p in s.points: var d := plane.distance_to(p); far.append(0.0 if absf(d) < near else d)
+	for f: int in who:
+		var c := s.faces[f]
+		for k in c.size():
+			var e := key(c[k], c[(k + 1) % c.size()])
+			if far[e.x] * far[e.y] < 0: spots[e] = far[e.x] / (far[e.x] - far[e.y])
+	var on := {}; for p in put_points(out, spots).values(): on[p] = true
+	for p in s.points.size(): if far[p] == 0: on[p] = true
+	var cuts := []
+	for f: int in who:
+		var line := plane.normal.cross(out.normal(f)); var row := Array(out.faces[f]).filter(func(p): return on.has(p)); var parts := [f]
+		if row.size() < 2 or line.length() < .001: continue
+		row.sort_custom(func(a, b): return out.points[a].dot(line) < out.points[b].dot(line))
+		for i in row.size() - 1: for g: int in parts:
+			if split(out, g, row[i], row[i + 1]): parts.append(out.faces.size() - 1); cuts.append([row[i], row[i + 1], g]); break
+	return {"shape": out, "cuts": cuts} if cuts else {}
+
+# Joins picked points that lie on the same face. Null if none do.
+static func connect_points(s: Shape, picked: Array) -> Shape:
+	var out := s.copy(); var any := false
+	for i in picked.size(): for j in range(i + 1, picked.size()): for f in out.faces.size():
+		if picked[i] in out.faces[f] and picked[j] in out.faces[f] and split(out, f, picked[i], picked[j]): any = true; break
+	return out if any else null
+
+static func add_points(s: Shape, picked: Array) -> Array:
+	var out := s.copy(); var spots := {}
+	for e: Vector2i in picked: spots[e] = .5
+	return [out, put_points(out, spots).values()]
+
+# One edge: cuts through its middle and on around the shape, for as long as the faces have four sides. More: joins their middles.
+static func cut_edges(s: Shape, picked: Array) -> Array:
+	var spots := {}; for e: Vector2i in picked: spots[e] = .5
+	if picked.size() == 1:
+		var use := s.edge_uses(); var first: Vector2i = picked[0]
+		for start: Vector2i in [first, Vector2i(first.y, first.x)]:
+			var e := start
+			while use.get(e, []).size() == 1: # cross the face that uses the edge this way round, then on to its neighbour
+				var c := s.faces[use[e][0]]
+				if c.size() != 4: break
+				var k := c.find(e.x); e = Vector2i(c[(k + 3) % 4], c[(k + 2) % 4])
+				if spots.has(key(e.x, e.y)): break
+				spots[key(e.x, e.y)] = .5
+	var out := s.copy(); var at := put_points(out, spots); var new := at.values()
+	for f in s.faces.size():
+		var row := Array(out.faces[f]).filter(func(p): return p in new); var parts := [f]
+		if row.size() < 2: continue
+		for i in (1 if row.size() == 2 else row.size()): for g: int in parts:
+			if split(out, g, row[i], row[(i + 1) % row.size()]): parts.append(out.faces.size() - 1); break
+	return [out, new]

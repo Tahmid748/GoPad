@@ -50,7 +50,7 @@ func corners(s: RefCounted) -> Dictionary:
 	return out
 
 func _init() -> void:
-	basics(); samples(); odd_ones(); damage(); pulls(); reshapes(); small_parts(); mirrors(); wild(); speed(); await solids()
+	basics(); samples(); odd_ones(); damage(); pulls(); reshapes(); cuts(); small_parts(); mirrors(); wild(); speed(); await solids()
 	print("SHAPE TESTS: %d passed, %d failed" % [passes, fails])
 	quit(1 if fails else 0)
 
@@ -133,6 +133,26 @@ func pulls() -> void:
 	ok("room inwards", is_equal_approx(Ops.room(s, [top]), 1.0), Ops.room(s, [top]))
 	var m: RefCounted = Ops.shift(s, Ops.points_of(s, [top]), Vector3(.3, .5, 0)); sound("move", m); ok("move adds nothing", m.faces.size() == 6 and is_equal_approx(measure(m.bake()).volume, 1.5))
 	s.materials.append(null); s.mats[top] = 1; var d: RefCounted = Ops.pull(s, [top], .5); ok("walls keep the face's color", d.mats.count(1) == 5, d.mats)
+
+func same_solid(what: String, s: RefCounted, a: RefCounted) -> void:
+	sound(what, a); var p := measure(s.bake()); var q := measure(a.bake()); ok(what + " changes nothing you can see", is_equal_approx(p.area, q.area) and is_equal_approx(p.volume, q.volume), [p, q])
+	ok(what + " edges add up", a.points.size() - a.edges().size() + a.faces.size() == s.points.size() - s.edges().size() + s.faces.size())
+func cuts() -> void:
+	var s: RefCounted = Shape.from_mesh(BoxMesh.new()); var keep: RefCounted = s.copy(); var top := facing(s, Vector3.UP); var right := facing(s, Vector3.RIGHT)
+	var a: Dictionary = Ops.slice(s, Plane(Vector3.UP, .2)); same_solid("cut around", s, a.shape); ok("cut around splits the walls", a.shape.faces.size() == 10 and a.shape.points.size() == 12 and a.cuts.size() == 4, corners(a.shape)); ok("cutting leaves the original alone", s.same_as(keep))
+	var u: float = 0; for c in 4: u += a.shape.uvs[right][c].distance_to(Ops.uv_at(s, right, a.shape.points[a.shape.faces[right][c]]))
+	ok("cut keeps the texture still", u < .001, u)
+	var d: Dictionary = Ops.slice(s, Plane(Vector3(1, 0, 1).normalized(), 0)); same_solid("corner to corner", s, d.shape); ok("corner to corner needs no new points", d.shape.points.size() == 8 and d.shape.faces.size() == 8)
+	var one: Dictionary = Ops.slice(s, Plane(Vector3.RIGHT, .1), [top]); same_solid("one face", s, one.shape); ok("only that face is cut", one.shape.faces.size() == 7 and one.shape.points.size() == 10)
+	ok("a miss cuts nothing", Ops.slice(s, Plane(Vector3.UP, 3)).is_empty() and Ops.slice(s, Plane(Vector3.UP, .5)).is_empty())
+	var e := Vector2i(mini(s.faces[right][0], s.faces[right][1]), maxi(s.faces[right][0], s.faces[right][1]))
+	var ring: Array = Ops.cut_edges(s, [e]); same_solid("around from an edge", s, ring[0]); ok("goes all the way around", ring[1].size() == 4 and ring[0].faces.size() == 10, corners(ring[0]))
+	var opposite: RefCounted = Ops.connect_points(s, [s.faces[top][0], s.faces[top][2]]); same_solid("join points", s, opposite); ok("joining adds an edge", opposite.faces.size() == 7); ok("neighbours have nothing to join", Ops.connect_points(s, [s.faces[top][0], s.faces[top][1]]) == null)
+	var p: Array = Ops.add_points(s, [e]); same_solid("add a point", s, p[0]); ok("one point more", p[1].size() == 1 and p[0].points.size() == 9 and p[0].faces.size() == 6)
+	var bar: RefCounted = Ops.pull(Ops.slice(s, Plane(Vector3.RIGHT, .1)).shape, [top], .5); sound("pull half", bar); var l: Dictionary = Ops.slice(bar, Plane(Vector3.UP, .25)); same_solid("an L shape", bar, l.shape)
+	for m: Mesh in [SphereMesh.new(), TorusMesh.new(), CylinderMesh.new(), PrismMesh.new(), CapsuleMesh.new()]:
+		var o: RefCounted = Shape.from_mesh(m)
+		for w: Plane in [Plane(Vector3.UP, .07), Plane(Vector3(1, 2, 3).normalized(), .11), Plane(Vector3.RIGHT, .013)]: var got: Dictionary = Ops.slice(o, w); ok("%s can be cut" % m.get_class(), not got.is_empty()); if got: same_solid(m.get_class() + " cut", o, got.shape)
 
 func reshapes() -> void:
 	var s: RefCounted = Shape.from_mesh(BoxMesh.new()); var keep: RefCounted = s.copy(); var top := facing(s, Vector3.UP); var right := facing(s, Vector3.RIGHT)

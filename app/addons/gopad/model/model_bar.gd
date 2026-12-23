@@ -8,10 +8,14 @@ const SWATCHES := ["ef5b45", "e59a5c", "ffc93c", "74b84a", "3d8062", "4fa8d8", "
 static func tools(v: Control, done: Callable) -> Array:
 	var kids := []; var n: int = v.picks.size(); var tight: bool = v.size.x < 1080 * UI.S # icons only when there is little room
 	if v.shape == null: kids.append(UI.label("  Tap the part to reshape  ", 16, UI.INK, true))
+	elif v.cutting:
+		kids.append(UI.label("  Swipe across the %s  " % ("shape" if n == 0 else "picked face" if n == 1 else "%d picked faces" % n), 16, UI.INK, true))
+		var s := UI.button("Snap", "snap", v.set_snap.bind(not v.snap), "on" if v.snap else ""); s.tooltip_text = "Snap"; kids.append(s)
+		kids.append(UI.button("Finish cutting", "check", v.set_cutting.bind(false), "main")); return kids
 	elif n == 0:
 		kids.append(UI.label("  Tap %s  " % {"face": "a face", "edge": "an edge", "point": "a point"}[v.kind], 16, UI.INK, true))
-		for t in [["Snap", "snap", v.set_snap.bind(not v.snap)], ["Export", "export", v.export], ["Save as object", "keep", v.save_object]]:
-			if v.making and t[0] == "Save as object": continue # the whole object has its own Save
+		for t in [["Cut", "cut", v.set_cutting.bind(true)], ["Snap", "snap", v.set_snap.bind(not v.snap)], ["Export", "export", v.export], ["Save as object", "keep", v.save_object], ["Paint", "brush", v.paint_wanted.emit]]:
+			if t[0] == ("Save as object" if v.making else "Paint"): continue # the whole object has its own Save
 			var b := UI.button("" if v.size.x < 800 * UI.S else t[0], t[1], t[2], "on" if t[0] == "Snap" and v.snap else ""); b.tooltip_text = t[0]; kids.append(b)
 	else:
 		kids.append(UI.label("  %d %s%s  " % [n, v.kind, "" if n == 1 else "s"], 16, UI.INK, true))
@@ -19,12 +23,16 @@ static func tools(v: Control, done: Callable) -> Array:
 		for t in [["Pull", "pull"], ["Shrink", "shrink"], ["Move", "move"], ["Turn", "turn"], ["Resize", "size"]]:
 			if (not face and t[1] in ["pull", "shrink"]) or (one and t[1] in ["turn", "size"]): continue
 			var b := UI.button("" if tight else t[0], t[1], v.use_tool.bind(t[1]), "on" if v.tool == t[1] else ""); b.tooltip_text = t[0]; kids.append(b)
+		if face or n > 1 or v.kind == "edge":
+			var k := UI.button("" if tight else "Cut", "cut", v.set_cutting.bind(true) if face else v.cut_picked); k.tooltip_text = "Cut"; kids.append(k)
+		if v.kind == "edge":
+			var p := UI.button("" if tight else "Add point", "plus", v.add_points); p.tooltip_text = "Add point"; kids.append(p)
 		if face and n == 1:
 			var m := UI.button("" if tight else "Mirror", "mirror", v.mirror); m.tooltip_text = "Mirror"; kids.append(m)
 		if face:
 			var c := UI.button("" if tight else "Color", "color", v.show_colors, "on" if v.coloring else ""); c.tooltip_text = "Color"; kids.append(c)
 		var d := UI.button("", "trash", v.delete); d.tooltip_text = "Delete"; kids.append(d)
-	kids.append(UI.button("Done", "check", done, "main"))
+	var end := UI.button("Arrange" if v.making else "Done", "move" if v.making else "check", done, "main"); end.tooltip_text = "Move, turn and add whole shapes" if v.making else "Done"; kids.append(end)
 	if n == 0 or not v.coloring: return kids
 	var row := []
 	for s in SWATCHES:

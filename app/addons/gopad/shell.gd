@@ -81,7 +81,7 @@ func _ready() -> void:
 		if v != vm: v.picked.connect(select); v.add_wanted.connect(func(p): add_at = p; open_add())
 		v.committed.connect(commit_shape if v == vm else commit); v.undo_wanted.connect(undo); v.redo_wanted.connect(redo)
 		v.touched.connect(func(): tray.hide(); toast_l.hide(); grab_focus())
-	vm.hide(); vm.changed.connect(refresh); vm.refused.connect(toast); vm.snapped.connect(func(on): v3.snap = on; v2.snap = on)
+	vm.hide(); vm.changed.connect(refresh); vm.refused.connect(toast); vm.other_wanted.connect(func(n): select(v3.top_object(n)); reshape(n)); vm.paint_wanted.connect(func(): var n: Node = vm.sel if vm.sel else sel; end_reshape(); select(v3.top_object(n)); if load(PAINT).can(sel, root()): open_editor(PAINT, sel)); vm.snapped.connect(func(on): v3.snap = on; v2.snap = on)
 	focus_mode = FOCUS_ALL; add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	build(); set_flat(false)
 	take_over.call_deferred()
@@ -195,6 +195,7 @@ func arrange() -> void:
 		for c in sheet.get_child(0).get_children(): if c.has_method("fit"): c.fit()
 
 func toast(t: String) -> void:
+	var low := (142 if vm.visible and made != "" else 82) * UI.S; toast_l.offset_bottom += low - toast_l.offset_top; toast_l.offset_top = low # clear of the switch in Make
 	toast_l.get_child(0).get_child(0).text = t; toast_l.show(); toast_t = Time.get_ticks_msec() + 1700
 
 func _process(_d: float) -> void:
@@ -269,10 +270,10 @@ func set_flat(on: bool) -> void:
 func view() -> Control: return v2 if flat else v3
 
 # ---- Reshape ----
-func reshape() -> void:
-	var why: String = vm.start(sel, v3)
+func reshape(what: Node = null) -> void:
+	vm.making = made != ""; var why: String = vm.start(what if what else sel, vm if vm.visible else v3)
 	if why != "": toast(why); return
-	close_editor(); vm.making = made != ""
+	close_editor()
 	if settings.visible: settings.closed.emit()
 	close_side(); tray.hide(); show_reshape(true)
 func end_reshape() -> void:
@@ -290,8 +291,8 @@ func commit_shape(what: String, n: Node, before: Dictionary) -> void:
 	ur().commit_action(false); refresh()
 func show_reshape(on: bool) -> void:
 	vm.visible = on; v3.visible = not on and not flat
-	for c in [pill.get_parent().get_parent(), add_b.get_parent().get_parent(), side_tab]: c.visible = not on
-	refresh()
+	for c in [pill.get_parent().get_parent(), add_b.get_parent().get_parent()]: c.visible = not on or made != "" # making is all about shapes, so adding more stays at hand
+	side_tab.visible = not on; refresh()
 
 # ---- Editors for one kind of node ----
 func open_editor(path: String, n: Node) -> void:
@@ -319,7 +320,8 @@ func edit_made(f: String, fresh := false) -> void:
 	for i in 3: await get_tree().process_frame
 	if made != f or root() == null or root().scene_file_path != f: return
 	var parts := root().find_children("*", "MeshInstance3D", true, false)
-	if parts: v3.focus_on(root()); select(v3.top_object(parts[0]))
+	if parts.is_empty(): return
+	v3.focus_on(root()); select(v3.top_object(parts[0])); reshape(root() if parts.size() > 1 else null) # straight to shaping it
 func finish_making() -> void: tray.hide(); end_reshape(); close_editor(); show_sheet(make_ui); make_ui.save_page(back_to_level)
 func leave_making(then: Callable) -> void:
 	if made == "": then.call(); return
@@ -382,7 +384,7 @@ func refresh() -> void:
 	pill.text = "Make" if made != "" else String(r.name) if r else "No level open"; look_play()
 	if editor: editor.refresh()
 	for c in bar.get_children(): bar.remove_child(c); c.queue_free()
-	if vm.visible: bar.show(); bar.add_child(UI.row(preload("res://addons/gopad/model/model_bar.gd").tools(vm, end_reshape))); bar.reset_size(); vm.overlay.queue_redraw(); return
+	if vm.visible: bar.show(); bar.add_child(UI.row(preload("res://addons/gopad/model/model_bar.gd").tools(vm, end_reshape))); bar.reset_size(); vm.overlay.queue_redraw(); fit_bar(); return
 	bar.visible = is_instance_valid(sel) and sel.is_inside_tree() and r != null and not in_game and editor == null
 	if bar.visible:
 		var kids: Array = [UI.label("  " + String(sel.name) + "  ", 16, UI.INK, true)]
@@ -464,6 +466,7 @@ func after_history() -> void:
 	else: refresh()
 
 func insert(what: String, n: Node, parent: Node, kids: Array) -> void:
+	end_reshape()
 	ur().create_action(what, UndoRedo.MERGE_DISABLE, root())
 	ur().add_do_method(parent, "add_child", n, true); ur().add_do_property(n, "owner", root())
 	for k in kids: ur().add_do_property(k, "owner", root())
@@ -691,8 +694,8 @@ func picture_of(n: Node3D, key: String) -> Texture2D: # takes n over
 	var vp := SubViewport.new(); vp.size = Vector2(220, 170) * UI.S; vp.own_world_3d = true; vp.msaa_3d = Viewport.MSAA_4X; vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	add_child(vp); vp.add_child(n)
 	for x in n.find_children("*", "CanvasLayer", true, false): x.hide()
-	var c := Camera3D.new(); c.fov = 30; var e := Environment.new(); e.background_mode = Environment.BG_COLOR; e.background_color = UI.FIELD; e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color.WHITE; e.ambient_light_energy = .55; c.environment = e; c.cull_mask = (1 << 20) - 1; vp.add_child(c)
-	var sun := DirectionalLight3D.new(); sun.rotation_degrees = Vector3(-50, 25, 0); vp.add_child(sun)
+	var c := Camera3D.new(); c.fov = 30; c.environment = v3.studio_air(UI.FIELD); c.cull_mask = (1 << 20) - 1; vp.add_child(c)
+	for l in v3.studio(): vp.add_child(l)
 	var b := AABB(); var first := true
 	for x in n.get_children() if n.get_child_count() else [n]: # leave out huge things like the sea
 		var a: AABB = v3.bounds(x) if x is Node3D and not (x is Light3D or x is Camera3D) else AABB()

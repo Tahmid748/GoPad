@@ -36,6 +36,18 @@ Deleting a face leaves a hole. Deleting an edge or point closes the gap with one
 
 Snapping starts on, at 0.1 m (finer for Shrink and for small objects), with a live measurement beside the finger.
 
+### Cuts
+
+Cuts give you more points to work with.
+
+- **Swipe:** tap **Cut**, then swipe across the shape. It cuts all the way around. Pick faces first to cut only those. With Snap on, the cut lines up with the shape and the grid. Starting well away from the shape still looks around.
+- **From an edge:** pick one and tap **Cut** to cut around from its middle, or **Add point** for a single point. With several edges, their middles are joined.
+- **Between points:** pick two on the same face and tap **Cut**.
+
+The new points are picked for you, ready to move. Deleting a cut's edges takes the cut out again.
+
+Reshape and Make have their own soft light, so no side is dark and the light stays the same from every angle.
+
 ## 3. How it works
 
 **Shape data.** Points, plus faces as ordered lists of points, plus one material number per face. Quads and larger faces stay whole. Edges and neighbours are worked out from the faces when needed, which is simpler to keep correct than a stored half-edge structure. UVs are kept per face corner, ready for v2.

@@ -11,7 +11,7 @@ var yaw := .5
 var tilt := .5
 var tris := {}
 var ed := {}
-var lamp: DirectionalLight3D # only for looking, in scenes without a light or sky of their own
+var lamps := [] # only for looking, in scenes without a light or sky of their own
 var plain: Environment
 
 func _init() -> void:
@@ -27,8 +27,8 @@ func _init() -> void:
 	cam.fov = 42
 	cam.cull_mask = (1 << 20) - 1
 	port.add_child(cam)
-	lamp = DirectionalLight3D.new(); lamp.rotation_degrees = Vector3(-50, 25, 0); lamp.hide(); port.add_child(lamp)
-	plain = Environment.new(); plain.background_mode = Environment.BG_COLOR; plain.background_color = Color("3a3a42"); plain.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; plain.ambient_light_color = Color.WHITE; plain.ambient_light_energy = .5
+	lamps = studio(); for l in lamps: l.hide(); port.add_child(l)
+	plain = studio_air(Color("3a3a42"))
 	box.add_child(port)
 	add_child(box)
 	make_overlay()
@@ -43,8 +43,19 @@ func set_root(r: Node) -> void:
 
 func preview_light() -> void:
 	if not live(): return
-	lamp.visible = root.find_children("*", "DirectionalLight3D", true, false).is_empty() and not root is DirectionalLight3D
-	cam.environment = plain if root.find_children("*", "WorldEnvironment", true, false).is_empty() else null
+	var sky := not root.find_children("*", "WorldEnvironment", true, false).is_empty(); var sun := root is DirectionalLight3D or not root.find_children("*", "DirectionalLight3D", true, false).is_empty()
+	lamps[0].visible = not sun; lamps[1].visible = not sun and not sky
+	cam.environment = null if sky else plain
+
+# Soft light from all around, for building things. No side is dark, none is burnt out, each has its own shade, and nothing shines differently when you look from elsewhere.
+static func studio() -> Array:
+	var out := []
+	for x in [[Vector3(-.27, -.77, -.58), .55], [Vector3(.8, .5, .3), .25]]:
+		var l := DirectionalLight3D.new(); l.basis = Basis.looking_at(x[0]); l.light_energy = x[1]; l.light_specular = 0; l.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY; out.append(l)
+	return out
+static func studio_air(behind: Color) -> Environment:
+	var e := Environment.new(); e.background_mode = Environment.BG_COLOR; e.background_color = behind; e.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color.WHITE; e.ambient_light_energy = .58; return e
 
 func aim() -> void:
 	cam.position = target + Vector3(sin(yaw) * cos(tilt), sin(tilt), cos(yaw) * cos(tilt)) * dist

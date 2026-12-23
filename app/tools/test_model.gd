@@ -64,6 +64,7 @@ func run(shell: Control) -> void:
 	for i in 5: g.redo()
 	await wait(); g.save(); await wait(20); var file: Node = ResourceLoader.load(r.scene_file_path, "", ResourceLoader.CACHE_MODE_IGNORE).instantiate(); var saved: MeshInstance3D = file.get_node(r.get_path_to(m))
 	ok("saved in the level", saved.mesh is ArrayMesh and saved.mesh.has_meta("gopad_model") and saved.mesh.get_aabb().is_equal_approx(m.mesh.get_aabb())); file.free()
+	if OS.get_cmdline_user_args().has("--cuts"): await cuts(tag); say("DONE fails=%d" % fails); g.get_tree().quit(); return
 	await chair(tag); await house(tag); await finish(tag)
 	if not OS.get_cmdline_user_args().has("--no-play"): await in_game()
 	g.select(null); say("DONE fails=%d" % fails); await wait(10); g.get_tree().quit()
@@ -93,6 +94,36 @@ func chair(tag: String) -> void:
 	await use("Color"); v.tilt = -.5; v.aim(); await click(on_face(face_to(Vector3.DOWN))); ok("underside can be reached", face_to(Vector3.DOWN) in v.picks); await only(face_to(Vector3.DOWN)); await use("Shrink"); await pull("in", .4); await use("Pull"); await pull("out", .6); ok("leg grows down", is_equal_approx(tall(), 1.6), tall()); ok("chair is sound", v.shape.problems().is_empty() and v.shape.is_closed(), v.shape.problems())
 	v.tilt = .35; v.aim(); await shot(tag + "chair_4"); var n: int = v.shape.faces.size(); await only(top); await hit_b(tool_b("Delete")); ok("delete a face", v.shape.faces.size() == n - 1 and v.picks.is_empty()); g.undo(); await wait(); ok("undo delete", v.shape.faces.size() == n)
 	await hit_b(find("Done", g.bar)); await wait()
+
+# Cuts: a swipe across, a swipe on one face, joined points, from an edge.
+func pixel(i: int) -> Color: return g.vm.front.get_texture().get_image().get_pixelv(Vector2i(g.vm.cam.unproject_position(g.vm.sel.global_transform * (g.vm.shape.center(i) + Vector3(.05, .05, .05)))))
+func cuts(tag: String) -> void:
+	g.select(null); g.add_at = g.v3.cam.unproject_position(Vector3(4, 0, 3)); g.add_object("res://objects/cube.tscn"); await wait(); g.sel.position = Vector3(1, 2, 4); g.reshape(); await settle()
+	var v: Control = g.vm; var m: MeshInstance3D = v.sel; var first := m.mesh; var shades := [];
+	for t in [[.5, .5], [2.1, .5], [3.6, .5], [5.2, .5], [.5, -1.2]]:
+		v.yaw = t[0]; v.tilt = t[1]; v.aim(); await wait(4)
+		for i in 6: if v.shape.normal(i).dot(v.sel.global_transform.affine_inverse() * v.cam.global_position - v.shape.center(i)) > .8: shades.append([i, pixel(i).get_luminance()])
+	var low: float = shades.map(func(x): return x[1]).min(); var high: float = shades.map(func(x): return x[1]).max(); var by := {}; var steady := true
+	for x in shades:
+		if by.has(x[0]) and absf(by[x[0]] - x[1]) > .02: steady = false
+		by[x[0]] = x[1]
+	ok("every side is well lit", by.size() == 6 and low > high * .7, shades); var kinds_of := by.values(); kinds_of.sort(); ok("sides can be told apart", range(5).all(func(i): return kinds_of[i + 1] - kinds_of[i] > .005), kinds_of); ok("light stays the same as you look around", steady, shades)
+	v.yaw = .5; v.tilt = .5; v.aim(); await wait(); await hit_b(tool_b("Cut")); ok("Cut asks for a swipe", v.cutting and find("Finish cutting", g.bar) != null)
+	var side := face_to(Vector3.BACK); var a: Vector2 = v.cam.unproject_position(m.global_transform * (v.shape.center(side) + Vector3(-.62, .17, 0))); var b: Vector2 = v.cam.unproject_position(m.global_transform * (v.shape.center(side) + Vector3(.62, .2, 0)))
+	mouse(p2(a), true); await wait(2)
+	for i in range(1, 9): var e := InputEventMouseMotion.new(); e.position = p2(a.lerp(b, i / 8.0)); e.button_mask = 1; w.push_input(e, true); await wait(1)
+	await wait(2); await shot(tag + "cut_1_swipe"); ok("nothing changes until you let go", m.mesh == first); mouse(p2(b), false); await wait(3)
+	ok("a swipe cuts all the way around", v.shape.faces.size() == 10 and v.shape.is_closed() and Array(v.shape.points).any(func(p): return is_equal_approx(p.y, .2)), v.shape.points); await shot(tag + "cut_2_done")
+	g.undo(); await wait(); ok("one undo", m.mesh == first and v.cutting); g.redo(); await wait(); var yaw: float = v.yaw; await drag(p2(Vector2(60, v.size.y * .5)), p2(Vector2(160, v.size.y * .5))); ok("further away still looks around", v.yaw != yaw and v.shape.faces.size() == 10); v.yaw = yaw; v.aim()
+	await click(on_face(face_to(Vector3.UP))); ok("tap limits the cut to a face", v.picks.size() == 1 and v.cutting); var top: int = v.picks[0]; await shot(tag + "cut_3_face")
+	a = v.cam.unproject_position(m.global_transform * (v.shape.center(top) + Vector3(0, 0, -.6))); b = v.cam.unproject_position(m.global_transform * (v.shape.center(top) + Vector3(0, 0, .6))); await drag(p2(a), p2(b)); ok("only that face", v.shape.faces.size() == 11 and v.picks.size() == 2, [v.shape.faces.size(), v.picks])
+	await hit_b(find("Finish cutting", g.bar)); await only(top); await pull("out", .4); ok("the half can be pulled", is_equal_approx(tall(), 1.4), tall()); await shot(tag + "cut_4_pulled")
+	await hit_b(find("Edges", v.kinds)); var edge: Vector2i = v.shape.edges().filter(func(e): return is_equal_approx(v.shape.points[e.x].y, -.5) and is_equal_approx(v.shape.points[e.y].y, -.5))[0]; await only2([edge]); var n: int = v.shape.points.size(); await shot(tag + "cut_5_edge")
+	await hit_b(tool_b("Cut")); ok("an edge cuts on from its middle", v.shape.points.size() > n + 1 and v.kind == "point" and v.picks.size() == v.shape.points.size() - n and v.shape.is_closed(), [n, v.shape.points.size(), v.picks]); await settle(); await shot(tag + "cut_6_ring")
+	g.undo(); await wait(); await hit_b(find("Edges", v.kinds)); await only2([edge]); await hit_b(tool_b("Add point")); ok("Add point adds just one", v.shape.points.size() == n + 1 and v.picks.size() == 1 and v.kind == "point"); await settle(); var y: float = v.shape.points[v.picks[0]].y; await pull("up", .2); ok("and it can be moved", v.shape.points[v.picks[0]].y > y + .1)
+	var f: PackedInt32Array = v.shape.faces[face_to(Vector3.UP)]; await only2([f[0], f[2]]); n = v.shape.faces.size(); await hit_b(tool_b("Cut")); ok("two points are joined", v.shape.faces.size() == n + 1 and v.shape.is_closed()); await shot(tag + "cut_7_points")
+	await only2([f[0], f[1]]); await hit_b(tool_b("Cut")); ok("neighbours are refused", v.shape.faces.size() == n + 1 and g.toast_l.visible)
+func only2(p: Array) -> void: g.vm.picks = p; g.vm.redraw(); g.vm.changed.emit(); await settle()
 
 # A ramp becomes a house: walls pulled down from below, ridge moved to the middle.
 func house(tag: String) -> void:

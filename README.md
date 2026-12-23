@@ -40,7 +40,7 @@ To add an iPad model, add a line to `app/addons/gopad/ipad/devices.json`.
 
 ## Make, paint and animate
 
-- **Make a 3D object:** open the drop-down and tap **Make**. Build it from shapes, reshape and paint it, then save it. It appears in **Add > Ready-made**.
+- **Make a 3D object:** open the drop-down and tap **Make**. Pick a shape and start reshaping it right away. **Arrange** moves whole shapes, **+** adds more, **Paint** colors them. Then save it. It appears in **Add > Ready-made**.
 - **Paint:** select a 3D object, tap **Paint** and drag on it. See [MODELLER.md](MODELLER.md#9-painting).
 - **Collision:** select a 3D object, tap **Collision** and pick a shape. It goes on the object's body, or on a new StaticBody3D if it has none.
 
