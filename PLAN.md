@@ -13,7 +13,7 @@ Written 2026-12-23. Source findings come from the local 4.7.2 checkout; re-check
 | Xogot | Native Apple UI over the Godot editor, iPad and iPhone. Closed source. Free tier plus paid unlock | No modelling tool found in its public material (not tested hands-on) |
 | GoDoEditor | Stock Godot editor on iPad/iPhone. Free with in-app purchases, no public source found. v1.1: landscape only, Compatibility renderer, no export, no step debugging | Desktop UI, limited features |
 
-They prove the port is possible and that Apple has approved apps like this. A plain port is not enough to stand out. GoPad's reason to exist is **model, build and play a 3D game on one iPad, by touch and Pencil, in a free and open-source app**.
+They prove the port is possible and that Apple has approved apps like this. A plain port is not enough to stand out. GoPad's reason to exist is **model, build and play a 3D game on one iPad, by touch and Pencil, in an open-source app**.
 
 **What Godot already gives us**
 
@@ -35,8 +35,10 @@ They prove the port is possible and that Apple has approved apps like this. A pl
 
 ## 2. Ground rules
 
-- **Free and open source:** public repository under MIT, the same licence as Godot, so fixes can be offered upstream. No paid tier.
-- **Dependencies:** permissive licences only (MIT, BSD, Apache, zlib). GPL code conflicts with App Store terms, so no code copied from Blender.
+- **Open source, sold for convenience:** the public repository is GPL-3.0 and free to build and sideload. The App Store version is paid and offers easy installation and automatic updates, not extra features.
+- **MIT where it matters:** parts that end up in people's games are MIT, and so are edits to Godot's own files, so fixes can be offered upstream. See `LICENSING.md`.
+- **Contributions:** outside code is merged only under the contributor agreement (`CLA.md`), so the App Store version stays possible. The draft needs a lawyer's review first.
+- **Dependencies:** permissive licences only (MIT, BSD, Apache, zlib). Other people's GPL code conflicts with App Store terms, so no code copied from Blender.
 - **Signing keys and certificates never go in the repository.**
 - **Base:** fork `4.8-stable` when the sideload test starts. Until then, a plugin on stock Godot 4.8. Move to new stable releases only, between phases.
 - **Keep the fork small:** new code goes in `modules/gopad_*` and `platform/ios`. Core edits stay minimal and marked, so upgrades stay cheap.
@@ -143,7 +145,7 @@ Work on the modeller starts in Phase 4, after the interface and core mechanics a
 | Out-of-memory crashes | Test on the oldest supported iPad from Phase 2 |
 | Upstream drift | Small fork, stable releases only |
 | Scope | iPhone and modeller v2 stay out until the iPad release ships |
-| Naming and licence | Include Godot's MIT notice, state GoPad is unofficial, and check the name is free before branding |
+| Naming and licence | Include Godot's MIT notice, state GoPad is unofficial, and check the name is free before branding. Get legal advice on the contributor agreement and on copyright in AI-written code before selling |
 
 ## 7. Next steps
 

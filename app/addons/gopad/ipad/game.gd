@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# This file can run inside games, so it is MIT, unlike the rest of GoPad. See LICENSING.md.
 extends CanvasLayer
 # GoPad's helper inside the running game. It shapes the embedded window to the iPad's screen,
 # leaves openings for GoPad's own buttons, turns the mouse into a finger, and applies live changes.

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# This file can run inside games, so it is MIT, unlike the rest of GoPad. See LICENSING.md.
 @tool
 extends PanelContainer
 # A stand-in for the iPad's on-screen keyboard. It opens when a text field gets focus.

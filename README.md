@@ -1,8 +1,10 @@
 # GoPad
 
-A free, open-source, touch-first Godot editor for iPad, then iPhone. Early prototype. Unofficial, not made by the Godot team.
+An open-source, touch-first Godot editor for iPad, then iPhone. Early prototype. Unofficial, not made by the Godot team.
 
 GoPad currently runs as a plugin inside the normal Godot 4.8 editor on Windows, so you can build and test it without an iPad or a Mac.
+
+The source is free to build and sideload. A paid App Store version is planned for people who want easy installation and automatic updates.
 
 ## Try it
 
@@ -56,3 +58,7 @@ AT=100,100 sh app/tools/run_test.sh --gopad-ipad --gopad-screen=0
 ```
 
 `AT` is where the window first opens; `--gopad-screen` is the monitor number, starting at 0.
+
+## License
+
+GoPad is under [GPL-3.0](LICENSE). The parts that end up in your games are under [MIT](LICENSE-MIT), and games you make with GoPad are yours to license and sell. Details are in [LICENSING.md](LICENSING.md). To contribute, see [CONTRIBUTING.md](CONTRIBUTING.md).
