@@ -6,6 +6,9 @@ const UI := preload("res://addons/gopad/ui.gd")
 const Ops := preload("res://addons/gopad/file_ops.gd")
 const Pro := preload("res://addons/gopad/project_ops.gd")
 const NodeList := preload("res://addons/gopad/node_list.gd")
+const Editors := preload("res://addons/gopad/editors/list.gd")
+const PAINT := "res://addons/gopad/model/paint.gd"
+const Make := preload("res://addons/gopad/make_panel.gd")
 const UI_ITEMS := [["Text", "text", "Label"], ["Button", "button", "Button"], ["Panel", "panel", "Panel"], ["Picture", "image", "TextureRect"], ["Progress bar", "bar", "ProgressBar"], ["Slider", "sliders", "HSlider"], ["Text field", "input", "LineEdit"], ["Color block", "panel", "ColorRect"]]
 
 var plugin: EditorPlugin
@@ -53,6 +56,12 @@ var empty_l: Label
 var files_ui: PanelContainer = preload("res://addons/gopad/files_panel.gd").new()
 var projects_ui: PanelContainer = preload("res://addons/gopad/projects_panel.gd").new()
 var leaving := false
+var make_ui: PanelContainer = Make.new()
+var editor: Control # the open node editor, if any
+var made := "" # the object being made, while its scene is open
+var made_new := false # it was never saved by name
+var made_from := "" # the scene to go back to
+signal edited(node: Node, props: Array)
 
 func root() -> Node: return EditorInterface.get_edited_scene_root()
 
@@ -89,7 +98,10 @@ func take_over() -> void:
 			var n := a.get_slice("=", 1).split_floats(","); var w := get_window()
 			w.mode = Window.MODE_WINDOWED; w.min_size = Vector2i.ZERO; w.position = Vector2i(n[0], n[1]); w.size = Vector2i(n[2], n[3])
 		if a == "--gopad-test":
-			var also := OS.get_cmdline_user_args(); load("res://tools/test_%s.gd" % ("model" if "--model" in also else "block_view" if "--blocks" in also else "projects" if "--projects" in also else "files" if "--files" in also else "gopad")).new().run(self)
+			var which := "gopad" # "--files" runs tools/test_files.gd, and so on
+			for x in OS.get_cmdline_user_args(): if ResourceLoader.exists("res://tools/test_%s.gd" % x.trim_prefix("--")): which = x.trim_prefix("--")
+			if "--blocks" in OS.get_cmdline_user_args(): which = "block_view"
+			load("res://tools/test_%s.gd" % which).new().run(self)
 
 func cover(on: bool) -> void:
 	if on:
@@ -98,7 +110,7 @@ func cover(on: bool) -> void:
 			if c != self and c != frame and c is Control and c.visible: c.hide(); hidden_ui.append(c)
 	else:
 		if in_game: show_game(false)
-		end_reshape()
+		end_reshape(); close_editor()
 		game_box.give_back()
 		for c in hidden_ui: if is_instance_valid(c): c.show()
 		hidden_ui.clear(); settings.give_back(); settings.full = false; settings.hide()
@@ -107,7 +119,7 @@ func cover(on: bool) -> void:
 func close() -> void: cover(false)
 
 func on_scene_changed(r: Node) -> void:
-	end_reshape()
+	end_reshape(); close_editor()
 	if busy_files: return # files are moving; one update follows at the end
 	sel = null; v3.sel = null; v2.sel = null
 	v3.set_root(r); v2.set_root(r)
@@ -118,13 +130,14 @@ func on_scene_changed(r: Node) -> void:
 		elif last_scene != "?": v3.target = Vector3.ZERO; v3.dist = 26 if r and Ops.scene_kind(now)[1] else 14; v3.yaw = .5; v3.tilt = .5
 		v3.aim(); last_scene = now
 		if r: var was := in_game; set_flat(r is CanvasItem); if was: show_game(true)
+	if made != "" and r and now != made: made = "" # opened something else
 	refresh()
 
 func build() -> void:
 	pill = UI.button("", "down", func(): tray.visible = not tray.visible; if tray.visible: fill_tray())
 	pill.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT; pill.add_theme_font_override("font", UI.font(true))
 	stage.add_child(place(card([pill]), PRESET_CENTER_TOP, Vector2(0, 12)))
-	play_b = UI.button("Play", "play", func(): if EditorInterface.is_playing_scene(): EditorInterface.stop_playing_scene() else: play(), "main"); stage.add_child(place(card([play_b]), PRESET_TOP_RIGHT, Vector2(-12, 12)))
+	play_b = UI.button("Play", "play", func(): if made != "": finish_making() elif EditorInterface.is_playing_scene(): EditorInterface.stop_playing_scene() else: play(), "main"); stage.add_child(place(card([play_b]), PRESET_TOP_RIGHT, Vector2(-12, 12)))
 	undo_b = UI.button("", "undo", undo); undo_b.tooltip_text = "Undo"; redo_b = UI.button("", "redo", redo); redo_b.tooltip_text = "Redo"
 	for b in [undo_b, redo_b]: b.custom_minimum_size = Vector2(46, 44) * UI.S
 	undo_card = place(card([undo_b, redo_b]), PRESET_TOP_LEFT, Vector2(12, 12)); stage.add_child(undo_card)
@@ -144,7 +157,8 @@ func build() -> void:
 	sheet = ColorRect.new(); sheet.color = Color(0, 0, 0, .5); sheet.set_anchors_preset(PRESET_FULL_RECT); stage.add_child(sheet); sheet.hide()
 	sheet.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and not leaving: sheet.hide())
 	sheet.visibility_changed.connect(func(): if not sheet.visible: clear_sheet())
-	files_ui.shell = self; projects_ui.shell = self
+	edited.connect(func(n, props): if editor: editor.edited(n, props))
+	files_ui.shell = self; make_ui.shell = self; projects_ui.shell = self
 	empty_l = UI.label("", 18, UI.SUB); empty_l.set_anchors_and_offsets_preset(PRESET_CENTER); empty_l.grow_horizontal = GROW_DIRECTION_BOTH; empty_l.mouse_filter = MOUSE_FILTER_IGNORE; stage.add_child(empty_l); stage.move_child(empty_l, v2.get_index() + 1)
 	playing = ColorRect.new(); playing.color = UI.PANEL; playing.set_anchors_preset(PRESET_FULL_RECT); stage.add_child(playing); stage.move_child(playing, v2.get_index() + 1); playing.hide()
 	var c := CenterContainer.new(); c.set_anchors_preset(PRESET_FULL_RECT); playing.add_child(c)
@@ -162,10 +176,11 @@ func place(c: Control, preset: int, off: Vector2) -> Control:
 	c.offset_left = off.x; c.offset_right = off.x; c.offset_top = off.y; c.offset_bottom = off.y
 	return c
 func arrange() -> void:
-	var low := maxf(12 * UI.S, UI.safe_bottom(self))
+	var held: float = editor.dock() * UI.S if editor else 0.0; var low := maxf(12 * UI.S, UI.safe_bottom(self)) + held
 	for c in [bar, add_b.get_parent().get_parent()]: c.offset_bottom = -low; c.offset_top = -low
+	fit_bar()
 	var m := 12 * UI.S; var narrow := size.x < 700 * UI.S
-	var h := minf(size.y - 180 * UI.S, size.y - 92 * UI.S - UI.keyboard_height(self))
+	var h := minf(size.y - 180 * UI.S - held, size.y - 92 * UI.S - UI.keyboard_height(self))
 	side.size = Vector2(310 * UI.S, h); place_side(side_t)
 	var w := 360 * UI.S
 	settings.size = Vector2(minf(w, size.x - m * 2), h if not narrow else size.y * .5); settings.position = Vector2(size.x - settings.size.x - m, 80 * UI.S if not narrow else size.y * .5 - 84 * UI.S)
@@ -185,7 +200,7 @@ func _process(_d: float) -> void:
 		if redo_b.visible != (h and h.has_redo()): redo_b.visible = not redo_b.visible; redo_b.get_parent().get_parent().reset_size()
 	var p := EditorInterface.is_playing_scene()
 	if p != was_playing:
-		was_playing = p; play_b.text = "Stop" if p else "Play"; play_b.icon = UI.icon("stop" if p else "play")
+		was_playing = p; look_play()
 		if not p: live.finish(); game_box.after_play()
 		show_game(p)
 	if p and in_game: send_shape()
@@ -195,7 +210,7 @@ func _process(_d: float) -> void:
 func show_game(on: bool) -> void:
 	in_game = on; live.hold(not on); playing.visible = on; game_box.visible = on; tray.hide(); toast_l.hide()
 	if on:
-		end_reshape(); code.hide(); sheet.hide(); close_side()
+		end_reshape(); close_editor(); code.hide(); sheet.hide(); close_side()
 		if settings.visible: settings.closed.emit()
 	for c in [undo_card, add_b.get_parent().get_parent(), side_tab]: c.visible = not on
 	refresh()
@@ -214,11 +229,12 @@ func send_shape() -> void:
 func fill_tray() -> void:
 	toast_l.hide()
 	for c in tray.get_children(): tray.remove_child(c); c.queue_free()
-	var a := UI.button("3D level", "cube", set_flat.bind(false), "fill" if flat else "on"); var b := UI.button("2D", "screen", set_flat.bind(true), "on" if flat else "fill")
-	var tabs := [a, b]
+	var making := made != ""; var a := UI.button("3D level", "cube", leave_making.bind(set_flat.bind(false)), "fill" if flat or making else "on"); var b := UI.button("2D", "screen", leave_making.bind(set_flat.bind(true)), "on" if flat and not making else "fill")
+	var m := UI.button("Make", "shape", use_tool.bind("Make", leave_making.bind(open_make)), "on" if making else "fill"); m.tooltip_text = "Make a 3D object"
+	var tabs := [a, b, m]
 	if EditorInterface.is_playing_scene():
 		tabs.push_front(UI.button("Game", "play", show_game.bind(true), "on" if in_game else "fill"))
-		if in_game: UI.style(a, "fill"); UI.style(b, "fill")
+		if in_game: UI.style(a, "fill"); UI.style(b, "fill"); UI.style(m, "fill")
 	for x in tabs: x.size_flags_horizontal = SIZE_EXPAND_FILL
 	var g := GridContainer.new(); g.columns = 4
 	for t in [["New scene", "plus", open_files.bind(true)], ["Files", "folder", open_files], ["Scripts", "code", open_side.bind("scripts")],
@@ -237,7 +253,9 @@ func use_tool(name: String, what: Callable) -> void:
 
 func set_flat(on: bool) -> void:
 	if in_game: show_game(false)
-	end_reshape(); flat = on; v3.visible = not on; v2.visible = on
+	end_reshape()
+	if editor and not editor.both_views(): close_editor()
+	flat = on; v3.visible = not on; v2.visible = on
 	if on: v2.set_root(root()); v2.fit(); v2.fitted = true
 	if sel and ((on and not sel is CanvasItem) or (not on and not sel is Node3D)): select(null)
 	if tray.visible: fill_tray()
@@ -249,6 +267,7 @@ func view() -> Control: return v2 if flat else v3
 func reshape() -> void:
 	var why: String = vm.start(sel, v3)
 	if why != "": toast(why); return
+	close_editor(); vm.making = made != ""
 	if settings.visible: settings.closed.emit()
 	close_side(); tray.hide(); show_reshape(true)
 func end_reshape() -> void:
@@ -267,33 +286,113 @@ func show_reshape(on: bool) -> void:
 	for c in [pill.get_parent().get_parent(), add_b.get_parent().get_parent(), side_tab]: c.visible = not on
 	refresh()
 
+# ---- Editors for one kind of node ----
+func open_editor(path: String, n: Node) -> void:
+	close_editor(); end_reshape(); tray.hide()
+	if settings.visible: settings.closed.emit()
+	var e: Control = load(path).new(); e.shell = self; e.node = n; e.set_anchors_preset(PRESET_FULL_RECT); e.mouse_filter = MOUSE_FILTER_IGNORE; stage.add_child(e); stage.move_child(e, bar.get_index())
+	var why: String = e.start()
+	if why != "": e.queue_free(); toast(why); return
+	close_side(); editor = e; v3.guest = e; v2.guest = e; arrange(); refresh()
+func close_editor() -> void:
+	if editor == null: return
+	var e := editor; editor = null; v3.guest = null; v2.guest = null; e.stop(); stage.remove_child(e); e.queue_free(); arrange(); refresh()
+
+# ---- Making a 3D object ----
+func open_make() -> void: show_sheet(make_ui); make_ui.home()
+func start_making(shape: String) -> void:
+	save(); var f: String = Make.create(shape)
+	if f == "": toast("Couldn't make it")
+	else: edit_made(f, true)
+func edit_made(f: String, fresh := false) -> void:
+	if made == "": made_from = root().scene_file_path if root() else ""
+	sheet.hide(); save(); made = f; made_new = fresh
+	if root() and root().scene_file_path == f: on_scene_changed(root())
+	else: EditorInterface.open_scene_from_path(f)
+	for i in 3: await get_tree().process_frame
+	if made != f or root() == null or root().scene_file_path != f: return
+	var parts := root().find_children("*", "MeshInstance3D", true, false)
+	if parts: v3.focus_on(root()); select(v3.top_object(parts[0]))
+func finish_making() -> void: tray.hide(); end_reshape(); close_editor(); show_sheet(make_ui); make_ui.save_page(back_to_level)
+func leave_making(then: Callable) -> void:
+	if made == "": then.call(); return
+	tray.hide(); end_reshape(); close_editor(); show_sheet(make_ui); make_ui.leave_page(func(): await back_to_level(); then.call())
+func save_made(title: String) -> String: # returns what went wrong, or ""
+	var r := root(); var f := made
+	if title != String(r.name) or made_new:
+		f = Make.DIR.path_join(Ops.clean(title) + ".tscn")
+		if f != made and Ops.exists(f): return "That name is taken"
+	Make.make_solid(r); r.name = title.validate_node_name()
+	if f == made: EditorInterface.save_scene()
+	else:
+		EditorInterface.save_scene_as(f)
+		if made_new: DirAccess.remove_absolute(made); EditorInterface.get_resource_filesystem().update_file(made)
+	made = f; made_new = false; toast("%s is in Add > Ready-made" % title); return ""
+func drop_made() -> void: # a new one never had a name, so its file goes too
+	var f := made; var was := made_new; EditorInterface.close_scene(); made = ""
+	if was: DirAccess.remove_absolute(f); EditorInterface.get_resource_filesystem().update_file(f)
+func back_to_level() -> void:
+	sheet.hide(); var f := made; made = ""; made_new = false; busy_files = true
+	if f != "": Ops.close([f])
+	busy_files = false; var to := made_from if made_from != "" and FileAccess.file_exists(made_from) else Ops.main_scene()
+	if to != "": EditorInterface.open_scene_from_path(to)
+	for i in 3: await get_tree().process_frame
+	on_scene_changed(root())
+func add_shape(shape: String) -> void: # another part, on top of what is there
+	var n: Node3D = Make.part(shape); var half := n.position.y
+	if add_at.x >= 0: n.position = v3.ground(add_at); n.position.y += half
+	else: var b: AABB = v3.bounds(root()); n.position = Vector3(b.get_center().x, b.end.y + half, b.get_center().z) if b.size != Vector3.ZERO else n.position
+	insert("Add " + shape, n, root(), [])
+func look_play() -> void:
+	var p := was_playing; play_b.text = "Save" if made != "" else "Stop" if p else "Play"; play_b.icon = UI.icon("keep" if made != "" else "stop" if p else "play")
+
 # ---- Selecting and changing ----
 func select(n: Node) -> void:
+	if editor and n != editor.node and not editor.stays(n): close_editor()
 	sel = n; v3.sel = n; v2.sel = n
 	var es := EditorInterface.get_selection(); es.clear()
 	if n: es.add_node(n)
 	if n == null and settings.visible: settings.hide(); settings.full = false; settings.give_back()
 	refresh()
 
+# Keeps the bar on the screen and off the + button: icons only when it is too wide, and + moves up when they would touch.
+func fit_bar() -> void:
+	var plus: Control = add_b.get_parent().get_parent(); var room := size.x - 24 * UI.S
+	if bar.visible and not vm.visible:
+		var all := bar.find_children("*", "Button", true, false); all.reverse()
+		for b: Button in all:
+			if bar.get_combined_minimum_size().x <= room: break
+			if b.text != "" and b.icon: b.tooltip_text = b.text; b.text = ""
+		bar.reset_size()
+	var touching: bool = bar.visible and size.x / 2 + bar.get_combined_minimum_size().x / 2 > size.x - plus.get_combined_minimum_size().x - 24 * UI.S
+	var low: float = -bar.offset_bottom + (bar.get_combined_minimum_size().y + 10 * UI.S if touching else 0.0)
+	plus.offset_bottom = -low; plus.offset_top = -low
+
 func refresh() -> void:
 	if bar == null: return
 	var r := root(); v3.preview_light()
 	empty_l.text = "No scene open. Tap + to make one." if r == null else "Nothing here yet. Tap + to add something." if r.get_child_count() == 0 else ""; empty_l.visible = not in_game
-	pill.text = String(r.name) if r else "No level open"
+	pill.text = "Make" if made != "" else String(r.name) if r else "No level open"; look_play()
+	if editor: editor.refresh()
 	for c in bar.get_children(): bar.remove_child(c); c.queue_free()
 	if vm.visible: bar.show(); bar.add_child(UI.row(preload("res://addons/gopad/model/model_bar.gd").tools(vm, end_reshape))); bar.reset_size(); vm.overlay.queue_redraw(); return
-	bar.visible = is_instance_valid(sel) and sel.is_inside_tree() and r != null and not in_game
+	bar.visible = is_instance_valid(sel) and sel.is_inside_tree() and r != null and not in_game and editor == null
 	if bar.visible:
 		var kids: Array = [UI.label("  " + String(sel.name) + "  ", 16, UI.INK, true)]
 		kids.append(UI.button("Settings", "sliders", open_settings, "on" if settings.visible else ""))
 		if v3.locked(sel): kids.append(UI.button("Unlock", "unlock", lock))
 		else:
-			if sel is Node3D and sel != r and v3.bounds(sel).size != Vector3.ZERO and not (sel is Light3D or sel is Camera3D): kids.append(UI.button("Reshape", "shape", reshape))
-			kids.append(UI.button("Script", "code", edit_script))
+			for e in Editors.for_node(sel): kids.append(UI.button(e[0], e[1], open_editor.bind(e[2], sel)))
+			if sel is Node3D and sel != r and v3.bounds(sel).size != Vector3.ZERO and not (sel is Light3D or sel is Camera3D):
+				kids.append(UI.button("Reshape", "shape", reshape))
+				if ResourceLoader.exists(PAINT) and load(PAINT).can(sel, r): kids.append(UI.button("Paint", "brush", open_editor.bind(PAINT, sel)))
+			if made == "": kids.append(UI.button("Script", "code", edit_script))
 			if sel != r: kids.append_array([UI.button("Copy", "copy", copy), UI.button("", "lock", lock), UI.button("", "trash", remove)])
 		bar.add_child(UI.row(kids)); bar.reset_size()
+		fit_bar()
 		if settings.visible and settings.node != sel: settings.show_node(sel)
 		else: settings.refresh()
+	if not bar.visible: fit_bar()
 	if side.visible and side_kind == "nodes": fill_nodes()
 	v3.overlay.queue_redraw(); v2.overlay.queue_redraw()
 
@@ -306,26 +405,49 @@ func commit(what: String, n: Node, before: Dictionary) -> void:
 	var same := true
 	for k in before: if n.get(k) != before[k]: same = false
 	if same: return
+	edited.emit.call_deferred(n, before.keys())
 	ur().create_action(what, UndoRedo.MERGE_DISABLE, root())
 	for k in before: ur().add_do_property(n, k, n.get(k)); ur().add_undo_property(n, k, before[k])
 	ur().commit_action(false); refresh()
 
 func set_prop(what: String, n: Node, vals: Dictionary, merge := false) -> void:
 	ur().create_action(what, UndoRedo.MERGE_ENDS if merge else UndoRedo.MERGE_DISABLE, root())
+	if vals.has("name"): keep_tracks(n, vals.name)
 	for k in vals: ur().add_do_property(n, k, vals[k]); ur().add_undo_property(n, k, n.get(k))
-	ur().commit_action()
+	ur().commit_action(); edited.emit(n, vals.keys())
 	if merge: v3.overlay.queue_redraw(); v2.overlay.queue_redraw()
 	else: refresh()
+
+# Animations find things by name, so a new name goes into them too. Part of the same undo step.
+func keep_tracks(n: Node, to: String) -> void:
+	var was := n.name; n.name = to; var now := String(n.name); n.name = was # Godot may change a name that is taken
+	for p: AnimationPlayer in root().find_children("*", "AnimationPlayer", true, false):
+		var base := p.get_node_or_null(p.root_node)
+		if p.owner != root() or base == null or not base.is_ancestor_of(n): continue
+		var old := String(base.get_path_to(n))
+		for l in p.get_animation_library_list():
+			var from := p.get_animation_library(l); var lib: AnimationLibrary = from.duplicate(); var hit := false
+			for a in from.get_animation_list():
+				var c: Animation = from.get_animation(a).duplicate(); var fixed := false
+				for i in c.get_track_count():
+					var t := String(c.track_get_path(i)); var who := t.get_slice(":", 0)
+					if who == old or who.begins_with(old + "/"): c.track_set_path(i, old.get_base_dir().path_join(now) + t.substr(old.length())); fixed = true
+				if fixed: hit = true; lib.remove_animation(a); lib.add_animation(a, c)
+			if hit: ur().add_do_property(p, "libraries/" + l, lib); ur().add_undo_property(p, "libraries/" + l, from)
 
 func undo() -> void:
 	if vm.visible: vm.keep_color()
 	var h := hist()
-	if h and h.has_undo(): toast("Undone"); h.undo(); after_history()
+	if h and h.has_undo():
+		if editor: editor.rest()
+		toast("Undone"); h.undo(); after_history()
 	else: toast("Nothing to undo")
 func redo() -> void:
 	if vm.visible: vm.keep_color()
 	var h := hist()
-	if h and h.has_redo(): h.redo(); toast("Redone"); after_history()
+	if h and h.has_redo():
+		if editor: editor.rest()
+		h.redo(); toast("Redone"); after_history()
 	else: toast("Nothing to redo")
 func after_history() -> void:
 	live.sync.call_deferred()
@@ -513,7 +635,7 @@ func can_place(f: String) -> bool:
 
 func clear_sheet() -> void:
 	for c in sheet.get_children():
-		for p in [files_ui, projects_ui]: if p.get_parent() == c: c.remove_child(p)
+		for p in [files_ui, projects_ui, make_ui]: if p.get_parent() == c: c.remove_child(p)
 		sheet.remove_child(c); c.queue_free()
 func show_sheet(p: Control) -> void:
 	tray.hide(); toast_l.hide(); clear_sheet()
@@ -522,11 +644,13 @@ func show_sheet(p: Control) -> void:
 # ---- Adding ----
 func open_nodes() -> void:
 	add_at = Vector2(-1, -1); open_add("nodes", sel if is_instance_valid(sel) else root())
-func open_add(tab := "ready", into: Node = null) -> void:
+func open_add(tab := "", into: Node = null) -> void:
+	if tab == "": tab = "shapes" if made != "" else "nodes"
 	if root() == null: open_files(true); return
 	var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", UI.box(UI.PANEL, 24, 16, 14))
 	var g := GridContainer.new(); g.columns = clampi(int((size.x - 90 * UI.S) / (126 * UI.S)), 2, 5); var wide := g.columns * 126 * UI.S + 14 * UI.S
-	var tabs := [UI.button("Ready-made", "", open_add.bind("ready", into), "on" if tab == "ready" else "fill"), UI.button("Nodes", "", open_add.bind("nodes", into), "on" if tab == "nodes" else "fill")]
+	var tabs := []
+	for t in ([["Shapes", "shapes"]] if made != "" else []) + [["Nodes", "nodes"], ["Ready-made", "ready"]]: tabs.append(UI.button(t[0], "", open_add.bind(t[1], into), "on" if tab == t[1] else "fill"))
 	var top := UI.row([UI.label("Add", 22, UI.INK, true), UI.gap()] + tabs + [UI.gap(), UI.button("", "x", sheet.hide)])
 	var body: Control
 	if tab == "nodes":
@@ -534,7 +658,9 @@ func open_add(tab := "ready", into: Node = null) -> void:
 		body.custom_minimum_size = Vector2(wide, minf(size.y - 190 * UI.S, 620 * UI.S))
 		p.set_script(preload("res://addons/gopad/sheet_fit.gd")); p.body = body; p.shell = self
 	else:
-		if flat:
+		if tab == "shapes":
+			for s in Make.SHAPES: g.add_child(tile(s, shape_picture(s), add_shape.bind(s)))
+		elif flat:
 			for t in UI_ITEMS: g.add_child(tile(t[0], UI.icon(t[1], 44), add_ui.bind(t[2], t[0])))
 		else:
 			for f in files("res://", "tscn"):
@@ -551,9 +677,11 @@ func tile(text: String, tex: Texture2D, cb: Callable) -> Button:
 
 func picture(f: String) -> Texture2D:
 	var key := f + str(FileAccess.get_modified_time(f)) # a changed scene gets a new picture
-	if UI.cache.has(key): return UI.cache[key]
+	return UI.cache[key] if UI.cache.has(key) else picture_of(load(f).instantiate(), key)
+func shape_picture(s: String) -> Texture2D: return UI.cache["shape " + s] if UI.cache.has("shape " + s) else picture_of(Make.part(s), "shape " + s)
+func picture_of(n: Node3D, key: String) -> Texture2D: # takes n over
 	var vp := SubViewport.new(); vp.size = Vector2(220, 170) * UI.S; vp.own_world_3d = true; vp.msaa_3d = Viewport.MSAA_4X; vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-	var n: Node3D = load(f).instantiate(); add_child(vp); vp.add_child(n)
+	add_child(vp); vp.add_child(n)
 	for x in n.find_children("*", "CanvasLayer", true, false): x.hide()
 	var c := Camera3D.new(); c.fov = 30; var e := Environment.new(); e.background_mode = Environment.BG_COLOR; e.background_color = UI.FIELD; e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color.WHITE; e.ambient_light_energy = .55; c.environment = e; c.cull_mask = (1 << 20) - 1; vp.add_child(c)
 	var sun := DirectionalLight3D.new(); sun.rotation_degrees = Vector3(-50, 25, 0); vp.add_child(sun)
@@ -590,7 +718,7 @@ func add_ui(type: String, title: String) -> void:
 	var s: Vector2 = {"Label": Vector2(220, 52), "Button": Vector2(220, 72), "Panel": Vector2(320, 220), "TextureRect": Vector2(200, 200), "ProgressBar": Vector2(300, 36), "HSlider": Vector2(300, 40), "LineEdit": Vector2(300, 60), "ColorRect": Vector2(200, 200)}[type]
 	if "text" in n: n.text = "Text" if type == "Label" else "Button" if type == "Button" else ""
 	if type in ["Label", "Button"]: n.add_theme_font_size_override("font_size", 30)
-	if n is TextureRect: n.texture = PlaceholderTexture2D.new(); n.texture.size = Vector2(200, 200); n.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	if n is TextureRect: n.texture = NodeList.Start.blank(200); n.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	if n is ProgressBar: n.value = 60
 	var at: Vector2 = v2.xf().affine_inverse() * add_at if add_at.x >= 0 else v2.screen() / 2
 	n.position = (at - s / 2).snapped(Vector2(4, 4)); n.size = s
@@ -599,14 +727,16 @@ func add_ui(type: String, title: String) -> void:
 func add_node(type: String, parent: Node) -> void:
 	if root() == null or not is_instance_valid(parent): return
 	if parent == root() and UI_ITEMS.any(func(t): return t[2] == type): add_ui(type, type); return
-	var n: Node = NodeList.make(type)
+	var n: Node = NodeList.make(type, parent)
 	if n == null: toast("Couldn't add " + type); return
 	if n is Node3D and parent == root():
 		var p: Vector3 = v3.ground(add_at if add_at.x >= 0 else v3.size / 2); n.position = p.snapped(Vector3(.5, .01, .5)) if v3.snap else p
-		if n is MeshInstance3D: n.position.y += .5
-	elif n is Node2D and parent == root(): n.position = (v2.xf().affine_inverse() * add_at if add_at.x >= 0 else v2.screen() / 2).snapped(Vector2(4, 4))
-	elif n is Control and not parent is Container and n.size.length() < 8: n.size = Vector2(200, 200); n.position = v2.screen() / 2 - n.size / 2 if parent == root() else Vector2.ZERO
-	insert("Add " + type, n, parent, []); toast("%s added to %s" % [n.name, parent.name])
+		n.position += NodeList.Start.lift(n)
+	elif n is Node2D and parent == root() and not n is TileMapLayer: n.position = (v2.xf().affine_inverse() * add_at if add_at.x >= 0 else v2.screen() / 2).snapped(Vector2(4, 4))
+	elif n is Control and not parent is Container:
+		if n.size.length() < 8: n.size = Vector2(200, 200)
+		n.position = v2.screen() / 2 - n.size / 2 if parent == root() else Vector2.ZERO
+	insert("Add " + type, n, parent, NodeList.Start.kids(n)); toast("%s added to %s" % [n.name, parent.name])
 
 # ---- Scripts and playing ----
 func edit_script() -> void:
@@ -625,7 +755,7 @@ func open_script(f: String) -> void:
 func save() -> void:
 	if root() and root().scene_file_path != "": EditorInterface.save_scene()
 func play() -> void:
-	end_reshape()
+	end_reshape(); close_editor()
 	tray.hide(); save()
 	if EditorInterface.is_playing_scene(): show_game(true); return
 	if root() == null and Ops.main_scene() == "": toast("Make a scene first"); return
@@ -654,6 +784,7 @@ func _input(e: InputEvent) -> void:
 	elif e.keycode == KEY_F and sel is Node3D: v3.focus_on(sel)
 	elif e.keycode == KEY_ESCAPE:
 		if leaving: pass
+		elif editor: close_editor()
 		elif sheet.visible: sheet.hide()
 		elif tray.visible: tray.hide()
 		else: select(null)

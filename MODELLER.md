@@ -122,4 +122,27 @@ Run the touch tests by adding `--model` to any `run_test.sh` command in `README.
 ## 8. Later
 
 - **v2:** bevel, loop cut, knife, merge, booleans (Manifold, already in Godot), automatic UVs, smooth shading, exact collision.
-- **v3:** Pencil sculpting, texture painting, subdivision.
+- **v3:** Pencil sculpting, subdivision.
+
+## 9. Painting
+
+Select an object, tap **Paint**, drag a finger over it. A finger beside it looks around, also from below; two fingers move and zoom. Colors, eraser, fill, pick, patterns, pictures and sharp pixels sit in the bar.
+
+**How it works.** Every flat patch of the surface gets its own place in one square picture (1024 px; 2048 px for very detailed or large objects), at the same scale everywhere. A round dab is then a plain circle in each patch it reaches, drawn with Godot's own image tools. Patches have a 3 px border that is painted too, so no lines show. A patch is painted only if it faces you and nothing of the same part is in front of the spot. Moves that take too long carry on in the next frame.
+
+**Files.** The picture is a lossless `.res` in `res://textures/`, which desktop Godot opens without GoPad. Its pixels are written when the scene is saved. Every visit to Paint, and every save, starts a new picture, so copies, Ready-made objects and saved scenes never change by surprise. After saving, pictures GoPad made that nothing uses are deleted. Files you added yourself are never touched.
+
+**Undo.** One stroke is one step and keeps only the changed pixels, compressed.
+
+**Reshaping.** Pull stretches the paint at the edge down the new walls. The next visit to Paint gives them places of their own and moves the others without changing a pixel. **Color** in Reshape replaces the paint on those faces.
+
+| File | Job |
+|---|---|
+| `paint.gd`, `paint_bar.gd` | Fingers, history, the bar |
+| `paint_doc.gd` | Places in the picture, dabs, fills, stamps |
+| `paint_tips.gd` | Round stamps and patterns |
+| `paint_sheet.gd` | Picture files, undo, clearing away |
+
+**Tests:** `res://tools/test_unwrap.gd` without a window, `--paint` and `--paint2` with `run_test.sh`.
+
+**Limits:** bumps and other extra textures on imported models are dropped, because they were laid out for the old picture. Objects with their own shader, animated shapes, and parts that belong to another file (player, slimes) can't be painted. If a small part is in front of a large flat face, paint can reach a little behind it.

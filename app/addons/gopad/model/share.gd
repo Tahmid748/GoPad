@@ -42,7 +42,7 @@ static func loose(n: Node3D) -> Node3D:
 
 # Puts the object in the Add menu. Returns the file, or "" if it couldn't be saved.
 static func save_object(n: Node3D) -> String:
-	DirAccess.make_dir_recursive_absolute("res://objects"); var f := free_name("res://objects", n, ".tscn"); var d := loose(n)
+	DirAccess.make_dir_recursive_absolute("res://objects"); var f := free_name("res://objects", n, ".tscn"); var d := loose(n); preload("res://addons/gopad/model/paint_sheet.gd").own(d)
 	var p := PackedScene.new(); var bad := p.pack(d); if bad == OK: bad = ResourceSaver.save(p, f)
 	d.free()
 	if bad != OK: return ""

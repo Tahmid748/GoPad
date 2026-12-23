@@ -37,7 +37,13 @@ const ICONS := {
 	"screen": "M3 5h18v12H3zM8 21h8M12 17v4", "godot": "M4 5h16v14H4zM4 10h16M9 10v9", "check": "M5 12l5 5L20 7", "warn": "M12 4l9 16H3zM12 10v4M12 17v.500",
 	"keyboard_down": "M3 5h18v10H3zM7 9h.500M12 9h.500M17 9h.500M8 12h8M9 19l3 2 3-2", "text": "M5 6h14M12 6v13", "button": "M3 8h18v8H3zM9 12h6", "panel": "M4 4h16v16H4z", "image": "M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5M15 9h.500", "bar": "M3 9h18v6H3zM3 12h10", "input": "M3 8h18v8H3zM6 10v4", "back": "M15 6l-6 6 6 6",
 	"shape": "M12 7L6 17h12zM10.500 3.500h3v3h-3zM3.500 16.500h3v3h-3zM17.500 16.500h3v3h-3z", "pull": "M5 20h14M12 16V4M7 9l5-5 5 5", "snap": "M5 4v8a7 7 0 0 0 14 0V4h-4v8a3 3 0 0 1-6 0V4zM5 8h4M15 8h4", "mirror": "M12 3v18M9 7L3 17h6zM15 7l6 10h-6z", "export": "M12 15V3M7 8l5-5 5 5M5 13v7h14v-7", "keep": "M12 3l8 4.500v5M12 3L4 7.500v9l8 4.500M12 12l8-4.500M12 12v9M12 12L4 7.500M18 15v6M15 18h6", "face": "M5 7l8-3 6 5v8l-8 3-6-5zM5 7l6 5 8-3M11 12v8", "edge": "M5 19L19 5M3.500 17.500h3v3h-3zM17.500 3.500h3v3h-3z", "point": "M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 3v2M12 19v2M3 12h2M19 12h2", "shrink": "M4 4h16v16H4zM9 9h6v6H9zM4 4l5 5M20 4l-5 5M4 20l5-5M20 20l-5-5", "color": "M12 3c4 5 6 7.500 6 11a6 6 0 0 1-12 0c0-3.500 2-6 6-11z", "move": "M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3",
-	"more": "M5 11.200a.8.8 0 1 0 0 1.600.8.8 0 0 0 0-1.600zM12 11.200a.8.8 0 1 0 0 1.600.8.8 0 0 0 0-1.600zM19 11.200a.8.8 0 1 0 0 1.600.8.8 0 0 0 0-1.600z", "sound": "M4 10v4h4l5 4V6L8 10zM16 9a4 4 0 0 1 0 6", "shape3": "M12 4l7 14H5zM12 4v14"
+	"film": "M4 5h16v14H4zM8 5v14M16 5v14M4 9.700h4M4 14.300h4M16 9.700h4M16 14.300h4", "grid": "M4 4h16v16H4zM4 9.300h16M4 14.700h16M9.300 4v16M14.700 4v16", "brush": "M20 4c-5 1-9 5-11 9l2 2c4-2 8-6 9-11zM8.500 14c-3 0-3.500 2-3.500 3.500S4 20 3 20c4 1 8 0 8-3.500",
+	"more": "M5 11.200a.8.8 0 1 0 0 1.600.8.8 0 0 0 0-1.600zM12 11.200a.8.8 0 1 0 0 1.600.8.8 0 0 0 0-1.600zM19 11.200a.8.8 0 1 0 0 1.600.8.8 0 0 0 0-1.600z", "sound": "M4 10v4h4l5 4V6L8 10zM16 9a4 4 0 0 1 0 6", "shape3": "M12 4l7 14H5zM12 4v14",
+	"sparkle": "M11 4l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 3v4M17 5h4", "path": "M5 19c10 0 4-14 14-14M5 17a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM19 3a2 2 0 1 0 0 4 2 2 0 0 0 0-4z", "ray": "M4 20L19 5M12 5h7v7", "walk": "M4 6l9-2 7 6-3 9H6zM9 12h5M12 9.500l2.500 2.500-2.500 2.500", "zone": "M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M11 4h2M11 20h2M4 11v2M20 11v2",
+	"tri": "M12 5l8 14H4z", "square": "M5 5h14v14H5z", "circle": "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16z", "ball": "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM4 12c3 3.500 13 3.500 16 0", "capsule": "M12 3a5 5 0 0 0-5 5v8a5 5 0 0 0 10 0V8a5 5 0 0 0-5-5z", "cylinder": "M6 6c0-3 12-3 12 0v12c0 3-12 3-12 0zM6 6c0 3 12 3 12 0", "line": "M5 18L19 6M4 17h2v2H4zM18 5h2v2h-2z", "wall": "M3 16h18M6 16l-3 4M12 16l-3 4M18 16l-3 4M12 12V4M9 7l3-3 3 3",
+	"wrap": "M12 3l8 5v8l-8 5-8-5V8z", "exact": "M4 20V9l4-5 3 5h3V4h3l3 6v10h-6v-5h-4v5z", "smooth": "M3 17c5 0 5-10 9-10s4 10 9 10M6 4h12M12 4v3", "sharp": "M3 18l9-12 9 12", "follow": "M4 19c9 0 3-10 10-12M11 4l5 2-2 5M17 15a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5z", "fit": "M9 9h6v6H9zM4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4",
+	"start": "M6 5v14M19 5L9 12l10 7z", "loop": "M17 3l3 3-3 3M4 11V9a3 3 0 0 1 3-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 0 1-3 3H4", "record": "M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14z", "key": "M12 4l8 8-8 8-8-8z", "minus": "M5 12h14",
+	"eraser": "M9 19l-5-5L14 4l6 6-9 9zM8 10l6 6M7 20h13", "bucket": "M11 3l8 8-8 8-7-7zM4 12h14M20 14c1.500 2 2 3 2 4a2 2 0 0 1-4 0c0-1 .5-2 2-4z", "dropper": "M14 6l4 4M12 8l4 4M15 5l1-1a2 2 0 0 1 4 4l-1 1M13 9l-8 8-1 3 3-1 8-8", "pattern": "M4 5h16v14H4zM4 9.700h16M4 14.300h16M10 5v4.700M15 9.700v4.600M9 9.700v4.600M12 14.300V19", "soft": "M12 9.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM12 3v1.500M12 19.500V21M3 12h1.500M19.500 12H21M5.600 5.600l1 1M17.400 17.400l1 1M5.600 18.400l1-1M17.400 6.600l1-1", "round": "M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"
 }
 
 static func icon(name: String, px := 22) -> Texture2D:
@@ -151,5 +157,6 @@ static func scroll(child: Control) -> ScrollContainer:
 	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	s.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	child.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	s.add_child(child)
+	s.add_child(child); s.scroll_deadzone = int(10 * S)
+	for b in child.find_children("*", "BaseButton", true, false): b.mouse_filter = Control.MOUSE_FILTER_PASS # so a finger that starts on a button can still scroll
 	return s

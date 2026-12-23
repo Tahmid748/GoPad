@@ -2,7 +2,9 @@
 # Usage: tools/run_test.sh --gopad-window=x,y,w,h | --gopad-ipad --gopad-screen=N
 # Runs on a temporary copy of the project, so your own level is never touched. Silent: no sound is played.
 G=${GODOT:-/c/godot/Engine/Godot_v4.8-stable_win64_console.exe}
-COPY=$(mktemp -d); trap 'rm -rf "$COPY"' EXIT
+COPY=$(mktemp -d); SLOT=""; trap 'rm -rf "$COPY"; [ -n "$SLOT" ] && rm -rf "$SLOT"' EXIT
+# At most 3 tests at once on this PC; the others wait. A place held for over 4 minutes was left behind.
+while [ -z "$SLOT" ]; do for i in 1 2 3; do D="${TMPDIR:-/tmp}/gopad_test_slot_$i"; [ -n "$(find "$D" -maxdepth 0 -mmin +4 2>/dev/null)" ] && rm -rf "$D"; mkdir "$D" 2>/dev/null && { SLOT="$D"; break; }; done; [ -n "$SLOT" ] || sleep 2; done
 cp -r "$(dirname "$0")/.." "$COPY/app"
 [ -f "$COPY/app/tools/test_level.tscn" ] && cp "$COPY/app/tools/test_level.tscn" "$COPY/app/island.tscn"
 # Results go to a folder of their own (GoPad test, or GoPad test $RUN), so two runs at once do not mix.

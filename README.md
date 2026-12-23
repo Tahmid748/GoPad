@@ -38,6 +38,24 @@ The bar above the iPad picks the model and size, rotates it, and switches to you
 
 To add an iPad model, add a line to `app/addons/gopad/ipad/devices.json`.
 
+## Make, paint and animate
+
+- **Make a 3D object:** open the drop-down and tap **Make**. Build it from shapes, reshape and paint it, then save it. It appears in **Add > Ready-made**.
+- **Paint:** select a 3D object, tap **Paint** and drag on it. See [MODELLER.md](MODELLER.md#9-painting).
+- **Node editors:** select a node and tap its button in the bottom bar.
+
+| Node | Button | What you do |
+|---|---|---|
+| AnimationPlayer | Animate | Move the marker, move the object, and the change is recorded |
+| AnimatedSprite2D, AnimatedSprite3D | Frames | Add pictures or cut up a sprite sheet |
+| TileMapLayer | Tiles | Paint the level with tiles |
+| Paths, polygons, lines, walkable areas | Edit points | Drag the dots |
+| CollisionShape2D, CollisionShape3D | Shape | Pick a shape, pull its dots, or fit it to the object |
+
+Every other node has a settings page in plain words. **All settings** opens Godot's full inspector.
+
+To add a node editor, extend `editors/editor.gd` and add a line to `editors/list.gd`.
+
 ## Blocks
 
 Every script opens as **Blocks** or **Code**, and you can switch at any time. Both show the same `.gd` file, so games made with blocks are normal GDScript.
@@ -57,10 +75,13 @@ To add a block, add a line to `app/addons/gopad/block_list.gd`. That line puts i
 | `view.gd`, `view3d.gd`, `view2d.gd` | Touch gestures, 3D view, 2D view |
 | `files_panel.gd`, `file_ops.gd` | Files browser; moving, copying and deleting while keeping links between files working |
 | `projects_panel.gd`, `project_ops.gd` | Project screen; making, copying, switching projects |
-| `node_list.gd` | Every kind of node, with search |
+| `node_list.gd`, `node_notes.gd`, `node_start.gd` | Every kind of node, with search; what each is for; how a new one starts |
+| `make_panel.gd` | Make: building and saving your own 3D objects |
+| `editors/` | Touch editors for animation, frames, tiles, points and shapes |
+| `outlines.gd` | Outlines and icons for things you can't see, such as sounds |
 | `script_view.gd` | Script editor and its focus mode |
 | `block_view.gd`, `blocks.gd`, `block_list.gd` | Blocks: the screen, turning code into blocks and back, and the list of blocks |
-| `settings_panel.gd`, `color_box.gd` | Simple settings with Godot's color picker, and Godot's full inspector |
+| `settings_panel.gd`, `node_props.gd`, `prop_row.gd`, `color_box.gd` | Simple settings with Godot's color picker, and Godot's full inspector |
 | `model/` | Reshape, the built-in modeller. See [MODELLER.md](MODELLER.md) |
 | `game_box.gd`, `live.gd` | Embeds the running game; sends level and script changes to it |
 | `ui.gd` | Colors, icons and shared controls |
@@ -78,7 +99,9 @@ AT=100,100 sh app/tools/run_test.sh --gopad-ipad --gopad-screen=0
 AT=100,100 sh app/tools/run_test.sh --gopad-ipad --gopad-screen=0 --files
 AT=100,100 sh app/tools/run_test.sh --gopad-ipad --gopad-screen=0 --projects
 AT=100,100 sh app/tools/run_test.sh --gopad-ipad --gopad-screen=0 --blocks
+# also: --model --make --paint --paint2 --animation --animation2 --frames --tiles --points --collision --settings --settings_all
 "$GODOT" --headless --path app -s res://tools/test_blocks.gd
+# also: test_nodes.gd test_shape.gd test_unwrap.gd
 ```
 
 `AT` is where the window first opens; `--gopad-screen` is the monitor number, starting at 0.

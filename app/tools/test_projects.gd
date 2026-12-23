@@ -33,7 +33,7 @@ func run_ipad() -> void:
 
 func second() -> void: # in the new project
 	var r: Node = g.root(); ok("new project opens in its level", r != null and r.name == "Level" and r.get_node_or_null("Player") != null, r); ok("same iPad as before", g.frame.index == 3, g.frame.index); ok("remembered", Pro.cfg().get_value("gopad", "last", "") == Pro.here())
-	await shot("k_level"); await tap(g.add_b); await wait(20); ok("sample objects are there", find_tile("Crate") != null and find_tile("Coin") != null); await shot("k_add"); g.sheet.hide()
+	await shot("k_level"); await tap(g.add_b); await wait(4); await tap(find("Ready-made", g.sheet)); await wait(20); ok("sample objects are there", find_tile("Crate") != null and find_tile("Coin") != null); await shot("k_add"); g.sheet.hide()
 	await tap(g.play_b)
 	for i in 24:
 		if g.live.linked: break

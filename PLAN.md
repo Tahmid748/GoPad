@@ -75,7 +75,7 @@ Order: **interface, then sideload test, then mechanics, then modeller.** Do not 
 ### Phase 1: Interface, on Windows (in progress)
 Built as a plugin inside Godot 4.8 (`app/addons/gopad`), so no engine build is needed yet. The same code goes into the iPad app later.
 
-- **Main screen:** only the scene, a top drop-down, Undo, Play and Add. Everything not needed all the time lives in the drop-down: 3D/2D switch, New scene, Files, Scripts, Save.
+- **Main screen:** only the scene, a top drop-down, Undo, Play and Add. Everything not needed all the time lives in the drop-down: 3D/2D/Make switch, New scene, Files, Scripts, Save.
 - **Nodes:** tucked off the left edge. A button there slides the list in and out. Tapping a node opens its settings, and nodes with a script have a button for it. Add node offers every kind of node, common ones first.
 - **Files:** folders and pictures of what is inside. New makes a folder, scene or script. Files can be renamed, moved in groups, copied and deleted, and links between them keep working.
 - **Moving:** drag an object to move it. Handles on the selected object lift it, move it sideways, turn it and resize it. No separate tools.
@@ -83,6 +83,8 @@ Built as a plugin inside Godot 4.8 (`app/addons/gopad`), so no engine build is n
 - **Gestures:** drag empty space to orbit, two fingers to pan and pinch, two- and three-finger tap to undo and redo, touch and hold to add.
 - **Script:** while typing, only the code and keyboard show. The other tools return when the keyboard closes.
 - **Blocks:** scripts can also be built by snapping blocks together. Blocks and Code are two views of the same GDScript file, so nothing is lost by switching.
+- **Make:** a place of its own to build a 3D object from shapes, reshape and paint it, and save it to Ready-made.
+- **Node editors:** animation, sprite frames, tiles, paths and collision shapes each have a touch editor. Every other node has a plain-word settings page.
 - **Play:** the game runs embedded in the same screen. The drop-down switches to 3D or 2D, which pauses the game, and edits reach it live. Going back to Game resumes it. (Windows only for now: on iPad this depends on section 3.)
 - **iPad Mode:** `GoPad iPad Mode.exe` shows GoPad inside a chosen iPad model on the PC, with touch and an on-screen keyboard. See `README.md`.
 - **Projects:** a full-screen page of pictures. Make a project from a starter, open, rename, copy or delete one, or bring in a normal Godot project. Changing project restarts the editor behind an "Opening" screen.
