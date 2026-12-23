@@ -21,6 +21,7 @@ Section 5 of `PLAN.md` gets updated when this branch merges, to avoid clashing w
 2. Pick **Faces**, **Edges** or **Points** along the bottom. Faces is the default.
 3. Tap to select, tap again to deselect. Selecting several needs no modifier key.
 4. Drag the arrow on the selection to move it. The bottom bar shows only the tools that fit the selection.
+   Pushing a face in shortens the walls around it. To dig a hole, Shrink first, then push.
 5. Tap **Done** to return to the level.
 
 Camera and undo gestures stay as they are now: drag empty space to orbit, two fingers to pan and pinch, two- and three-finger tap to undo and redo. Dragging on the object without touching a handle also orbits, so a missed tap never damages the model.
@@ -31,7 +32,7 @@ Camera and undo gestures stay as they are now: drag empty space to orbit, two fi
 | Edge, point | Move, Turn, Resize, Delete |
 | Nothing | Mirror, Snap on/off, Export |
 
-Snapping starts on, at 0.1 m, with a live measurement beside the finger.
+Snapping starts on, at 0.1 m (finer for Shrink and for small objects), with a live measurement beside the finger.
 
 ## 3. How it works
 
@@ -71,7 +72,7 @@ Each step ends with something that works and is tested.
 |---|---|---|
 | **1. Shape core** (done) | `shape.gd`: data, checks, basic shapes, conversion, baking, save and load | Every sample object converts and bakes to the same size; saving and reloading gives identical data |
 | **2. First pull** (done) | Reshape mode, face selection, Pull, Move, undo, Done | You can build a stepped, blocky shape in iPad Mode. A pointed roof needs step 4 |
-| **3. Full face tools** | Shrink, Turn, Resize, Delete, Colour, snapping | You can model and colour a chair |
+| **3. Full face tools** (done) | Shrink, Turn, Resize, Delete, Colour, snapping | You can model and colour a chair |
 | **4. Edges and points** | Selection with finger-sized targets, and their tools | You can shape a roof ridge or a rock |
 | **5. Finish** | Mirror, collision, glTF export, **Save as object** (adds it to the Add menu) | The exit check below passes |
 

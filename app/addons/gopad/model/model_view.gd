@@ -7,11 +7,13 @@ const Shape := preload("res://addons/gopad/model/shape.gd")
 const Ops := preload("res://addons/gopad/model/ops.gd")
 const FRONT := 1 << 20 # a layer only this view's front camera sees
 signal changed
+signal refused(why: String)
 
 var parts: Array[MeshInstance3D] = []
 var shape: Shape # null while you still have to choose a part
 var picks := []
 var tool := "pull"
+var coloring := false # the color row is open
 var shown: Mesh # the mesh our shape belongs to
 var front: SubViewport
 var front_cam: Camera3D
@@ -45,7 +47,7 @@ func start(n: Node, from: Control) -> String:
 		if no == "": parts.append(m)
 		else: why = no
 	if parts.is_empty(): return why
-	root = from.root; yaw = from.yaw; tilt = from.tilt; snap = from.snap; sel = null; shape = null; tool = "pull"
+	root = from.root; yaw = from.yaw; tilt = from.tilt; snap = from.snap; sel = null; shape = null; tool = "pull"; coloring = false
 	var w := root.get_viewport().find_world_3d(); port.world_3d = w; front.world_3d = w; cam.current = true; front_cam.current = true
 	front_cam.environment = clear_sky(w)
 	if parts.size() == 1: open(parts[0])
@@ -172,27 +174,44 @@ func use_tool(t: String) -> void: tool = t; make_room(); overlay.queue_redraw();
 # name -> {at: on screen, free: where it would be on an endless screen, axis: direction in the shape, pull: screen distance for one metre}
 func arrows() -> Dictionary:
 	if not has_sel() or shape == null or picks.is_empty(): return {}
-	var g: Array = Ops.groups(shape, picks)[0] if tool == "pull" else picks; var n := Ops.way(shape, g)
+	var n := Ops.way(shape, moving())
 	if n == Vector3.ZERO:
 		if tool == "pull": return {}
 		n = Vector3.UP
-	var out := {}; var mid := heart()
+	var mid := heart()
 	if cam.is_position_behind(mid): return {}
-	var at := cam.unproject_position(mid); var scale := size.y / (2 * tan(deg_to_rad(cam.fov) / 2) * maxf((mid - cam.global_position).dot(-cam.global_basis.z), .05))
+	var at := cam.unproject_position(mid); var out := {}
+	match tool:
+		"turn", "size":
+			var free := at + (Vector2(100, 0) if tool == "turn" else Vector2(72, 72)) * UI.S
+			return {tool: {"at": in_view(free), "free": free, "axis": n, "pull": Vector2.RIGHT}}
+		"shrink": # on the edge that is easiest to push, nearest the bottom of the screen
+			var best := -INF
+			for e: Array in Ops.rim(shape, moving()):
+				var axis := Ops.inwards(shape, e); var pull := on_screen(axis, mid); var spot := cam.unproject_position(sel.global_transform * ((shape.points[e[0]] + shape.points[e[1]]) / 2))
+				if pull.length() < 1: continue
+				var score := pull.length() / px_per_metre(mid) - pull.normalized().y * .2
+				if score > best: best = score; var free := spot - pull.normalized() * 34 * UI.S; out = {"in": {"at": in_view(free), "free": free, "axis": axis, "pull": pull}}
+			return out
 	var dirs := {"out": n}
 	if tool == "move": dirs.across = n.cross(Vector3.UP if absf(n.y) < .9 else Vector3.BACK).normalized(); dirs.along = n.cross(dirs.across).normalized()
+	var scale := px_per_metre(mid)
 	for k: String in dirs:
-		var axis: Vector3 = dirs[k]; var world: Vector3 = (sel.global_basis * axis).normalized()
-		# How the axis looks at this spot, without perspective: right and up on screen
-		var pull := Vector2(world.dot(cam.global_basis.x), -world.dot(cam.global_basis.y)) * scale
+		var axis: Vector3 = dirs[k]; var pull := on_screen(axis, mid)
 		if pull.length() < scale * .3: # it points at you or away: use a slanted arrow instead
-			pull = Vector2(-.7, .7) * scale * (1.0 if world.dot(cam.global_basis.z) >= 0 else -1.0)
+			pull = Vector2(-.7, .7) * scale * (1.0 if (sel.global_basis * axis).dot(cam.global_basis.z) >= 0 else -1.0)
 		elif k != "out" and (pull.x < -.01 or (absf(pull.x) <= .01 and pull.y > 0)): pull = -pull; axis = -axis
 		var free := at + pull.normalized() * 88 * UI.S
 		for o in out: if out[o].free.distance_to(free) < 50 * UI.S: free = at + pull.normalized() * 148 * UI.S
 		out[k] = {"at": in_view(free), "free": free, "axis": axis, "pull": pull}
 	return out
-func heart() -> Vector3: return sel.global_transform * Ops.middle(shape, Ops.groups(shape, picks)[0] if tool == "pull" else picks)
+func px_per_metre(p: Vector3) -> float: return size.y / (2 * tan(deg_to_rad(cam.fov) / 2) * maxf((p - cam.global_position).dot(-cam.global_basis.z), .05))
+# How far one metre along an axis goes on screen at this spot, leaving out perspective.
+func on_screen(axis: Vector3, p: Vector3) -> Vector2:
+	var world: Vector3 = (sel.global_basis * axis).normalized(); return Vector2(world.dot(cam.global_basis.x), -world.dot(cam.global_basis.y)) * px_per_metre(p)
+# Pull and Shrink treat separate groups of faces on their own; the arrow belongs to the first.
+func moving() -> Array: return Ops.groups(shape, picks)[0] if tool in ["pull", "shrink"] else picks
+func heart() -> Vector3: return sel.global_transform * Ops.middle(shape, moving())
 func handles() -> Dictionary:
 	var a := arrows(); var out := {}
 	for k in a: out[k] = a[k].at
@@ -205,24 +224,57 @@ func state(n: Node) -> Dictionary:
 	return out
 
 func start_edit(p: Vector2, mode: String) -> void:
-	ed = arrows().get(mode, {}); ed.at = p; ed.mode = mode; ed.base = shape; ed.room = Ops.room(shape, picks); ed.amount = 0.0
+	ed = arrows().get(mode, {}); ed.at = p; ed.mode = mode; ed.base = shape; ed.tip = ""; ed.room = Ops.room(shape, picks); ed.amount = 0.0
 	ed.long = (sel.global_basis * ed.axis).length() # metres in the level for one unit in the shape
-	one.word = tool.capitalize()
+	one.word = {"size": "Resize"}.get(tool, tool.capitalize())
 
 func edit(p: Vector2) -> void: finger = p
 
 func follow(p: Vector2) -> void:
 	if one.get("kind") != "edit" or ed.is_empty(): return
-	var by: float = (p - ed.at).dot(ed.pull) / ed.pull.length_squared()
-	if snap: by = snappedf(by, .1)
-	var unit: float = by / ed.long
-	if ed.mode == "out" and unit < 0: unit = maxf(unit, -maxf(ed.room - .02 / ed.long, 0)); by = unit * ed.long
-	tip = "%s m" % snappedf(by, .01); tip_at = in_view(arrows().get(ed.mode, {"at": p}).at - Vector2(0, 34) * UI.S)
-	if is_equal_approx(unit, ed.amount): return
-	var next: Shape = Ops.pull(ed.base, picks, unit) if tool == "pull" else Ops.shift(ed.base, picks, ed.axis * unit)
-	if is_zero_approx(unit): put_back(); ed.amount = 0.0; return
-	if not next.problems().is_empty(): return # keep the last good shape
-	ed.amount = unit; shape = next; put(next.bake()); redraw()
+	var d: Vector2 = p - ed.at; var next: Shape; var amount := 0.0
+	match ed.mode:
+		"turn":
+			amount = d.x * .012 / UI.S
+			if snap: amount = snappedf(amount, PI / 12)
+			tip = "%d°" % roundi(rad_to_deg(amount))
+		"size":
+			amount = clampf((d.x + d.y) * .005 / UI.S, -.95, 9)
+			if snap: amount = maxf(snappedf(amount, .1), -.9)
+			tip = "%d%%" % roundi((1 + amount) * 100)
+		_:
+			var by: float = d.dot(ed.pull) / ed.pull.length_squared()
+			if snap: by = snappedf(by, step() * (.5 if tool == "shrink" else 1.0))
+			amount = by / ed.long
+			if ed.mode == "out" and amount < 0: amount = maxf(amount, -maxf(ed.room - .02 / ed.long, 0))
+			if ed.mode == "in": amount = maxf(amount, 0)
+			tip = "%s m" % snappedf(amount * ed.long, .01)
+	if not is_equal_approx(amount, ed.amount):
+		if is_zero_approx(amount): put_back(); ed.amount = 0.0
+		else:
+			match tool:
+				"pull": next = Ops.pull(ed.base, picks, amount)
+				"shrink": next = Ops.shrink(ed.base, picks, amount)
+				"turn": next = Ops.turn(ed.base, picks, ed.axis, amount)
+				"size": next = Ops.resize(ed.base, picks, 1 + amount)
+				_: next = Ops.shift(ed.base, picks, ed.axis * amount)
+			if next == null or not next.problems().is_empty(): tip = ed.tip # no room: stay at the last good shape
+			else: ed.amount = amount; shape = next; put(next.bake()); redraw()
+	ed.tip = tip; tip_at = in_view(arrows().get(ed.mode, {"at": p}).at - Vector2(0, 34) * UI.S); overlay.queue_redraw()
+
+# Small things need smaller steps.
+func step() -> float: return .1 if bounds(sel).get_longest_axis_size() >= .5 else .02
+
+# A change made with one tap.
+func apply(word: String, next: Shape) -> void:
+	if next == null or not next.problems().is_empty(): return
+	var before := state(sel); shape = next; put(next.bake()); redraw(); committed.emit("%s %s" % [word, sel.name], sel, before); changed.emit()
+func delete() -> void:
+	var next := Ops.remove(shape, picks)
+	if next == null: refused.emit("Keep at least one face"); return
+	picks = []; apply("Delete faces", next)
+func show_colors() -> void: coloring = not coloring; changed.emit()
+func paint_faces(c: Color) -> void: apply("Color", Ops.color(shape, picks, c))
 
 func put(m: ArrayMesh) -> void: # the new mesh carries its own materials
 	sel.mesh = m; shown = m
@@ -249,10 +301,11 @@ func paint() -> void:
 	for k in a:
 		if one.get("kind") == "edit" and ed.mode != k: continue
 		var p: Vector2 = a[k].at; var d: Vector2 = a[k].pull.normalized(); var r := 21 * UI.S
-		overlay.draw_line(mid, p, UI.ACCENT, 3 * UI.S, true)
+		if k in ["turn", "size"]: draw_handle(p, k); continue
+		if k != "in": overlay.draw_line(mid, p, UI.ACCENT, 3 * UI.S, true)
 		overlay.draw_circle(p, r + 2 * UI.S, Color(0, 0, 0, .35), true, -1, true)
-		overlay.draw_circle(p, r, UI.ACCENT if k == "out" else UI.PANEL, true, -1, true)
-		var ink := UI.ON if k == "out" else UI.INK; var side := d.orthogonal() * 6 * UI.S
+		overlay.draw_circle(p, r, UI.ACCENT if k in ["out", "in"] else UI.PANEL, true, -1, true)
+		var ink := UI.ON if k in ["out", "in"] else UI.INK; var side := d.orthogonal() * 6 * UI.S
 		overlay.draw_polyline([p + d * 1 * UI.S + side, p + d * 8 * UI.S, p + d * 1 * UI.S - side], ink, 2.500 * UI.S, true)
 		overlay.draw_line(p - d * 8 * UI.S, p + d * 8 * UI.S, ink, 2.500 * UI.S, true)
 	overlay.draw_circle(mid, 5 * UI.S, UI.ACCENT, true, -1, true)

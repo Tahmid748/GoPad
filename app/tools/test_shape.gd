@@ -49,7 +49,7 @@ func corners(s: RefCounted) -> Dictionary:
 	return out
 
 func _init() -> void:
-	basics(); samples(); odd_ones(); damage(); pulls(); wild(); speed()
+	basics(); samples(); odd_ones(); damage(); pulls(); reshapes(); wild(); speed()
 	print("SHAPE TESTS: %d passed, %d failed" % [passes, fails])
 	quit(1 if fails else 0)
 
@@ -125,13 +125,29 @@ func pulls() -> void:
 	ok("pull out grows", is_equal_approx(measure(a.bake()).volume, 1.5) and a.faces.size() == 10 and a.points.size() == 12, [a.faces.size(), a.points.size()])
 	ok("pulled face stays picked", a.normal(top).y > .99 and is_equal_approx(a.center(top).y, 1.0))
 	ok("the original is untouched", s.same_as(keep))
-	var c: RefCounted = Ops.pull(s, [top], -.4); sound("push in", c); ok("push in shrinks", is_equal_approx(measure(c.bake()).volume, .6), measure(c.bake()))
+	var c: RefCounted = Ops.pull(s, [top], -.4); sound("push in", c); ok("push in leaves no thin rim", c.faces.size() == 6 and is_equal_approx(measure(c.bake()).area, 4.4), c.faces.size()); ok("push in shrinks", is_equal_approx(measure(c.bake()).volume, .6), measure(c.bake()))
 	var two: RefCounted = Ops.pull(s, [top, right], .5); sound("two joined faces", two); ok("joined faces share walls", two.faces.size() == 12, two.faces.size())
 	var far: RefCounted = Ops.pull(s, [top, low], .5); sound("two far faces", far); ok("far faces go their own way", is_equal_approx(measure(far.bake()).volume, 2.0))
 	ok("pulling everything changes nothing", Ops.pull(s, range(6), .5).same_as(s) and Ops.pull(s, [], .5).same_as(s) and Ops.pull(s, [top], 0.0).same_as(s))
 	ok("room inwards", is_equal_approx(Ops.room(s, [top]), 1.0), Ops.room(s, [top]))
 	var m: RefCounted = Ops.shift(s, [top], Vector3(.3, .5, 0)); sound("move", m); ok("move adds nothing", m.faces.size() == 6 and is_equal_approx(measure(m.bake()).volume, 1.5))
 	s.materials.append(null); s.mats[top] = 1; var d: RefCounted = Ops.pull(s, [top], .5); ok("walls keep the face's color", d.mats.count(1) == 5, d.mats)
+
+func reshapes() -> void:
+	var s: RefCounted = Shape.from_mesh(BoxMesh.new()); var keep: RefCounted = s.copy(); var top := facing(s, Vector3.UP); var right := facing(s, Vector3.RIGHT)
+	var a: RefCounted = Ops.shrink(s, [top], .2); sound("shrink", a); var q := measure(a.bake())
+	ok("shrink makes a frame", a.faces.size() == 10 and is_equal_approx(a.area_of(a.faces[top]).length(), .36) and is_equal_approx(q.area, 6.0) and is_equal_approx(q.volume, 1.0), [a.faces.size(), q])
+	var u0 := 0.0; for f in range(6, 10): u0 += a.uvs[f][0].distance_to(a.uvs[f][1])
+	ok("shrink keeps the texture still", u0 > 0 and Ops.uv_at(s, top, a.points[a.faces[top][0]]).is_equal_approx(a.uvs[top][0]) and Ops.uv_at(s, top, s.points[s.faces[top][2]]).is_equal_approx(s.uvs[top][2]))
+	ok("shrink stops when there is no room", Ops.shrink(s, [top], .5) == null and Ops.shrink(s, [top], .7) == null and Ops.shrink(s, [top], .49) != null)
+	var pit: RefCounted = Ops.pull(a, [top], -.5); sound("pit", pit); ok("pushing the inner face digs a hole", is_equal_approx(measure(pit.bake()).volume, 1 - .36 * .5), measure(pit.bake()))
+	var two: RefCounted = Ops.shrink(s, [top, right], .2); sound("shrink around a corner", two); ok("joined faces share one frame", two.faces.size() == 12, two.faces.size())
+	var stack: RefCounted = Ops.pull(s, [top], .5); ok("walls limit pushing", is_equal_approx(Ops.room(stack, [top]), .5), Ops.room(stack, [top]))
+	var t: RefCounted = Ops.turn(s, [top], Vector3.UP, PI / 4); sound("turn", t); ok("turn keeps height and size", is_equal_approx(t.center(top).y, .5) and is_equal_approx(t.area_of(t.faces[top]).length(), 1.0))
+	var z: RefCounted = Ops.resize(s, [top], .5); sound("resize", z); ok("resize tapers", is_equal_approx(z.area_of(z.faces[top]).length(), .25) and is_equal_approx(measure(z.bake()).volume, 7.0 / 12), measure(z.bake()))
+	var d: RefCounted = Ops.remove(s, [top, right]); ok("delete leaves a hole", d.faces.size() == 4 and d.problems().is_empty() and not d.is_closed()); ok("can't delete everything", Ops.remove(s, range(6)) == null)
+	var c: RefCounted = Ops.color(s, [top], Color.RED); c = Ops.color(c, [right], Color.RED); var b: ArrayMesh = c.bake(); ok("same color shares a material", b.get_surface_count() == 2 and c.mats[top] == c.mats[right] and b.surface_get_material(1).albedo_color == Color.RED)
+	c = Ops.color(c, range(6), Color.BLUE); ok("coloring all leaves one material", c.bake().get_surface_count() == 1); ok("the original is still untouched", s.same_as(keep))
 
 # Many random pulls and moves in a row. The seed is fixed, so a failure can be repeated.
 func wild() -> void:
@@ -141,11 +157,19 @@ func wild() -> void:
 		for i in 15:
 			var picked := []
 			for k in r.randi_range(1, 3): var f := r.randi_range(0, s.faces.size() - 1); if not f in picked: picked.append(f)
-			var was: RefCounted = s.copy(); var by := r.randf_range(-.2, .6); var n: RefCounted = Ops.pull(s, picked, by) if r.randf() < .7 else Ops.shift(s, picked, Vector3(r.randf_range(-.2, .2), r.randf_range(-.2, .2), .1))
+			var was: RefCounted = s.copy(); var by := r.randf_range(-.2, .6); var n: RefCounted
+			match r.randi_range(0, 5):
+				0, 1: n = Ops.pull(s, picked, maxf(by, -Ops.room(s, picked) * .9))
+				2: n = Ops.shift(s, picked, Vector3(r.randf_range(-.2, .2), r.randf_range(-.2, .2), .1))
+				3: n = Ops.shrink(s, picked, r.randf_range(.01, .1))
+				4: n = Ops.turn(s, picked, Vector3.UP, r.randf_range(-.5, .5))
+				5: n = Ops.color(Ops.resize(s, picked, r.randf_range(.6, 1.3)), picked, [Color.RED, Color.GREEN][i % 2])
+			ok("refusing leaves the original alone", n != null or s.same_as(was))
+			if n == null: continue
 			ok("random step leaves the original alone", s.same_as(was)); ok("random step stays closed", n.is_closed(), [run, i])
 			if not n.problems().is_empty(): continue # the screen refuses these too
-			var again: RefCounted = Shape.from_mesh(n.bake()); ok("random step saves", again != null and again.same_as(n), [run, i]); s = n; steps += 1
-	ok("random steps mostly work", steps > 400, steps)
+			var again: RefCounted = Shape.from_mesh(n.bake()); ok("random step saves", again != null and again.faces == n.faces and again.points == n.points and again.uvs == n.uvs, [run, i]); s = again; steps += 1
+	ok("random steps mostly work", steps > 350, steps)
 
 func speed() -> void:
 	var m := SphereMesh.new(); m.radial_segments = 50; m.rings = 39

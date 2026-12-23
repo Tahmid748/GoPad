@@ -58,7 +58,7 @@ func _ready() -> void:
 		if v != vm: v.picked.connect(select); v.add_wanted.connect(func(p): add_at = p; open_add())
 		v.committed.connect(commit); v.undo_wanted.connect(undo); v.redo_wanted.connect(redo)
 		v.touched.connect(func(): tray.hide(); toast_l.hide(); grab_focus())
-	vm.hide(); vm.changed.connect(refresh)
+	vm.hide(); vm.changed.connect(refresh); vm.refused.connect(toast)
 	focus_mode = FOCUS_ALL; add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	build(); set_flat(false)
 	take_over.call_deferred()
@@ -501,6 +501,7 @@ func _input(e: InputEvent) -> void:
 	elif cmd and e.keycode == KEY_Y: redo()
 	elif vm.visible and not cmd:
 		if e.keycode == KEY_ESCAPE: end_reshape()
+		elif e.keycode in [KEY_DELETE, KEY_BACKSPACE] and vm.shape and vm.picks: vm.delete()
 		elif e.keycode == KEY_F: vm.look_at_it() # other keys stop here, or Godot's own Delete would answer
 	elif cmd and e.keycode == KEY_S: save(); toast("Saved")
 	elif cmd and e.keycode == KEY_D and not vm.visible and sel and sel != root(): copy()

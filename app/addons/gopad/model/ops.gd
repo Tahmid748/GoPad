@@ -30,7 +30,18 @@ static func middle(s: Shape, group: Array) -> Vector3:
 	for f: int in group: sum += s.center(f)
 	return sum / maxi(group.size(), 1)
 
-# How far these faces can go inwards before they come out of the other side.
+# True if everything around these faces runs straight along n. Pushing them in then only shortens those walls;
+# growing new ones would leave a paper-thin rim standing.
+static func slides(s: Shape, group: Array, n: Vector3) -> bool:
+	return around(s, group).all(func(f): return absf(s.normal(f).dot(n)) < .001)
+static func around(s: Shape, group: Array) -> Array:
+	var use := s.edge_uses(); var out := {}
+	for f: int in group:
+		var c := s.faces[f]
+		for k in c.size(): for o: int in use.get(Vector2i(c[(k + 1) % c.size()], c[k]), []): if not o in group: out[o] = true
+	return out.keys()
+
+# How far these faces can go inwards before they come out of the other side, or use up the walls around them.
 static func room(s: Shape, picked: Array) -> float:
 	var least := INF
 	for g in groups(s, picked):
@@ -39,6 +50,10 @@ static func room(s: Shape, picked: Array) -> float:
 		for p in s.points: low = minf(low, p.dot(n))
 		for f: int in g: for p in s.faces[f]: cap = minf(cap, s.points[p].dot(n))
 		least = minf(least, cap - low)
+		if slides(s, g, n):
+			for o: int in around(s, g): for p in s.faces[o]:
+				var gap := cap - s.points[p].dot(n)
+				if gap > .00001: least = minf(least, gap)
 	return 0.0 if least == INF else least
 
 # Extrude: the faces move out (or in, if by is negative) and new walls grow around them.
@@ -48,6 +63,10 @@ static func pull(s: Shape, picked: Array, by: float) -> Shape:
 	for g in groups(s, picked):
 		var n := way(s, g)
 		if n == Vector3.ZERO: continue
+		if by < 0 and slides(s, g, n):
+			var moved := {}
+			for f: int in g: for p in s.faces[f]: if not moved.has(p): moved[p] = true; out.points[p] += n * by
+			continue
 		var inside := {}; var lifted := {}
 		for f: int in g: for k in s.faces[f].size(): inside[Vector2i(s.faces[f][k], s.faces[f][(k + 1) % s.faces[f].size()])] = true
 		for f: int in g:
@@ -75,3 +94,92 @@ static func shift(s: Shape, picked: Array, by: Vector3) -> Shape:
 		for p in s.faces[f]:
 			if not done.has(p): done[p] = true; out.points[p] += by
 	return out
+
+# Inset: a smaller copy of the faces inside a border, like a picture in its frame. Null if there is no room for it.
+static func shrink(s: Shape, picked: Array, by: float) -> Shape:
+	var out := s.copy()
+	if by <= .000001: return out
+	for g in groups(s, picked):
+		if not frame(s, out, g, by):
+			return null
+	out.tidy()
+	return out
+
+static func frame(s: Shape, out: Shape, group: Array, by: float) -> bool:
+	var edges := rim(s, group); var next := {}; var prev := {}
+	for e: Array in edges:
+		if next.has(e[0]): # the outline touches itself here, so give each face its own frame
+			for f: int in group: if group.size() < 2 or not frame(s, out, [f], by): return false
+			return true
+		next[e[0]] = e; prev[e[1]] = e
+	if edges.is_empty(): return false
+	var to := {}
+	for p: int in next:
+		var a := inwards(s, prev[p]); var b := inwards(s, next[p]); var open := 1.0 + a.dot(b)
+		if open < .02: return false
+		to[p] = out.points.size(); out.points.append(s.points[p] + (a + b) * by / open)
+	for e: Array in edges: # an edge that turned around means the frame is too wide
+		if (out.points[to[e[1]]] - out.points[to[e[0]]]).dot(s.points[e[1]] - s.points[e[0]]) <= .0000001: return false
+	for f: int in group:
+		var c := s.faces[f].duplicate(); var u := s.uvs[f].duplicate()
+		for k in c.size(): if to.has(c[k]): c[k] = to[c[k]]; u[k] = uv_at(s, f, out.points[c[k]])
+		out.faces[f] = c; out.uvs[f] = u
+	for e: Array in edges:
+		var f: int = e[2]; var c := s.faces[f]
+		out.faces.append(PackedInt32Array([e[0], e[1], to[e[1]], to[e[0]]])); out.mats.append(s.mats[f])
+		out.uvs.append(PackedVector2Array([s.uvs[f][c.find(e[0])], s.uvs[f][c.find(e[1])], uv_at(s, f, out.points[to[e[1]]]), uv_at(s, f, out.points[to[e[0]]])]))
+	return true
+
+# The outer edges of a group, as [from, to, face].
+static func rim(s: Shape, group: Array) -> Array:
+	var inside := {}; var out := []
+	for f: int in group: for k in s.faces[f].size(): inside[Vector2i(s.faces[f][k], s.faces[f][(k + 1) % s.faces[f].size()])] = f
+	for e: Vector2i in inside: if not inside.has(Vector2i(e.y, e.x)): out.append([e.x, e.y, inside[e]])
+	return out
+# From an outer edge towards the middle of its face.
+static func inwards(s: Shape, e: Array) -> Vector3:
+	return (s.points[e[1]] - s.points[e[0]]).cross(s.normal(e[2])).normalized()
+
+# Where a spot on a face falls in its texture.
+static func uv_at(s: Shape, f: int, p: Vector3) -> Vector2:
+	var c := s.faces[f]; var u := s.uvs[f]; var a := s.points[c[0]]
+	for k in range(1, c.size() - 1):
+		var x := s.points[c[k]] - a; var y := s.points[c[k + 1]] - a; var n := x.cross(y); var big := n.length_squared()
+		if big < .0000000001 * x.length_squared() * y.length_squared() or big == 0: continue
+		return u[0] + (u[k] - u[0]) * (p - a).cross(y).dot(n) / big + (u[k + 1] - u[0]) * x.cross(p - a).dot(n) / big
+	return u[0]
+
+static func change_points(s: Shape, picked: Array, how: Callable) -> Shape:
+	var out := s.copy(); var done := {}
+	for f: int in picked: for p in s.faces[f]: if not done.has(p): done[p] = true; out.points[p] = how.call(s.points[p])
+	return out
+static func turn(s: Shape, picked: Array, axis: Vector3, angle: float) -> Shape:
+	var mid := middle(s, picked); return change_points(s, picked, func(p): return mid + (p - mid).rotated(axis, angle))
+static func resize(s: Shape, picked: Array, times: float) -> Shape:
+	var mid := middle(s, picked); return change_points(s, picked, func(p): return mid + (p - mid) * times)
+
+# Leaves a hole. Null if nothing would be left.
+static func remove(s: Shape, picked: Array) -> Shape:
+	if picked.size() >= s.faces.size(): return null
+	var out := s.copy(); var order := picked.duplicate(); order.sort(); order.reverse()
+	for f: int in order: out.faces.remove_at(f); out.uvs.remove_at(f); out.mats.remove_at(f)
+	out.tidy()
+	return out
+
+# Other faces that share the material keep theirs. The same color twice shares one material.
+static func color(s: Shape, picked: Array, c: Color) -> Shape:
+	var out := s.copy(); var made := {}
+	for f: int in picked:
+		var was := s.mats[f]
+		if not made.has(was):
+			var m: StandardMaterial3D = s.materials[was].duplicate() if s.materials[was] is StandardMaterial3D else StandardMaterial3D.new()
+			m.albedo_color = c; made[was] = -1
+			for i in out.materials.size(): if twins(out.materials[i], m): made[was] = i
+			if made[was] < 0: made[was] = out.materials.size(); out.materials.append(m)
+		out.mats[f] = made[was]
+	return out
+static func twins(a: Material, b: Material) -> bool:
+	if not a is StandardMaterial3D: return false
+	for p in b.get_property_list():
+		if p.usage & PROPERTY_USAGE_STORAGE and not p.name in ["resource_path", "resource_name", "resource_local_to_scene", "resource_scene_unique_id"] and a.get(p.name) != b.get(p.name): return false
+	return true

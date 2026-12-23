@@ -27,7 +27,7 @@ func run(shell: Control) -> void:
 	var yaw: float = v.yaw; var top := face_to(Vector3.UP)
 	await drag(on_face(top), on_face(top) + Vector2(60, 0)); ok("dragging the object looks around", v.yaw != yaw and v.picks.is_empty() and m.mesh == first); v.yaw = yaw; v.aim()
 	await click(on_face(top)); ok("tap picks a face", v.picks == [top], v.picks); await click(on_face(top)); ok("tap again lets go", v.picks.is_empty())
-	await click(on_face(top)); await shot(tag + "3_picked"); ok("tools appear", find("Pull", g.bar) != null and find("Move", g.bar) != null)
+	await click(on_face(top)); await shot(tag + "3_picked"); ok("tools appear", tool_b("Pull") != null and tool_b("Move") != null)
 	var a: Dictionary = v.arrows().out; var from: Vector2 = p2(a.at); mouse(from, true); await wait(2)
 	for i in range(1, 9): var e := InputEventMouseMotion.new(); e.position = from.lerp(p2(a.at + a.pull * .8), i / 8.0); e.button_mask = 1; w.push_input(e, true); await wait(1)
 	await shot(tag + "4_pulling"); ok("shape follows the finger", is_equal_approx(tall(), 1.8), tall()); mouse(p2(a.at + a.pull * .8), false); await settle()
@@ -37,9 +37,9 @@ func run(shell: Control) -> void:
 	g.redo(); await wait(); ok("redo", is_equal_approx(tall(), 1.8) and v.shape.faces.size() == 10)
 	var kept := m.mesh; from = p2(v.arrows().out.at); mouse(from, true); await wait(2); var e2 := InputEventMouseMotion.new(); e2.position = from - Vector2(0, 90); e2.button_mask = 1; w.push_input(e2, true); await wait(3)
 	var mid := m.mesh; mouse(from, false); await wait(3); ok("dragging back makes no change", mid != kept and m.mesh == kept, [mid, m.mesh])
-	await hit_b(find("Move", g.bar)); await settle(); ok("Move has three arrows", v.arrows().size() == 3 and v.fits(), v.arrows().keys()); await shot(tag + "5_move")
+	await hit_b(tool_b("Move")); await settle(); ok("Move has three arrows", v.arrows().size() == 3 and v.fits(), v.arrows().keys()); await shot(tag + "5_move")
 	await pull("across", .3); ok("move slants", v.shape.faces.size() == 10 and m.mesh.get_aabb().size.x + m.mesh.get_aabb().size.z > 2.2, m.mesh.get_aabb()); g.undo(); await wait()
-	await hit_b(find("Pull", g.bar)); await click(on_face(top)); ok("undo keeps Pull usable", v.picks.is_empty())
+	await hit_b(tool_b("Pull")); await click(on_face(top)); ok("undo keeps Pull usable", v.picks.is_empty())
 	var side := -1; var near := INF
 	for i in v.shape.faces.size():
 		if absf(v.shape.normal(i).y) < .1 and v.face_at(v.cam.unproject_position(m.global_transform * v.shape.center(i))) == i:
@@ -51,16 +51,43 @@ func run(shell: Control) -> void:
 	var done := m.mesh; await hit_b(find("Done", g.bar)); await wait(5); ok("Done returns to the level", g.v3.visible and not v.visible and g.sel == c and m.mesh == done and g.add_b.is_visible_in_tree()); await shot(tag + "7_done")
 	g.copy(); await wait(); var twin: MeshInstance3D = g.sel.get_node("Main"); g.reshape(); await wait(); await click(on_face(face_to(Vector3.UP))); await pull("out", .4); ok("copies stay apart", m.mesh == done and twin.mesh != done); await hit_b(find("Done", g.bar))
 	g.select(c); g.reshape(); await wait(); ok("reshaping again keeps the shape", v.shape.faces.size() == Array(done.get_meta("gopad_model").sizes).size()); await click(on_face(face_to(Vector3.UP)))
-	var esc := InputEventKey.new(); esc.keycode = KEY_DELETE; esc.pressed = true; w.push_input(esc, true); await wait(); ok("Delete key spares the object", is_instance_valid(c) and c.is_inside_tree() and v.visible and EditorInterface.get_base_control().find_children("*", "ConfirmationDialog", true, false).all(func(d): return not d.visible)); g.end_reshape(); await wait()
-	var crate: Node3D = r.get_node("Crate"); g.select(crate); g.reshape(); await wait(5); ok("several parts: asks which", v.shape == null and find("Pull", g.bar) == null); await shot(tag + "8_parts")
+	var had: int = v.shape.faces.size()
+	var esc := InputEventKey.new(); esc.keycode = KEY_DELETE; esc.pressed = true
+	if g.frame: g.frame.keyboard.enabled = false # the "PC keyboard" switch
+	w.push_input(esc, true); await wait()
+	if g.frame: g.frame.keyboard.enabled = true
+	ok("Delete key removes the face, not the object", v.shape.faces.size() == had - 1 and is_instance_valid(c) and c.is_inside_tree() and v.visible and EditorInterface.get_base_control().find_children("*", "ConfirmationDialog", true, false).all(func(d): return not d.visible)); g.undo(); g.end_reshape(); await wait()
+	var crate: Node3D = r.get_node("Crate"); g.select(crate); g.reshape(); await wait(5); ok("several parts: asks which", v.shape == null and tool_b("Pull") == null); await shot(tag + "8_parts")
 	await click(p2(v.cam.unproject_position(crate.global_transform * Vector3(0, .5, .45)))); ok("tapping picks a part", v.shape != null and v.sel.get_parent() == crate, v.sel); await shot(tag + "9_part"); g.end_reshape()
 	g.select(r.get_node("Player")); g.reshape(); await wait(); ok("scripted objects are refused", not v.visible and g.toast_l.visible, g.toast_l.get_child(0).get_child(0).text)
 	g.select(c); g.reshape(); await wait(); g.undo(); g.undo(); g.undo(); g.undo(); g.undo(); await wait(); ok("undoing the object itself leaves Reshape", not c.is_inside_tree() and not v.visible and g.v3.visible, [c.is_inside_tree(), v.visible])
 	for i in 5: g.redo()
 	await wait(); g.save(); await wait(20); var file: Node = ResourceLoader.load(r.scene_file_path, "", ResourceLoader.CACHE_MODE_IGNORE).instantiate(); var saved: MeshInstance3D = file.get_node(r.get_path_to(m))
 	ok("saved in the level", saved.mesh is ArrayMesh and saved.mesh.has_meta("gopad_model") and saved.mesh.get_aabb().is_equal_approx(m.mesh.get_aabb())); file.free()
+	await chair(tag)
 	if not OS.get_cmdline_user_args().has("--no-play"): await in_game()
 	g.select(null); say("DONE fails=%d" % fails); await wait(10); g.get_tree().quit()
+
+# Builds a chair on one leg from a cube, using every face tool.
+func use(t: String) -> void: await hit_b(tool_b(t)); await settle()
+func tool_b(t: String) -> Button:
+	for b in g.bar.find_children("*", "Button", true, false): if b.tooltip_text == t: return b
+	return null
+func only(i: int) -> void:
+	g.vm.picks = [i]; g.vm.redraw(); g.vm.make_room(); g.vm.changed.emit(); await settle()
+func chair(tag: String) -> void:
+	g.select(null); g.add_at = g.v3.cam.unproject_position(Vector3(4, 0, 3)); g.add_object("res://objects/cube.tscn"); await wait(); g.sel.position = Vector3(1, 2, 4)
+	var v: Control = g.vm; g.reshape(); await settle(); var m: MeshInstance3D = v.sel
+	await click(on_face(face_to(Vector3.UP))); var top: int = v.picks[0]; await pull("out", -.8); ok("pushing the top makes a slab", v.shape.faces.size() == 6 and is_equal_approx(tall(), .2), [v.shape.faces.size(), tall()])
+	await use("Shrink"); ok("Shrink has one arrow", v.arrows().keys() == ["in"]); await shot(tag + "chair_1_shrink"); await pull("in", .2); ok("shrink", v.shape.faces.size() == 10 and is_equal_approx(v.shape.area_of(v.shape.faces[top]).length(), .36), v.shape.area_of(v.shape.faces[top]).length())
+	g.undo(); await wait(); ok("undo shrink", v.shape.faces.size() == 6); g.redo(); await wait()
+	await use("Resize"); var a: Dictionary = v.arrows().size; await drag(p2(a.at), p2(a.at + Vector2(20, 20) * v.UI.S)); ok("resize", is_equal_approx(v.shape.area_of(v.shape.faces[top]).length(), .36 * 1.44), v.shape.area_of(v.shape.faces[top]).length()); g.undo(); await wait()
+	await use("Turn"); a = v.arrows().turn; await drag(p2(a.at), p2(a.at + Vector2(PI / 12 * 2 / .012, 0) * v.UI.S)); ok("turn", v.shape.faces.size() == 10 and not v.shape.points[v.shape.faces[top][0]].is_equal_approx(m.mesh.get_meta("gopad_model").points[0]) and v.shape.problems().is_empty()); await shot(tag + "chair_2_turn"); g.undo(); await wait()
+	await use("Pull"); await pull("out", .8); ok("back rises", is_equal_approx(tall(), 1.0), tall())
+	await use("Color"); await wait(); await shot(tag + "chair_3_colors"); var sw: Button = tool_b("#3d8062"); await hit_b(sw); ok("color one face", m.mesh.get_surface_count() == 2 and m.mesh.surface_get_material(1).albedo_color.is_equal_approx(Color("3d8062"))); await hit_b(tool_b("#3d8062")); ok("same color again shares it", m.mesh.get_surface_count() == 2)
+	await use("Color"); v.tilt = -.5; v.aim(); await click(on_face(face_to(Vector3.DOWN))); ok("underside can be reached", face_to(Vector3.DOWN) in v.picks); await only(face_to(Vector3.DOWN)); await use("Shrink"); await pull("in", .4); await use("Pull"); await pull("out", .6); ok("leg grows down", is_equal_approx(tall(), 1.6), tall()); ok("chair is sound", v.shape.problems().is_empty() and v.shape.is_closed(), v.shape.problems())
+	v.tilt = .35; v.aim(); await shot(tag + "chair_4"); var n: int = v.shape.faces.size(); await only(top); await hit_b(tool_b("Delete")); ok("delete a face", v.shape.faces.size() == n - 1 and v.picks.is_empty()); g.undo(); await wait(); ok("undo delete", v.shape.faces.size() == n)
+	await hit_b(find("Done", g.bar)); await wait()
 
 func in_game() -> void:
 	var c: Node3D = g.root().get_node("Crate 3"); await hit_b(g.play_b)
