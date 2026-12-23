@@ -157,7 +157,10 @@ func simple(n: Node) -> void:
 	if p.late:
 		var b := UI.button("Less" if more else "More", "up" if more else "down", func(): more = not more; again(), "fill"); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; body.add_child(b)
 		if more: sections(p.late)
-func sections(list: Array) -> void: for s in list: head(s[0]); add_rows(s[1])
+func sections(list: Array) -> void:
+	for s in list:
+		if s[0] != s[1][0][1]: head(s[0]) # no title that only says the first row again
+		add_rows(s[1])
 
 func place(n: Node) -> void:
 	if n is Node3D:

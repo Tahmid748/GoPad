@@ -13,6 +13,28 @@ const Ops := preload("res://addons/gopad/file_ops.gd")
 enum {ONCE, DRAG, TYPE} # how a change arrives: one step, a finger still moving, or letter by letter
 const FILES_OF := {"material": "Material", "environment": "Environment", "curve": "Curve", "gradient": "Gradient", "mesh": "Mesh", "shape3": "Shape3D", "shape2": "Shape2D", "physics": "PhysicsMaterial"}
 
+class Kit: # shared by the widgets below
+	static func name_of(v: Variant) -> String:
+		if not v is Resource: return str(v)
+		if v.resource_path != "" and not "::" in v.resource_path: return Ops.title(v.resource_path)
+		return v.resource_name if v.resource_name != "" else Props.words(v.get_class().trim_suffix("3D").trim_suffix("2D").replace("Standard", "").replace("Gradient", "Made ") if v is Texture2D or v is Material else v.get_class())
+
+	# A wide button with a name on the left and what is chosen on the right.
+	static func line(label: String, cb: Callable) -> Button:
+		var b := UI.button(label, "", cb, "fill"); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.custom_minimum_size.y = 48 * UI.S; b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.clip_text = true
+		var l := UI.label("", 15, UI.ACCENT); l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); l.anchor_left = .48; l.offset_right = -12 * UI.S; l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(l); b.set_meta("value", l); return b
+
+	static func sheet(shell: Control, title: String, content: Control) -> void:
+		var p := Page.new(); p.shell = shell; shell.show_sheet(p); p.page(title, Callable(), [], UI.scroll(content))
+	static func open_list(shell: Control, title: String, list: Array, now: Variant, cb: Callable) -> void:
+		var v := VBoxContainer.new()
+		for c in list:
+			var it: bool = now != null and str(c[1]) == str(now); var b := UI.button(c[0], "check" if it else "", func(): shell.sheet.hide(); cb.call(c[1]), "on" if it else "fill"); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.custom_minimum_size.y = 50 * UI.S; if c.size() > 2: b.icon = c[2]
+			v.add_child(b)
+		if list.is_empty(): v.add_child(UI.label("  Nothing here fits yet", 16, UI.SUB))
+		sheet(shell, title, v)
+
 # A number you drag sideways to change, or tap to type. With both a lowest and a highest it is also a bar that fills up.
 class Num extends PanelContainer:
 	signal changed(v: float)
@@ -94,7 +116,7 @@ class Choice extends VBoxContainer:
 		list = all; var letters := 0
 		for c in list: letters += String(c[0]).length() + 2
 		if list.size() > 4 or list.size() < 2 or letters > 36:
-			one = line(label, func(): open_list(p.shell, label, list, now, func(v): changed.emit(v))); add_child(one); return
+			one = Kit.line(label, func(): Kit.open_list(p.shell, label, list, now, func(v): changed.emit(v))); add_child(one); return
 		add_child(UI.label(label, 14, UI.SUB)); var r := UI.row([]); r.add_theme_constant_override("separation", int(4 * UI.S)); add_child(r)
 		for c in list: var b := UI.button(c[0], "", func(): changed.emit(c[1]), "fill"); narrow(b); b.size_flags_horizontal = SIZE_EXPAND_FILL; b.add_theme_font_size_override("font_size", int(15 * UI.S)); b.clip_text = true; b.size_flags_stretch_ratio = String(c[0]).length() + 4; parts.append(b); r.add_child(b)
 	func narrow(b: Button) -> void: for s in ["normal", "hover", "pressed"]: var x := b.get_theme_stylebox(s); x.content_margin_left = 4 * UI.S; x.content_margin_right = 4 * UI.S
@@ -172,11 +194,11 @@ class Thing extends HBoxContainer:
 	var look: TextureRect
 	var label := ""
 	func setup(title: String, open: Callable, clear: Callable, ic := "") -> void:
-		label = title; b = line(title, open); b.custom_minimum_size.y = 56 * UI.S; add_child(b); look = TextureRect.new(); look.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; look.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; look.mouse_filter = MOUSE_FILTER_IGNORE
+		label = title; b = Kit.line(title, open); b.custom_minimum_size.y = 56 * UI.S; add_child(b); look = TextureRect.new(); look.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; look.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; look.mouse_filter = MOUSE_FILTER_IGNORE
 		look.position = Vector2(8, 8) * UI.S; look.size = Vector2(40, 40) * UI.S; b.add_child(look); if ic != "": look.set_meta("icon", ic)
 		x = UI.button("", "x", clear); x.tooltip_text = "Take it away"; add_child(x)
 	func show_value(v: Variant) -> void:
-		var none := Props.empty(v); x.visible = not none; var l: Label = b.get_meta("value"); l.text = "None" if none else name_of(v)
+		var none := Props.empty(v); x.visible = not none; var l: Label = b.get_meta("value"); l.text = "None" if none else Kit.name_of(v)
 		look.texture = v if v is Texture2D and not none else UI.icon(look.get_meta("icon"), 26) if look.has_meta("icon") else null
 		for k in ["normal", "hover", "pressed"]: b.get_theme_stylebox(k).content_margin_left = (58 if look.texture else 12) * UI.S
 
@@ -187,31 +209,11 @@ class Who extends VBoxContainer: # another node in the scene
 		var t: Node = x if x is Node else n.get_node_or_null(x) if x is NodePath and not x.is_empty() and n.is_inside_tree() else null
 		b.get_meta("value").text = String(t.name) if t else "None"
 
-static func name_of(v: Variant) -> String:
-	if not v is Resource: return str(v)
-	if v.resource_path != "" and not "::" in v.resource_path: return Ops.title(v.resource_path)
-	return v.resource_name if v.resource_name != "" else Props.words(v.get_class().trim_suffix("3D").trim_suffix("2D").replace("Standard", "").replace("Gradient", "Made ") if v is Texture2D or v is Material else v.get_class())
-
-# A wide button with a name on the left and what is chosen on the right.
-static func line(label: String, cb: Callable) -> Button:
-	var b := UI.button(label, "", cb, "fill"); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.custom_minimum_size.y = 48 * UI.S; b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.clip_text = true
-	var l := UI.label("", 15, UI.ACCENT); l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); l.anchor_left = .48; l.offset_right = -12 * UI.S; l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(l); b.set_meta("value", l); return b
-
 # ---- Sheets to choose from ----
-static func sheet(shell: Control, title: String, content: Control) -> void:
-	var p := Page.new(); p.shell = shell; shell.show_sheet(p); p.page(title, Callable(), [], UI.scroll(content))
-static func open_list(shell: Control, title: String, list: Array, now: Variant, cb: Callable) -> void:
-	var v := VBoxContainer.new()
-	for c in list:
-		var it: bool = now != null and str(c[1]) == str(now); var b := UI.button(c[0], "check" if it else "", func(): shell.sheet.hide(); cb.call(c[1]), "on" if it else "fill"); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.custom_minimum_size.y = 50 * UI.S; if c.size() > 2: b.icon = c[2]
-		v.add_child(b)
-	if list.is_empty(): v.add_child(UI.label("  Nothing here fits yet", 16, UI.SUB))
-	sheet(shell, title, v)
 static func tiles(shell: Control, title: String, list: Array, extra: Array = []) -> void: # list: [text, picture, what to do]
 	var g := GridContainer.new(); g.columns = maxi(2, int((minf(shell.size.x - 40 * UI.S, 690 * UI.S) - 32 * UI.S) / (126 * UI.S)))
 	for t in list: g.add_child(shell.tile(t[0], t[1], t[2]))
-	sheet(shell, title, UI.row([g] + extra, true) if extra else g)
+	Kit.sheet(shell, title, UI.row([g] + extra, true) if extra else g)
 
 static func nodes_for(shell: Control, n: Node, types: String) -> Array: # every node in the scene that fits
 	var out := []; var r: Node = shell.root(); var want := Array(types.split(",", false))
@@ -244,7 +246,7 @@ static func open_thing(p: Control, n: Node, r: Array) -> void: # materials, skie
 	for f in files: v.add_child(f)
 	for b in v.get_children(): b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.custom_minimum_size.y = 50 * UI.S
 	if v.get_child_count() == 0: v.add_child(UI.label("  Nothing in this project fits yet", 16, UI.SUB))
-	sheet(shell, r[1], v)
+	Kit.sheet(shell, r[1], v)
 static func first_mesh(f: String) -> Mesh:
 	var s: Node = load(f).instantiate(); var all: Array = ([s] if s is MeshInstance3D else []) + s.find_children("*", "MeshInstance3D", true, false); var m: Mesh = all[0].mesh if all else null; s.free(); return m
 static func picture(shell: Control, kind: String, name: String) -> Texture2D:
@@ -273,11 +275,19 @@ static func with_part(v: Variant, i: int, x: float) -> Variant:
 # ---- One row ----
 static func num(p: Control, label: String, r: Array, get_v: Callable, set_v: Callable) -> Num:
 	var n := Num.new(); var o: Array = r[3] if r[3] is Array else [1]
-	if r[2] == "slide": n.bar = true; n.low = o[0]; n.high = o[1]; n.step = o[2]
-	elif r[2] == "vec": n.step = o[1] if o.size() > 1 else .1; if o.size() > 2 and o[2] != null: n.low = o[2]
-	else: n.step = o[0]; if o.size() > 1 and o[1] != null: n.low = o[1]; if o.size() > 2 and o[2] != null: n.high = o[2]
-	if n.bar and r[3].size() > 3: var u: Variant = r[3][3]; if u is int or u is float: n.low *= u; n.high *= u; n.step *= u
-	if n.bar and r[3].size() > 3 and r[3][3] is String and r[3][3] == "inv": n.low = 0; n.high = 100; n.step = 1
+	var at := func(i: int) -> Variant: return o[i] if o.size() > i else null
+	match r[2]:
+		"slide":
+			var u: Variant = at.call(3); var k: float = u if u is int or u is float else 1.0
+			n.bar = true; n.low = o[0] * k; n.high = o[1] * k; n.step = o[2] * k
+			if u is String and u == "inv": n.low = 0; n.high = 100; n.step = 1
+		"vec":
+			n.step = at.call(1) if at.call(1) != null else .1
+			if at.call(2) != null: n.low = at.call(2)
+		_:
+			n.step = o[0]
+			if at.call(1) != null: n.low = at.call(1)
+			if at.call(2) != null: n.high = at.call(2)
 	n.setup(label); n.show_value(get_v.call()); n.changed.connect(set_v); n.dropped.connect(p.drop); p.fields[n] = get_v; return n
 
 static func build(p: Control, n: Node, r: Array) -> Control:
@@ -301,7 +311,7 @@ static func build(p: Control, n: Node, r: Array) -> Control:
 			return v
 		"node":
 			var types: String = r[3] if r[3] else {"Joint3D": "PhysicsBody3D", "Joint2D": "PhysicsBody2D"}.get("Joint3D" if n is Joint3D else "Joint2D" if n is Joint2D else "", {"anim_player": "AnimationPlayer", "path_node": "Path3D"}.get(r[0], "Node2D" if n is RemoteTransform2D else "Node3D" if n is RemoteTransform3D else ""))
-			var b := line(r[1], func(): open_list(p.shell, r[1], [["None", null]] + nodes_for(p.shell, n, types), null, func(t): p.change(r, t if is_object(n, r[0]) else n.get_path_to(t) if t else NodePath())))
+			var b := Kit.line(r[1], func(): Kit.open_list(p.shell, r[1], [["None", null]] + nodes_for(p.shell, n, types), null, func(t): p.change(r, t if is_object(n, r[0]) else n.get_path_to(t) if t else NodePath())))
 			c = Who.new(); c.n = n; c.b = b; c.add_child(b)
 		"file", "need": return file_row(p, n, r, get_v)
 		"res": c = Thing.new(); c.setup(r[1], open_thing.bind(p, n, r), func(): p.change(r, null))
