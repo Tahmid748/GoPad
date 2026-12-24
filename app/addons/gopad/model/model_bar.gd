@@ -31,7 +31,7 @@ static func tools(v: Control, done: Callable) -> Array:
 		kids.append(UI.label("  %d %s%s  " % [n, v.kind, "" if n == 1 else "s"], 16, UI.INK, true))
 		var face: bool = v.kind == "face"; var one: bool = v.kind == "point" and n == 1
 		for t in [["Pull", "pull"], ["Shrink", "shrink"], ["Move", "move"], ["Turn", "turn"], ["Resize", "size"]]:
-			if (not face and t[1] in ["pull", "shrink"]) or (one and t[1] in ["turn", "size"]): continue
+			if (not face and t[1] == "shrink") or (v.kind == "point" and t[1] == "pull") or (one and t[1] in ["turn", "size"]): continue
 			var b := UI.button("" if tight else t[0], t[1], v.use_tool.bind(t[1]), "on" if v.tool == t[1] else ""); b.tooltip_text = t[0]; kids.append(b)
 		if face or n > 1 or v.kind == "edge":
 			var k := UI.button("" if tight else "Cut", "cut", v.set_cutting.bind(true) if face else v.cut_picked); k.tooltip_text = "Cut"; kids.append(k)

@@ -51,7 +51,7 @@ func corners(s: RefCounted) -> Dictionary:
 	return out
 
 func _init() -> void:
-	basics(); samples(); odd_ones(); damage(); pulls(); reshapes(); cuts(); connects(); drawn(); small_parts(); mirrors(); wild(); speed(); await solids()
+	basics(); samples(); odd_ones(); damage(); pulls(); reshapes(); cuts(); connects(); drawn(); edge_pulls(); small_parts(); mirrors(); wild(); speed(); await solids()
 	print("SHAPE TESTS: %d passed, %d failed" % [passes, fails])
 	quit(1 if fails else 0)
 
@@ -138,6 +138,17 @@ func pulls() -> void:
 func same_solid(what: String, s: RefCounted, a: RefCounted) -> void:
 	sound(what, a); var p := measure(s.bake()); var q := measure(a.bake()); ok(what + " changes nothing you can see", is_equal_approx(p.area, q.area) and is_equal_approx(p.volume, q.volume), [p, q])
 	ok(what + " edges add up", a.points.size() - a.edges().size() + a.faces.size() == s.points.size() - s.edges().size() + s.faces.size())
+func edge_pulls() -> void:
+	var s: RefCounted = Shape.from_mesh(BoxMesh.new()); var t: PackedInt32Array = s.faces[facing(s, Vector3.UP)]; var e: Vector2i = Ops.key(t[0], t[1])
+	var got: Array = Ops.pull_edges(s, [e], Vector3(0, .5, 0)); var w: RefCounted = got[0]; sound("edge pulled up", w)
+	ok("a wall with two sides", w.faces.size() == 8 and w.points.size() == 10 and w.is_closed() and w.normal(6).is_equal_approx(-w.normal(7)), w.faces.size()); ok("the new edge is given back", got[1].size() == 1 and is_equal_approx(w.points[got[1][0].x].y, 1) and is_equal_approx(w.points[got[1][0].y].y, 1), got[1])
+	var again: Array = Ops.pull_edges(w, got[1], Vector3(.3, 0, .3)); sound("and pulled on", again[0]); ok("goes on from there", again[0].faces.size() == 10 and again[0].is_closed())
+	var thick: RefCounted = Ops.pull(w, [6], .2); sound("wall made thick", thick); ok("thick wall is solid", thick.is_closed() and is_equal_approx(measure(thick.bake()).volume, 1 + .5 * .2), measure(thick.bake()))
+	var gone: RefCounted = Ops.dissolve(w, got[1]); same_solid("deleting its edge takes the wall away", s, gone); ok("nothing left of it", gone.faces.size() == 6 and gone.points.size() == 8)
+	var ring := range(4).map(func(i): return Ops.key(t[i], t[(i + 1) % 4])); var box: Array = Ops.pull_edges(s, ring, Vector3(0, .4, 0)); sound("a rim all round", box[0]); ok("corners are shared", box[0].points.size() == 12 and box[0].faces.size() == 14 and box[1].size() == 4 and box[0].is_closed())
+	ok("none along itself", Ops.pull_edges(s, [e], s.points[e.y] - s.points[e.x])[1].is_empty())
+	var open: RefCounted = Ops.remove(s, [facing(s, Vector3.UP)]); var top: Array = open.edges().filter(func(x): return open.points[x.x].y > .4 and open.points[x.y].y > .4); var up: Array = Ops.pull_edges(open, top, Vector3(0, .5, 0)); ok("beside a hole has no problems", up[0].problems().is_empty(), up[0].problems())
+	ok("carries the sides on", up[0].faces.size() == 9 and range(5, 9).all(func(f): return range(5).any(func(o): return up[0].normal(o).is_equal_approx(up[0].normal(f)))), up[0].faces.size())
 func drawn() -> void:
 	var s: RefCounted = Shape.from_mesh(BoxMesh.new()); var top := facing(s, Vector3.UP); var right := facing(s, Vector3.RIGHT); var front := facing(s, Vector3.BACK)
 	var on := func(f: int, x: float, y: float, z: float) -> Dictionary: return Knife.on_face(f, Vector3(x, y, z))

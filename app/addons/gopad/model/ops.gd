@@ -89,6 +89,24 @@ static func pull(s: Shape, picked: Array, by: float) -> Shape:
 	out.tidy()
 	return out
 
+# Extrude for edges: a new face grows out of each one. It is thin, with a front and a back, so it shows from both sides;
+# beside a hole it only gets the side that carries the surface on. Edges that run along the way make none. Gives back [shape, the edges that moved].
+static func pull_edges(s: Shape, picked: Array, by: Vector3) -> Array:
+	var out := s.copy(); var use := s.edge_uses(); var lifted := {}; var ends := []
+	for e: Vector2i in picked:
+		if along(s, e, by): continue
+		for p in [e.x, e.y]: if not lifted.has(p): lifted[p] = out.points.size(); out.points.append(s.points[p] + by)
+		var one: Array = use.get(e, []); var two: Array = use.get(Vector2i(e.y, e.x), []); var w := s.points[e.x].distance_to(s.points[e.y])
+		for way in [[e.x, e.y, two if two else one, not two.is_empty() or one.size() > 1], [e.y, e.x, one if one else two, not one.is_empty() or two.size() > 1]]:
+			if not way[3]: continue # the open side of a hole
+			var a: int = way[0]; var b: int = way[1]; var f: int = way[2][0]; var c := s.faces[f]; var u := s.uvs[f]
+			out.faces.append(PackedInt32Array([a, b, lifted[b], lifted[a]])); out.mats.append(s.mats[f])
+			if painted(s.materials[s.mats[f]]): var ua := u[c.find(a)]; var ub := u[c.find(b)]; out.uvs.append(PackedVector2Array([ua, ub, ub, ua]))
+			else: out.uvs.append(PackedVector2Array([Vector2.ZERO, Vector2(w, 0), Vector2(w, by.length()), Vector2(0, by.length())]))
+		ends.append(key(lifted[e.x], lifted[e.y]))
+	return [out, ends]
+static func along(s: Shape, e: Vector2i, by: Vector3) -> bool: return (s.points[e.y] - s.points[e.x]).normalized().cross(by.normalized()).length() < .001
+
 static func painted(m: Material) -> bool: return m != null and m.has_meta("gopad_paint") # by paint_doc.gd
 
 # Inset: a smaller copy of the faces inside a border, like a picture in its frame. Null if there is no room for it.
@@ -177,6 +195,11 @@ static func drop(s: Shape, x: Variant) -> bool:
 		if x is Vector2i:
 			for k in c.size(): if Vector2i(mini(c[k], c[(k + 1) % c.size()]), maxi(c[k], c[(k + 1) % c.size()])) == x: group.append(f)
 	if group.size() < 2 or (x is Vector2i and group.size() != 2) or group.size() > s.faces.size() - 3: return false
+	if x is Vector2i: # the free edge of a thin wall: take the wall away
+		var a := Array(s.faces[group[0]]); var b := Array(s.faces[group[1]]); a.sort(); b.sort()
+		if a == b:
+			for f: int in [maxi(group[0], group[1]), mini(group[0], group[1])]: s.faces.remove_at(f); s.uvs.remove_at(f); s.mats.remove_at(f)
+			return true
 	var next := {}; var uv := {}
 	for e: Array in rim(s, group):
 		if next.has(e[0]) or e[0] in gone: return false

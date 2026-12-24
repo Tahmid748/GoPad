@@ -244,7 +244,7 @@ func arrows() -> Dictionary:
 	if not has_sel() or shape == null or picks.is_empty() or cutting: return {}
 	var n := Ops.way(shape, moving() if kind == "face" else touching())
 	if n == Vector3.ZERO:
-		if tool == "pull": return {}
+		if tool == "pull" and kind == "face": return {}
 		n = Vector3.UP
 	var mid := heart()
 	if cam.is_position_behind(mid): return {}
@@ -262,7 +262,9 @@ func arrows() -> Dictionary:
 				if score > best: best = score; var free := spot - pull.normalized() * 34 * UI.S; out = {"in": {"at": in_view(free), "free": free, "axis": axis, "pull": pull}}
 			return out
 	var dirs := {"out": n}
-	if kind != "face": dirs = {"up": Vector3.UP, "side": Vector3.RIGHT, "depth": Vector3.BACK}
+	if kind != "face": 
+		dirs = {"up": Vector3.UP, "side": Vector3.RIGHT, "depth": Vector3.BACK}
+		if kind == "edge" and tool == "pull": for k: String in dirs.keys(): if picks.all(func(e): return Ops.along(shape, e, dirs[k])): dirs.erase(k) # no face can grow that way
 	elif tool == "move": dirs.across = n.cross(Vector3.UP if absf(n.y) < .9 else Vector3.BACK).normalized(); dirs.along = n.cross(dirs.across).normalized()
 	var scale := px_per_metre(mid)
 	for k: String in dirs:
@@ -281,7 +283,7 @@ func on_screen(axis: Vector3, p: Vector3) -> Vector2:
 # Pull and Shrink treat separate groups of faces on their own; the arrow belongs to the first.
 func moving() -> Array:
 	if ed.has("group"): return ed.group # face numbers stay the same during a drag
-	return Ops.groups(shape, picks)[0] if tool in ["pull", "shrink"] else picks
+	return Ops.groups(shape, picks)[0] if kind == "face" and tool in ["pull", "shrink"] else picks
 func heart() -> Vector3: return sel.global_transform * core(shape)
 func core(s: Shape) -> Vector3: return Ops.middle(s, moving()) if kind == "face" else Ops.mean(s, corners())
 # The points that move when what you picked moves.
@@ -305,7 +307,7 @@ func state(n: Node) -> Dictionary:
 	return out
 
 func start_edit(p: Vector2, mode: String) -> void:
-	ed = arrows().get(mode, {}); ed.at = p; ed.mode = mode; ed.base = shape; ed.tip = ""; ed.room = Ops.room(shape, picks) if kind == "face" else INF; ed.group = moving(); ed.who = corners(); ed.mid = core(shape); ed.amount = 0.0
+	ed = arrows().get(mode, {}); ed.at = p; ed.mode = mode; ed.base = shape; ed.tip = ""; ed.room = Ops.room(shape, picks) if kind == "face" else INF; ed.group = moving(); ed.picks = picks; ed.who = corners(); ed.mid = core(shape); ed.amount = 0.0
 	ed.long = (sel.global_basis * ed.axis).length() # metres in the level for one unit in the shape
 	one.word = {"size": "Resize"}.get(tool, tool.capitalize())
 
@@ -313,7 +315,7 @@ func edit(p: Vector2) -> void: finger = p
 
 func follow(p: Vector2) -> void:
 	if one.get("kind") != "edit" or ed.is_empty(): return
-	var d: Vector2 = p - ed.at; var next: Shape; var amount := 0.0
+	var d: Vector2 = p - ed.at; var next: Shape; var amount := 0.0; var grown: Array = ed.picks
 	match ed.mode:
 		"turn":
 			amount = d.x * .012 / UI.S
@@ -334,13 +336,14 @@ func follow(p: Vector2) -> void:
 		if is_zero_approx(amount): put_back(); ed.amount = 0.0
 		else:
 			match tool:
+				"pull" when kind == "edge": var got := Ops.pull_edges(ed.base, ed.picks, ed.axis * amount); next = got[0]; grown = got[1]
 				"pull": next = Ops.pull(ed.base, picks, amount)
 				"shrink": next = Ops.shrink(ed.base, picks, amount)
 				"turn": next = Ops.turn(ed.base, ed.who, ed.mid, ed.axis, amount)
 				"size": next = Ops.resize(ed.base, ed.who, ed.mid, 1 + amount)
 				_: next = Ops.shift(ed.base, ed.who, ed.axis * amount)
 			if next == null or not next.problems().is_empty(): tip = ed.tip # no room: stay at the last good shape
-			else: ed.amount = amount; shape = next; put(next.bake()); redraw()
+			else: ed.amount = amount; shape = next; picks = grown; put(next.bake()); redraw()
 	ed.tip = tip; tip_at = in_view(arrows().get(ed.mode, {"at": p}).at - Vector2(0, 34) * UI.S); overlay.queue_redraw()
 
 # Small things need smaller steps.
@@ -399,7 +402,7 @@ func put(m: ArrayMesh) -> void: # the new mesh carries its own materials
 	for i in m.get_surface_count(): sel.set_surface_override_material(i, null)
 func put_back() -> void:
 	for k in one.before: sel.set(k, one.before[k])
-	shape = ed.base; shown = sel.mesh; redraw()
+	shape = ed.base; picks = ed.picks; shown = sel.mesh; redraw()
 
 func stop_one(cancel: bool) -> void:
 	var editing: bool = one.get("kind") == "edit" and has_sel(); var swipe: bool = one.get("kind") == "cut" and has_sel(); var drew: bool = one.get("kind") == "draw" and has_sel()

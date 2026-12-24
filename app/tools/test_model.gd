@@ -122,7 +122,7 @@ func cuts(tag: String) -> void:
 	await hit_b(tool_b("Cut")); ok("an edge cuts on from its middle", v.shape.points.size() > n + 1 and v.kind == "point" and v.picks.size() == v.shape.points.size() - n and v.shape.is_closed(), [n, v.shape.points.size(), v.picks]); await settle(); await shot(tag + "cut_6_ring")
 	g.undo(); await wait(); await hit_b(find("Edges", v.kinds)); await only2([edge]); await hit_b(tool_b("Add point")); ok("Add point adds just one", v.shape.points.size() == n + 1 and v.picks.size() == 1 and v.kind == "point"); await settle(); var y: float = v.shape.points[v.picks[0]].y; await pull("up", .2); ok("and it can be moved", v.shape.points[v.picks[0]].y > y + .1)
 	var f: PackedInt32Array = v.shape.faces[face_to(Vector3.UP)]; await only2([f[0], f[2]]); n = v.shape.faces.size(); await hit_b(tool_b("Cut")); ok("two points are joined", v.shape.faces.size() == n + 1 and v.shape.is_closed()); await shot(tag + "cut_7_points")
-	await connects(tag); await draws(tag)
+	await connects(tag); await draws(tag); await edge_pulls(tag)
 	f = v.shape.faces[face_to(Vector3.UP)]
 	f = v.shape.faces[face_to(Vector3.UP)]; n = v.shape.faces.size() - 1; await only2([f[0], f[1]]); await hit_b(tool_b("Cut")); ok("neighbours are refused", v.shape.faces.size() == n + 1 and g.toast_l.visible)
 func connects(tag: String) -> void:
@@ -149,6 +149,14 @@ func draws(tag: String) -> void:
 	await trace(ring); await shot(tag + "draw_4_freehand"); mouse(ring[-1], false); await settle(); ok("a freehand loop cuts by itself", v.shape.faces.size() == 8 and v.shape.is_closed() and v.picks.size() == 1 and v.shape.faces[v.picks[0]].size() > 5, [v.shape.faces.size(), v.picks]); await pull("out", -.3); await shot(tag + "draw_5_hollow")
 	g.undo(); await wait(); g.undo(); await wait(); v.picks = []; v.changed.emit(); await wait(); await hit_b(tool_b("Cut")); await trace([at3(-.4, .3, .5), at3(-.1, -.2, .5), at3(.2, .2, .5), at3(.4, -.1, .5)]); mouse(at3(.4, -.1, .5), false); await settle(); ok("a freehand line waits for Cut", v.trail.size() >= 4 and v.shape.faces.size() == 6, v.trail.size()); await hit_b(tool_b("Cut")); ok("then cuts", v.shape.faces.size() == 7 and v.shape.is_closed(), v.shape.faces.size()); await shot(tag + "draw_6_line")
 	var yaw: float = v.yaw; await drag(p2(Vector2(60, v.size.y * .5)), p2(Vector2(160, v.size.y * .5))); ok("beside the shape looks around", v.yaw != yaw and v.trail.is_empty()); await hit_b(tool_b("Straight")); ok("back to swiping", not v.drawing); await hit_b(find("Finish cutting", g.bar)); await hit_b(find("Points", v.kinds)); await settle()
+func edge_pulls(tag: String) -> void:
+	await hit_b(find("Done", g.bar)); await wait(4); g.select(null); g.add_at = g.v3.cam.unproject_position(Vector3(4, 0, 3)); g.add_object("res://objects/cube.tscn"); await wait(); g.sel.position = Vector3(1, 2, 4); g.reshape(); await settle(); var v: Control = g.vm; v.yaw = .5; v.tilt = .5; v.aim(); await wait(4); var first: Mesh = v.sel.mesh
+	await hit_b(find("Points", v.kinds)); await only2([0]); ok("no Pull for a point", tool_b("Pull") == null)
+	await hit_b(find("Edges", v.kinds)); var e: Vector2i = v.shape.edges().filter(func(x): return v.shape.points[x.x].y > .4 and v.shape.points[x.y].y > .4 and v.shape.points[x.x].z > .4 and v.shape.points[x.y].z > .4)[0]; await only2([e]); await use("Pull"); ok("two ways to pull an edge", v.arrows().has("up") and v.arrows().has("depth") and not v.arrows().has("side"), v.arrows().keys()); await shot(tag + "edge_1_pull")
+	await pull("up", .5); ok("the edge grows a wall", v.shape.faces.size() == 8 and is_equal_approx(tall(), 1.5) and v.shape.is_closed(), [v.shape.faces.size(), tall()]); ok("the new edge is picked", v.picks.size() == 1 and is_equal_approx(v.shape.points[v.picks[0].x].y, 1), v.picks); await shot(tag + "edge_2_wall")
+	await pull("depth", .4); ok("and pulls on", v.shape.faces.size() == 10, v.shape.faces.size()); await shot(tag + "edge_3_roof"); g.undo(); await wait(); g.undo(); await wait(); ok("one undo each", v.sel.mesh == first and v.shape.faces.size() == 6)
+	await only2([e]); await use("Move"); await pull("up", .2); ok("Move still just moves", v.shape.faces.size() == 6 and is_equal_approx(tall(), 1.2)); g.undo(); await wait()
+	await only2([e]); await use("Pull"); await pull("up", .5); await hit_b(find("Faces", v.kinds)); await only(v.shape.faces.size() - 1); await use("Pull"); await pull("out", .2); ok("a wall can be made thick", v.shape.is_closed() and v.shape.faces.size() == 12, v.shape.faces.size()); await shot(tag + "edge_4_thick"); await hit_b(find("Points", v.kinds)); await settle()
 func only2(p: Array) -> void: g.vm.picks = p; g.vm.redraw(); g.vm.changed.emit(); await settle()
 
 # A ramp becomes a house: walls pulled down from below, ridge moved to the middle.
@@ -158,7 +166,7 @@ func house(tag: String) -> void:
 	var ridge: Vector2i = v.shape.edges().filter(func(e): return v.shape.points[e.x].y > .4 and v.shape.points[e.y].y > .4)[0]
 	var spot: Vector2 = v.cam.unproject_position(m.global_transform * ((v.shape.points[ridge.x] + v.shape.points[ridge.y]) / 2))
 	await click(p2(spot + Vector2(0, -12 * v.UI.S))); ok("tapping near an edge picks it", v.picks == [ridge], [v.picks, ridge]); await settle(); await shot(tag + "house_2_ridge")
-	ok("an edge gets Move, Turn, Resize", tool_b("Pull") == null and tool_b("Turn") != null and v.arrows().size() == 3)
+	ok("an edge gets Pull, Move, Turn, Resize", tool_b("Pull") != null and tool_b("Turn") != null and v.arrows().size() == 3)
 	var to: float = -v.shape.points[ridge.x].x * signf(v.arrows().side.axis.x); await pull("side", to); ok("ridge moves to the middle", absf(v.shape.points[ridge.x].x) < .01 and absf(v.shape.points[ridge.y].x) < .01, v.shape.points[ridge.x])
 	g.undo(); await wait(); ok("undo keeps the edge picked", v.picks == [ridge] and absf(v.shape.points[ridge.x].x) > .5); g.redo(); await wait()
 	await hit_b(find("Faces", v.kinds)); await only(face_to(Vector3.DOWN)); await pull("out", .8); ok("walls under the roof", is_equal_approx(tall(), 1.8), tall()); ok("house is sound", v.shape.problems().is_empty() and v.shape.is_closed()); v.picks = []; v.redraw(); await shot(tag + "house_3_done")

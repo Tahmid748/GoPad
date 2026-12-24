@@ -29,12 +29,15 @@ Camera and undo gestures stay as they are now: drag empty space to orbit, two fi
 | Selection | Tools in v1 |
 |---|---|
 | Face | Pull (extrude), Shrink (inset), Move, Turn, Resize, Mirror (one flat face), Colour, Delete |
-| Edge, point | Move, Turn, Resize, Delete |
+| Edge | Pull (extrude), Move, Turn, Resize, Delete |
+| Point | Move, Turn, Resize, Delete |
 | Nothing | Snap on/off, Export, Save as object |
 
 Deleting a face leaves a hole. Deleting an edge or point closes the gap with one face. Mirror doubles the shape through the face you picked.
 
 Snapping starts on, at 0.1 m (finer for Shrink and for small objects), with a live measurement beside the finger.
+
+**Pulling edges:** pick one or more edges and use **Pull** to grow a new face out of each. The new edge stays picked, so you can pull again to go on. The new wall is thin but shows from both sides. To make it thick, pick one side in **Faces** and pull that. Deleting its free edge takes the wall away.
 
 ### Cuts
 
