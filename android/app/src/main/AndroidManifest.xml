@@ -12,7 +12,7 @@
         android:allowBackup="false"
         android:hasFragileUserData="true"
         android:icon="@mipmap/icon"
-        android:label="GoPad"
+        android:label="GoPad Engine"
         android:largeHeap="true"
         android:theme="@style/GoPad">
 

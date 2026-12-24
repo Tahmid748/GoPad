@@ -1,4 +1,5 @@
 extends Area3D
+# Walks back and forth. Touching it sends you back to the start.
 
 @export var speed = 1.5
 @export var distance = 1.5

@@ -43,7 +43,7 @@ func key_pos(i: int, t: float) -> Vector2: return Vector2(x(t), row_y(i) + ROW *
 
 func _draw() -> void:
 	var s := UI.S; var f := UI.font(); var rows: Array = ed.rows(); var end := x(ed.length()); var nm := names(); var mid := ROW * s / 2
-	draw_rect(Rect2(nm, 0, size.x - nm, size.y), Color("1b1b1f")); draw_rect(Rect2(nm, 0, maxf(0, end - nm), size.y), UI.FIELD)
+	draw_rect(Rect2(nm, 0, size.x - nm, size.y), Color("131a33")); draw_rect(Rect2(nm, 0, maxf(0, end - nm), size.y), UI.FIELD)
 	var gap := 60.0
 	for g in [.1, .2, .5, 1.0, 2.0, 5.0, 10.0, 30.0, 60.0]:
 		if g * pps >= 58 * s: gap = g; break
@@ -65,7 +65,7 @@ func _draw() -> void:
 		var r: Dictionary = rows[i]; var y := row_y(i)
 		if y > size.y or y + ROW * s < RULER * s: continue
 		if ed.is_row(r): draw_style_box(UI.box(UI.TINT, 10), Rect2(0, y + 2 * s, nm - 6 * s, ROW * s - 4 * s))
-		var room := int(nm - 20 * s); var ink: Color = UI.SUB if r.lock else UI.ACCENT if r.missing else UI.INK; var fs := int(15 * s)
+		var room := int(nm - 20 * s); var ink: Color = UI.SUB if r.lock else UI.BAD if r.missing else UI.INK; var fs := int(15 * s)
 		if r.lock: room -= int(22 * s); draw_texture(UI.icon("lock", 16), Vector2(nm - 28 * s, y + mid - 8 * s), UI.SUB)
 		if f.get_string_size(r.title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x <= room: draw_string(f, Vector2(8 * s, y + mid + 5 * s), r.title, HORIZONTAL_ALIGNMENT_LEFT, room, fs, ink)
 		else:

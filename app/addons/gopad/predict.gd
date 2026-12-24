@@ -96,12 +96,17 @@ func guess_now() -> RefCounted: # what other scripts taught, plus this one as it
 # Only lines that really work in this script, at most two.
 func checked(list: Array, at: int) -> Array:
 	var out := []; var all := plain(code.text).split("\n")
-	for l: String in list.slice(0, 6):
+	for l: String in list.filter(func(x): return here(x)).slice(0, 6):
 		all[at] = l + ("\n" + "\t".repeat(l.length() - l.strip_edges(true, false).length() + 1) + "pass" if l.ends_with(":") else "")
 		var g := GDScript.new(); g.source_code = "\n".join(all); var q := Quiet.new(); OS.add_logger(q); var bad := g.reload() != OK; OS.remove_logger(q)
 		if not bad or not q.line in [0, at + 1, at + 2]: out.append(l)
 		if out.size() == 2: break
 	return out
+func here(l: String) -> bool: # a line learned from another script may be about nodes that this scene doesn't have
+	for m in RegEx.create_from_string("[$%](\\w[\\w/]*|\"[^\"]+\")").search_all(l):
+		if m.get_string().begins_with("%") and m.get_start() > 0 and l[m.get_start() - 1] in [" ", "\"", ")"]: continue # "%" also works out a rest, or fills in a text
+		if not m.get_string() in code.text and not facts.nodes.any(func(n): return n.path == m.get_string()): return false
+	return true
 static func plain(t: String) -> String: # a copy may not claim the same class name
 	return RegEx.create_from_string("(?m)^class_name[^\\n]*").sub(t, "", true)
 

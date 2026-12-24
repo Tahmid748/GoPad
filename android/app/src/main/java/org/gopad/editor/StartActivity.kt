@@ -42,7 +42,8 @@ class StartActivity : Activity() {
 		WindowCompat.getInsetsController(window, window.decorView).apply { isAppearanceLightStatusBars = false; isAppearanceLightNavigationBars = false }
 		val head = LinearLayout(this).apply {
 			gravity = Gravity.CENTER_VERTICAL
-			addView(words("Projects", 32f, INK, true), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+			addView(ImageView(context).apply { setImageResource(R.drawable.logo) }, LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginEnd = dp(12) })
+			addView(words("GoPad Engine", if (resources.configuration.screenWidthDp < 500) 22f else 30f, INK, true).apply { maxLines = 1 }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 			addView(words("Bring one in", 16f, INK, true).apply {
 				background = box(FIELD, 14); setPadding(dp(16), 0, dp(16), 0); gravity = Gravity.CENTER; minHeight = dp(48); isFocusable = true
 				setOnClickListener { bring() }
@@ -79,21 +80,21 @@ class StartActivity : Activity() {
 	override fun onResume() { super.onResume(); look() } // you may have put a project there with the Files app
 
 	// Go on with the project GoPad was told to open next, or show them all.
-	private fun first() = busy("GoPad", {
+	private fun first() = busy("GoPad Engine", {
 		Projects.unpack(this); Projects.sample(this)
 		val next = Projects.next(this); val want = if (next.isFile) next.readText().trim() else ""
 		next.delete()
 		File(Projects.home(this), File(want).name).takeIf { want != "" && File(it, "project.godot").isFile && Projects.trouble(it) == null }
-	}) { good, next -> ready = good; look(); if (!good) full("Couldn't get GoPad ready") else if (next != null) open(next) }
+	}) { good, next -> ready = good; look(); if (!good) full("Couldn't get GoPad Engine ready") else if (next != null) open(next) }
 
 	private fun look() { list = Projects.list(this); cards.notifyDataSetChanged() }
 
 	// ---- The cards ----
 	private inner class Card : LinearLayout(this@StartActivity) {
-		val picture = ImageView(context).apply { background = box(Color.parseColor("#2a2a2f"), 12); clipToOutline = true }
+		val picture = ImageView(context).apply { background = box(Color.parseColor("#2c3760"), 12); clipToOutline = true }
 		val name = words("", 17f, INK, true).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
 		val opened = words("", 14f, SUB).apply { maxLines = 1 }
-		val more = words("•••", 14f, INK).apply { background = box(Color.parseColor("#d9222226"), 12); gravity = Gravity.CENTER; contentDescription = "More" }
+		val more = words("•••", 14f, INK).apply { background = box(Color.parseColor("#d9131a33"), 12); gravity = Gravity.CENTER; contentDescription = "More" }
 		init {
 			orientation = VERTICAL; background = box(FIELD, 18); setPadding(dp(8), dp(8), dp(8), dp(10))
 			addView(object : FrameLayout(context) { // as wide as the card, and two thirds as tall
@@ -134,15 +135,33 @@ class StartActivity : Activity() {
 	// ---- What you can do with them ----
 	private fun tapped(d: File) {
 		val why = Projects.trouble(d)
-		if (why != null) say("GoPad can't open this project", why)
+		if (why != null) say("GoPad Engine can't open this project", why)
 		else if (Projects.hasGoPad(d)) open(d)
-		else dialog("Open " + Projects.name(d), "GoPad adds its own folder, addons/gopad, to the project. One from an older Godot is also updated. A copy keeps the original as it is.")
+		else dialog("Open " + Projects.name(d), "GoPad Engine adds its own folder, addons/gopad, to the project. One from an older Godot is also updated. A copy keeps the original as it is.")
 			.setPositiveButton("Open a copy") { _, _ -> copy(d, Projects.name(d) + " copy") { open(it) } }
 			.setNegativeButton("Open the original") { _, _ -> open(d) }.setNeutralButton("Cancel", null).show()
 	}
 
+	private val kinds = object : BaseAdapter() { // what a new project can start from, each with its picture
+		override fun getCount() = Projects.KINDS.size
+		override fun getItem(i: Int) = i
+		override fun getItemId(i: Int) = i.toLong()
+		override fun getView(i: Int, old: View?, parent: ViewGroup): View = LinearLayout(this@StartActivity).apply {
+			gravity = Gravity.CENTER_VERTICAL; setPadding(dp(20), dp(6), dp(16), dp(6))
+			val seen = Projects.picture(context, i).takeIf { it.isFile }?.let { BitmapFactory.decodeFile(it.path) }
+			addView(ImageView(context).apply {
+				background = box(Color.parseColor("#2c3760"), 12); clipToOutline = true
+				if (seen != null) setImageBitmap(seen) else setImageResource(R.drawable.cube)
+				scaleType = if (seen != null) ImageView.ScaleType.CENTER_CROP else ImageView.ScaleType.CENTER_INSIDE
+			}, LinearLayout.LayoutParams(dp(114), dp(76)).apply { marginEnd = dp(14) })
+			addView(LinearLayout(context).apply {
+				orientation = LinearLayout.VERTICAL; addView(words(Projects.KINDS[i], 17f, INK, true)); addView(words(Projects.ABOUT[i], 14f, SUB))
+			}, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+		}
+	}
+
 	private fun make() {
-		dialog("New project").setItems(Projects.KINDS) { _, i ->
+		dialog("New project").setAdapter(kinds) { _, i ->
 			val kind = Projects.KINDS[i]
 			ask("Name your project", "", "Make project") { name ->
 				busy("Making $name", { Projects.make(this, kind, name) }) { _, d -> if (d != null) open(d) else full("Couldn't make it") }
@@ -176,7 +195,7 @@ class StartActivity : Activity() {
 		var why: String? = null
 		busy("Copying the project", { try { Projects.bring(this, link) } catch (e: Projects.Refused) { why = e.message; null } }) { _, d ->
 			look()
-			if (d != null) open(d) else if (why != null) say("GoPad can't open this project", why!!) else full("Couldn't copy it")
+			if (d != null) open(d) else if (why != null) say("GoPad Engine can't open this project", why!!) else full("Couldn't copy it")
 		}
 	}
 

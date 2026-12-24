@@ -51,7 +51,7 @@ func from_ios(photos: bool) -> void:
 	OS.unset_environment("GOPAD_PICKED")
 	var good := Array(got.split("\n", false)).filter(func(p): return p.get_extension().to_lower() in ext)
 	if good: bring(good)
-	elif got != "-": shell.toast("GoPad can't use that file here")
+	elif got != "-": shell.toast("GoPad Engine can't use that file here")
 # Copies files into the project and waits until Godot can use them.
 func bring(paths: Array) -> void:
 	var got := []; var d: String = FOLDER[kind]; DirAccess.make_dir_recursive_absolute(d)

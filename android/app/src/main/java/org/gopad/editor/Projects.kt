@@ -12,6 +12,9 @@ import java.util.zip.ZipInputStream
 /** Finding, making, copying and preparing projects. The same rules as ios/gopad_start.mm. */
 object Projects {
 	val KINDS = arrayOf("3D game", "2D game", "Island sample", "Empty")
+	val PICTURES = arrayOf("3d", "2d", "island", "")
+	val ABOUT = arrayOf("Physics, animation, lights and more", "Tiles, coins, slimes and springs", "A small finished game to take apart", "Nothing in it yet")
+	fun picture(c: Context, i: Int) = File(kit(c), "addons/gopad/pictures/${PICTURES[i]}.webp")
 	private const val PLUGIN = "\"res://addons/gopad/plugin.cfg\""
 
 	// Godot follows links in paths, so GoPad has to use the same, real ones.
@@ -109,7 +112,7 @@ object Projects {
 		val t = text(d)
 		val version = line("config_version=(\\d+)").find(t)?.groupValues?.get(1)?.toIntOrNull() ?: 0
 		if (version < 5) return "It was made with Godot 3. Open it once in Godot 4 on a computer first."
-		return if (line("config/features=.*\"C#\"").containsMatchIn(t)) "It uses C#, which GoPad can't run." else null
+		return if (line("config/features=.*\"C#\"").containsMatchIn(t)) "It uses C#, which GoPad Engine can't run." else null
 	}
 
 	/** Gives a project this app's GoPad and switches it on. Touches nothing else in it. */

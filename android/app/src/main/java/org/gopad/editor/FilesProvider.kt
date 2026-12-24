@@ -31,12 +31,12 @@ class FilesProvider : DocumentsProvider() {
 	private fun add(to: MatrixCursor, f: File) {
 		var can = if (f.isDirectory) Document.FLAG_DIR_SUPPORTS_CREATE else Document.FLAG_SUPPORTS_WRITE
 		if (f != top()) can = can or Document.FLAG_SUPPORTS_DELETE or Document.FLAG_SUPPORTS_RENAME
-		to.newRow().add(Document.COLUMN_DOCUMENT_ID, id(f)).add(Document.COLUMN_DISPLAY_NAME, if (f == top()) "GoPad" else f.name)
+		to.newRow().add(Document.COLUMN_DOCUMENT_ID, id(f)).add(Document.COLUMN_DISPLAY_NAME, if (f == top()) "GoPad Engine" else f.name)
 			.add(Document.COLUMN_MIME_TYPE, kind(f)).add(Document.COLUMN_FLAGS, can).add(Document.COLUMN_SIZE, f.length()).add(Document.COLUMN_LAST_MODIFIED, f.lastModified())
 	}
 
 	override fun queryRoots(want: Array<String>?): Cursor = MatrixCursor(want ?: rootColumns).apply {
-		newRow().add(Root.COLUMN_ROOT_ID, "projects").add(Root.COLUMN_TITLE, "GoPad").add(Root.COLUMN_SUMMARY, "Your projects").add(Root.COLUMN_ICON, R.mipmap.icon)
+		newRow().add(Root.COLUMN_ROOT_ID, "projects").add(Root.COLUMN_TITLE, "GoPad Engine").add(Root.COLUMN_SUMMARY, "Your projects").add(Root.COLUMN_ICON, R.mipmap.icon)
 			.add(Root.COLUMN_FLAGS, Root.FLAG_SUPPORTS_CREATE or Root.FLAG_SUPPORTS_IS_CHILD).add(Root.COLUMN_DOCUMENT_ID, ".").add(Root.COLUMN_AVAILABLE_BYTES, top().usableSpace)
 	}
 	override fun queryDocument(id: String, want: Array<String>?): Cursor = MatrixCursor(want ?: columns).also { c ->

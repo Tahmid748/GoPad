@@ -9,7 +9,7 @@ static func say(s: Control, reason: String, steps: Array) -> void:
 func tell(reason: String, steps: Array) -> void:
 	var at: Dictionary = steps[0] if steps else {}
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", int(8 * UI.S))
-	if at: v.add_child(UI.label("%s, line %d" % [Ops.title(at.file), at.line], 16, UI.ACCENT, true))
+	if at: v.add_child(UI.label("%s, line %d" % [Ops.title(at.file), at.line], 16, UI.BAD, true))
 	var l := UI.label(reason, 16); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; v.add_child(l)
 	if at: v.add_child(line("Show me the line", "code", func(): shell.sheet.hide(); shell.code.pause.show_steps(steps, reason), "main"))
 	v.add_child(line("Keep playing", "play", shell.go_on))

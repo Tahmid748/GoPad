@@ -128,7 +128,7 @@ static func set_up_control(n: Control, type: String) -> void:
 	elif n is FoldableContainer: n.title = "Section"
 	elif n is SubViewportContainer: n.stretch = true; kid(n, SubViewport.new(), "View")
 	elif n is GridContainer: n.columns = 3
-	elif n is ColorPickerButton: n.color = Color("ff6f52")
+	elif n is ColorPickerButton: n.color = Color("b9f04c")
 	elif n is LineEdit or n is TextEdit: n.placeholder_text = "Type here"
 	elif n is VideoStreamPlayer: n.expand = true
 	elif n is GraphNode or n is GraphFrame: n.title = "Box"

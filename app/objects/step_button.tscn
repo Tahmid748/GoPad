@@ -1,0 +1,54 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/step_button.gd" id="1_rt3kn"]
+[ext_resource type="AudioStream" path="res://objects/sounds/click.wav" id="2_hiib5"]
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_7t2m4"]
+top_radius = 0.75
+bottom_radius = 0.85
+height = 0.1
+radial_segments = 24
+rings = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_csv0e"]
+albedo_color = Color(0.6627451, 0.6431373, 0.6117647, 1)
+metallic_specular = 0.1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_kqv8d"]
+top_radius = 0.55
+bottom_radius = 0.55
+height = 0.16
+radial_segments = 24
+rings = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_k83ao"]
+albedo_color = Color(0.9372549, 0.35686275, 0.27058825, 1)
+metallic_specular = 0.1
+emission_enabled = true
+emission = Color(0.9372549, 0.35686275, 0.27058825, 1)
+emission_energy_multiplier = 0.15
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_36iku"]
+height = 0.7
+radius = 0.6
+
+[node name="Step button" type="Area3D" unique_id=1521294904]
+script = ExtResource("1_rt3kn")
+
+[node name="Base" type="MeshInstance3D" parent="." unique_id=1289656998]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
+mesh = SubResource("CylinderMesh_7t2m4")
+surface_material_override/0 = SubResource("StandardMaterial3D_csv0e")
+
+[node name="Main" type="MeshInstance3D" parent="." unique_id=1625989775]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.14, 0)
+mesh = SubResource("CylinderMesh_kqv8d")
+surface_material_override/0 = SubResource("StandardMaterial3D_k83ao")
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=831276045]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
+shape = SubResource("CylinderShape3D_36iku")
+
+[node name="Click" type="AudioStreamPlayer" parent="." unique_id=100594092]
+stream = ExtResource("2_hiib5")
+volume_db = -6.0

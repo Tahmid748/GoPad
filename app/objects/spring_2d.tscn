@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/spring_2d.gd" id="1_ru4vi"]
+[ext_resource type="Texture2D" path="res://objects/pictures/spring_2d.png" id="2_s3mcs"]
+[ext_resource type="AudioStream" path="res://objects/sounds/bounce.wav" id="3_4uvm2"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_2qab4"]
+size = Vector2(58, 26)
+
+[node name="Spring" type="Area2D" unique_id=1721166610]
+script = ExtResource("1_ru4vi")
+
+[node name="Picture" type="Sprite2D" parent="." unique_id=930043159]
+texture = ExtResource("2_s3mcs")
+centered = false
+offset = Vector2(-36, -44)
+
+[node name="Collision" type="CollisionShape2D" parent="." unique_id=68147559]
+position = Vector2(0, -26)
+shape = SubResource("RectangleShape2D_2qab4")
+
+[node name="Bounce" type="AudioStreamPlayer" parent="." unique_id=323581419]
+stream = ExtResource("3_4uvm2")
+volume_db = -6.0

@@ -14,11 +14,11 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 
-val PANEL = Color.parseColor("#222226")
-val FIELD = Color.parseColor("#303036")
-val INK = Color.parseColor("#f4f3f1")
-val SUB = Color.parseColor("#adabb1")
-val ACCENT = Color.parseColor("#ff6f52")
+val PANEL = Color.parseColor("#131a33")
+val FIELD = Color.parseColor("#1e2747")
+val INK = Color.parseColor("#f1f4ff")
+val SUB = Color.parseColor("#aab4d8")
+val ACCENT = Color.parseColor("#b9f04c")
 
 fun Context.dp(x: Number) = (x.toFloat() * resources.displayMetrics.density + .5f).toInt()
 fun Context.words(text: String, size: Float, color: Int, bold: Boolean = false) = TextView(this).apply {
@@ -40,7 +40,7 @@ class Loading(c: Context, title: String) : FrameLayout(c) {
 		setBackgroundColor(PANEL)
 		isClickable = true
 		val icon = ImageView(c).apply {
-			setImageResource(R.drawable.icon_front); background = c.box(c.getColor(R.color.icon_back), 22); clipToOutline = true
+			setImageResource(R.drawable.logo)
 		}
 		val middle = FrameLayout(c).apply {
 			addView(ring, LayoutParams(c.dp(40), c.dp(40), Gravity.CENTER))

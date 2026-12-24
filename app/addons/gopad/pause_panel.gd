@@ -15,7 +15,7 @@ var top := VBoxContainer.new()
 var ask := LineEdit.new()
 
 func _init() -> void:
-	add_theme_stylebox_override("panel", UI.box(Color("1b1b1f"), 0, 14, 10)); hide()
+	add_theme_stylebox_override("panel", UI.box(Color("131a33"), 0, 14, 10)); hide()
 	ask.placeholder_text = "Look up a value, like speed * 2"; ask.custom_minimum_size.y = 46 * UI.S; ask.size_flags_horizontal = SIZE_EXPAND_FILL
 	ask.text_submitted.connect(func(_t): send())
 	add_child(UI.row([top, UI.scroll(UI.row([answers, values], true)), UI.row([ask, UI.button("", "right", send, "fill")])], true))
@@ -28,7 +28,7 @@ func look_at_step(s: Dictionary) -> void:
 
 func draw_top() -> void:
 	for c in top.get_children(): top.remove_child(c); c.queue_free()
-	var l := UI.label(mistake if mistake != "" else "Paused at line %d" % at.line, 16, UI.ACCENT, true); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; top.add_child(l)
+	var l := UI.label(mistake if mistake != "" else "Paused at line %d" % at.line, 16, UI.BAD if mistake != "" else UI.ACCENT, true); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; top.add_child(l)
 	var go := [UI.button("Continue", "play", shell.go_on, "main")]
 	if mistake == "": for t in [["Next line", "next", "over"], ["Go inside", "step", "into"], ["Go out", "out", "out"]]: go.append(UI.button(t[0], t[2], shell.live.step.bind(t[1]), "fill"))
 	go.append(UI.button("Stop", "stop", func(): EditorInterface.stop_playing_scene(), "fill")); if UI.phone: for b in go: UI.small(b).custom_minimum_size.x = 58 * UI.S

@@ -11,6 +11,9 @@ func fit() -> void:
 	if big and is_instance_valid(body): body.custom_minimum_size.y = shell.room_y(0, 90) if UI.phone else shell.size.y - 120 * UI.S - UI.safe_bottom(shell)
 func page(title: String, back: Callable, tools: Array, content: Control, foot: Control = null) -> void:
 	big = title == "Projects"; super(title, back, tools, content, foot)
+	if big: # the front page carries the name
+		var head := get_child(0).get_child(0); var name_l: Label = head.get_child(0); name_l.text = "GoPad Engine"
+		var pic := TextureRect.new(); pic.texture = UI.logo(38); pic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED; head.add_child(pic); head.move_child(pic, 0)
 
 func columns() -> int: return maxi(2, int((shell.area().x - (36 if UI.phone else 90) * UI.S) / ((CARD.x + 12 if not UI.phone else 166.0) * UI.S)))
 const CARD := Vector2(226, 206)
@@ -19,9 +22,9 @@ func card_size() -> Vector2: return Vector2(154, 158) if UI.phone else CARD
 func home() -> void:
 	var g := GridContainer.new(); g.columns = columns(); g.set_meta("cell", true)
 	for x in ["h_separation", "v_separation"]: g.add_theme_constant_override(x, int(12 * UI.S))
-	g.add_child(card("New project", "", UI.icon("plus", 54), kinds, true))
+	var fresh := card("New project", "", UI.icon("plus", 54), kinds, true); fresh.get_child(0).modulate = UI.ACCENT; g.add_child(fresh)
 	for p in Pro.list(): g.add_child(project(p[0], p[1]))
-	page("Projects", Callable(), [UI.button("Open" if UI.phone else "Open from this PC" if OS.get_name() == "Windows" else "Open from Files", "folder", pick_folder, "fill")], UI.scroll(g))
+	page("Projects", Callable(), [UI.button("" if UI.phone else "Open from this PC" if OS.get_name() == "Windows" else "Open from Files", "folder", pick_folder, "fill")], UI.scroll(g))
 
 func project(d: String, at: int) -> Button:
 	var here := d == Pro.here(); var now: bool = here and not shell.choosing; var pic: Texture2D = null; var f := d.path_join(".godot/gopad.png")
@@ -47,9 +50,13 @@ func card(text: String, note: String, tex: Texture2D, cb: Callable, small: bool)
 
 # ---- New ----
 func kinds() -> void:
-	var v := VBoxContainer.new()
-	for k in Pro.KINDS: v.add_child(row(k[0], k[1], k[2], name_page.bind(k[0])))
-	page("New project", home, [], UI.scroll(v))
+	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", int(10 * UI.S)); var g := GridContainer.new(); g.columns = 1 if UI.phone and not UI.wide else 2
+	for x in ["h_separation", "v_separation"]: g.add_theme_constant_override(x, int(10 * UI.S))
+	for k in Pro.KINDS: # the ones with a picture first, big enough to see what is in them
+		var f: String = ProjectSettings.globalize_path("res://addons/gopad/pictures/%s.webp" % k[1]); var im := Image.load_from_file(f) if FileAccess.file_exists(f) else null
+		if im == null: v.add_child(row(k[0], k[1], k[2], name_page.bind(k[0]))); continue
+		var b := card(k[0], k[2], ImageTexture.create_from_image(im), name_page.bind(k[0]), false); b.size_flags_horizontal = SIZE_EXPAND_FILL; b.custom_minimum_size = Vector2(150, 206) * UI.S; g.add_child(b)
+	v.add_child(g); v.move_child(g, 0); page("New project", home, [], UI.scroll(v))
 func name_page(kind: String) -> void:
 	ask("New " + (kind if kind != "Empty" else "empty project"), "", "Make project", kinds, func(n):
 		var d: String = Pro.create(kind, n)
@@ -59,7 +66,7 @@ func name_page(kind: String) -> void:
 # ---- One project ----
 func project_menu(d: String) -> void:
 	var v := VBoxContainer.new(); var now := d == Pro.here(); var mine := Ops.inside(d, Pro.home())
-	var where := UI.label("  " + ("In GoPad's folder: " + d.get_file() if Ops.on_device else d), 14, UI.SUB); where.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; v.add_child(where)
+	var where := UI.label("  " + ("In GoPad Engine's folder: " + d.get_file() if Ops.on_device else d), 14, UI.SUB); where.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; v.add_child(where)
 	if not now: v.add_child(line("Open", "folder", shell.open_project.bind(d)))
 	v.add_child(line("Rename", "text", func(): ask("Rename project", Pro.name_of(d), "Rename", project_menu.bind(d), func(n): Pro.rename(d, n); home(); return "")))
 	v.add_child(line("Make a copy", "copy", func(): ask("Copy project", Pro.name_of(d) + " copy", "Make a copy", project_menu.bind(d), func(n): return copied(d, n))))
@@ -72,7 +79,7 @@ func copied(d: String, name: String) -> String:
 	if to == "": return "Couldn't copy it"
 	Pro.remember(to); home(); shell.toast("Copied"); return ""
 func drop_page(d: String) -> void:
-	var v := VBoxContainer.new(); v.add_child(UI.label("The whole project goes, with everything in it.", 16, UI.ACCENT))
+	var v := VBoxContainer.new(); v.add_child(UI.label("The whole project goes, with everything in it.", 16, UI.BAD))
 	if Ops.bin_note() != "": v.add_child(UI.label(Ops.bin_note(), 16, UI.SUB))
 	v.add_child(UI.row([line("Keep", "back", project_menu.bind(d)), line("Delete", "trash", drop.bind(d), "main")])); page("Delete %s?" % Pro.name_of(d), project_menu.bind(d), [], v)
 func drop(d: String) -> void:
@@ -82,14 +89,14 @@ func drop(d: String) -> void:
 
 # ---- Projects made elsewhere ----
 func pick_folder() -> void:
-	if Ops.on_device and not Ops.android: shell.toast("In the Files app, put the project in GoPad's folder. It then shows up here"); return
+	if Ops.on_device and not Ops.android: shell.toast("In the Files app, put the project in GoPad Engine's folder. It then shows up here"); return
 	DisplayServer.file_dialog_show("Choose a Godot project's folder", Pro.home().get_base_dir(), "", false, DisplayServer.FILE_DIALOG_MODE_OPEN_DIR, [], func(good, paths, _i): if good and paths.size(): (shell.open_project if Ops.android else bring_in).call_deferred(paths[0])) # the Android app has already made a copy
 func bring_in(d: String) -> void:
 	d = d.replace("\\", "/").trim_suffix("/"); var why: String = Pro.trouble(d)
 	if why != "": home(); shell.toast(why); return
 	if DirAccess.dir_exists_absolute(d + Pro.ADDON): Pro.remember(d); shell.open_project(d); return
 	var name: String = Pro.name_of(d); var v := VBoxContainer.new()
-	var l := UI.label("GoPad adds its own folder, addons/gopad, to a project and switches itself on there. A project from an older Godot is also updated to %s. A copy keeps the original as it is." % Engine.get_version_info().string.get_slice("-", 0), 16, UI.SUB); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; v.add_child(l)
+	var l := UI.label("GoPad Engine adds its own folder, addons/gopad, to a project and switches itself on there. A project from an older Godot is also updated to %s. A copy keeps the original as it is." % Engine.get_version_info().string.get_slice("-", 0), 16, UI.SUB); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; v.add_child(l)
 	v.add_child(line("Open a copy", "copy", func():
 		var to: String = Pro.make_copy(d, name)
 		if to == "": shell.toast("Couldn't copy it")

@@ -110,8 +110,10 @@ surface_material_override/0 = SubResource("StandardMaterial3D_mqnmn")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.73, 0)
 shape = SubResource("CapsuleShape3D_5esnd")
 
-[node name="Camera" type="Camera3D" parent="." unique_id=1907795543]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 5, 8)
-top_level = true
+[node name="View" type="Node3D" parent="."]
+transform = Transform3D(0.87758255, 0, 0.47942555, 0, 1, 0, -0.47942555, 0, 0.87758255, 0, 1, 0)
+
+[node name="Camera" type="Camera3D" parent="View"]
+transform = Transform3D(1, 0, 0, 0, 0.91308916, 0.40776044, 0, -0.40776044, 0.91308916, 0, 3.87, 8.67)
 current = true
 fov = 45.0

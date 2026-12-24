@@ -1,24 +1,20 @@
 extends Control
-# Holds the stick and the buttons you play with on a touchscreen.
-# Change them in 2D: move them, resize them, or add your own next to them.
+# Keeps the stick and the Jump button a good size for your thumbs.
+# In 2D you can move them, resize them or add more next to them.
 
 func _ready():
-	visible = DisplayServer.is_touchscreen_available()
 	get_viewport().size_changed.connect(fit)
 	fit()
 
-# Keeps everything big enough for a thumb on a small screen, and clear of a phone's rounded corners and camera.
 func fit():
-	var pixel = get_viewport().get_screen_transform().get_scale().x
-	var bigger = clampf(DisplayServer.screen_get_scale() / pixel * 0.8, 1.0, 2.4)
-	var whole = DisplayServer.window_get_size()
-	var safe = DisplayServer.get_display_safe_area()
-	if OS.has_feature("mobile") and safe.size.x > 0:
-		offset_left = maxf(safe.position.x, 0) / pixel
-		offset_right = -maxf(whole.x - safe.end.x, 0) / pixel
-		offset_bottom = -maxf(whole.y - safe.end.y, 0) / pixel
+	# Small on this screen? Then make everything bigger, up to 2.4 times.
+	var zoom = get_viewport().get_screen_transform().get_scale().x
+	var bigger = clampf(0.8 * DisplayServer.screen_get_scale() / zoom, 1.0, 2.4)
 	for thing in get_children():
-		if thing is Control:
-			# grow away from the corner it sticks to
-			thing.pivot_offset = thing.size * Vector2(thing.anchor_left, thing.anchor_top)
-			thing.scale = Vector2.ONE * bigger
+		# Grow away from the corner it sticks to.
+		thing.pivot_offset = thing.size * Vector2(thing.anchor_left, thing.anchor_top)
+		thing.scale = Vector2.ONE * bigger
+	# On a phone, stay clear of the camera and the round corners.
+	if bigger > 1.0:
+		offset_left = 36.0 * bigger
+		offset_right = -36.0 * bigger

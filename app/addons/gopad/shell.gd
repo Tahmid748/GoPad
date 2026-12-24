@@ -66,6 +66,9 @@ var busy_files := false
 var empty_l: Label
 var files_ui: PanelContainer = preload("res://addons/gopad/files_panel.gd").new()
 var choosing := false # GoPad just started and no project is picked yet
+const ProjectPage := preload("res://addons/gopad/project_page.gd")
+const Stick := preload("res://addons/gopad/stick.gd")
+var project_wait := Timer.new() # saves the project settings a moment after the last change
 var projects_ui: PanelContainer = preload("res://addons/gopad/projects_panel.gd").new()
 var leaving := false
 var make_ui: PanelContainer = Make.new()
@@ -115,7 +118,7 @@ func take_over() -> void:
 		var main: String = ProjectSettings.get_setting("application/run/main_scene", "")
 		if main != "": EditorInterface.open_scene_from_path(ResourceUID.ensure_path(main))
 	var was: Array = es.get_project_metadata("gopad", "making", ["", false, ""]); on_scene_changed(root()); noted = was; pick_up(was); Pro.opened()
-	if "--gopad-projects" in OS.get_cmdline_user_args(): choosing = true; sheet.color = UI.PANEL; show_sheet(projects_ui); projects_ui.home() # opened by the EXE: pick a project first
+	if "--gopad-projects" in OS.get_cmdline_user_args(): choosing = true; sheet.color = UI.BACK; show_sheet(projects_ui); projects_ui.home() # opened by the EXE: pick a project first
 	(func(): # on an iPad its loading screen stays until now
 		await get_tree().process_frame; await RenderingServer.frame_post_draw; OS.set_environment("GOPAD_READY", "1"); if Ops.on_device: keep_picture()
 		if "--gopad-autoplay" in OS.get_cmdline_user_args(): await get_tree().create_timer(15).timeout; play()).call()
@@ -149,6 +152,7 @@ func on_scene_changed(r: Node) -> void:
 	if busy_files: return # files are moving; one update follows at the end
 	sel = null; v3.sel = null; v2.sel = null
 	v3.set_root(r); v2.set_root(r)
+	if r and not choosing: Stick.renew.call_deferred(self, r)
 	var now := r.scene_file_path if r else ""
 	if now != last_scene: # come back to where you were looking in this scene
 		cams[last_scene] = [v3.target, v3.dist, v3.yaw, v3.tilt]
@@ -190,13 +194,14 @@ func build() -> void:
 	sheet.visibility_changed.connect(func(): if choosing and not sheet.visible: choosing = false; sheet.color = Color(0, 0, 0, .5))
 	sheet.visibility_changed.connect(func(): if not sheet.visible: clear_sheet())
 	edited.connect(func(n, props): if editor: editor.edited(n, props))
+	project_wait.one_shot = true; project_wait.wait_time = .4; project_wait.timeout.connect(func(): ProjectSettings.save()); add_child(project_wait)
 	files_ui.shell = self; make_ui.shell = self; projects_ui.shell = self
 	empty_l = UI.label("", 18, UI.SUB); empty_l.set_anchors_and_offsets_preset(PRESET_CENTER); empty_l.grow_horizontal = GROW_DIRECTION_BOTH; empty_l.mouse_filter = MOUSE_FILTER_IGNORE; stage.add_child(empty_l); stage.move_child(empty_l, v2.get_index() + 1)
-	playing = ColorRect.new(); playing.color = UI.PANEL; playing.set_anchors_preset(PRESET_FULL_RECT); stage.add_child(playing); stage.move_child(playing, v2.get_index() + 1); playing.hide()
+	playing = ColorRect.new(); playing.color = UI.BACK; playing.set_anchors_preset(PRESET_FULL_RECT); stage.add_child(playing); stage.move_child(playing, v2.get_index() + 1); playing.hide()
 	var c := CenterContainer.new(); c.set_anchors_preset(PRESET_FULL_RECT); playing.add_child(c)
 	c.add_child(UI.label("Starting your game...", 22, UI.SUB))
 	toast_l = place(card([UI.label("")]), PRESET_CENTER_TOP, Vector2(0, 82)); toast_l.mouse_filter = MOUSE_FILTER_IGNORE; toast_l.get_child(0).mouse_filter = MOUSE_FILTER_IGNORE; hud.add_child(toast_l); toast_l.hide()
-	back_b = UI.button("GoPad", "back", func(): cover(true); on_scene_changed(root()), "main"); add_child(place(back_b, PRESET_BOTTOM_RIGHT, Vector2(-16, -40))); back_b.hide()
+	back_b = UI.button("GoPad Engine", "back", func(): cover(true); on_scene_changed(root()), "main"); add_child(place(back_b, PRESET_BOTTOM_RIGHT, Vector2(-16, -40))); back_b.hide()
 	resized.connect(arrange); arrange()
 
 func card(kids: Array) -> PanelContainer:
@@ -275,7 +280,7 @@ func arrange() -> void:
 func toast(t: String) -> void:
 	var low := (142 if vm.visible and (made != "" or layout == "tall") else 82) * UI.S; toast_l.offset_bottom += low - toast_l.offset_top; toast_l.offset_top = low # clear of the switch in Make
 	var l: Label = toast_l.get_child(0).get_child(0); l.autowrap_mode = TextServer.AUTOWRAP_OFF; l.custom_minimum_size.x = 0; l.text = t
-	if UI.phone and l.get_combined_minimum_size().x > area().x - 40 * UI.S: l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size.x = area().x - 40 * UI.S
+	if UI.phone and l.get_combined_minimum_size().x > area().x - 40 * UI.S: l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size.x = area().x - 40 * UI.S; l.size = Vector2(area().x - 40 * UI.S, 0); l.get_line_count(); l.update_minimum_size() # its height follows from its width
 	toast_l.reset_size(); toast_l.show(); toast_t = Time.get_ticks_msec() + 1700
 
 func _exit_tree() -> void: if is_instance_valid(godot_bar): godot_bar.modulate.a = 1
@@ -356,10 +361,11 @@ func fill_tray() -> void:
 	var sn := CheckButton.new(); sn.text = "Snap to grid"; sn.button_pressed = v3.snap; sn.focus_mode = FOCUS_NONE; sn.custom_minimum_size.y = 46 * UI.S; sn.toggled.connect(func(on): v3.snap = on; v2.snap = on)
 	var home := UI.button("Projects", "back", use_tool.bind("Projects", open_projects)); var name_l := UI.label(ProjectSettings.get_setting("application/config/name", "") + "  ", 15, UI.SUB)
 	name_l.size_flags_horizontal = SIZE_EXPAND_FILL; name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	sn.size_flags_horizontal = SIZE_EXPAND_FILL; var set_b := UI.button("Project settings", "sliders", use_tool.bind("Project settings", ProjectPage.open.bind(self)), "fill"); set_b.size_flags_horizontal = SIZE_EXPAND_FILL; set_b.custom_minimum_size.y = 46 * UI.S
 	var turns := UI.row([UI.label("  Game", 15, UI.SUB)]); var now := game_turn()
 	for t in [["Sideways", DisplayServer.SCREEN_SENSOR_LANDSCAPE], ["Upright", DisplayServer.SCREEN_PORTRAIT], ["Both", DisplayServer.SCREEN_SENSOR]]:
 		var turn_b := UI.button(t[0], "", turn_game.bind(t[1]), "on" if now == t[1] else "fill"); turn_b.size_flags_horizontal = SIZE_EXPAND_FILL; turn_b.tooltip_text = "How a phone is held for this game"; turns.add_child(turn_b)
-	tray.add_child(UI.row([UI.row([home, name_l]), UI.row(tabs), g, turns, sn], true))
+	tray.add_child(UI.row([UI.row([home, name_l]), UI.row(tabs), g, turns, UI.row([sn, set_b])], true))
 	tray.reset_size()
 
 # How a phone or tablet is held for the game.
@@ -872,7 +878,7 @@ func keep_picture() -> void: # what the project screen shows for this project
 # An iPad app can't start itself again, so there the next start opens the other project.
 func next_page(d: String) -> void:
 	var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", UI.box(UI.PANEL, 24, 22, 20)); var v := VBoxContainer.new(); v.add_theme_constant_override("separation", int(14 * UI.S)); p.add_child(v)
-	v.add_child(UI.label("Open " + Pro.name_of(d), 22, UI.INK, true)); var l := UI.label("GoPad saves this project and closes. Tap its icon, and it opens %s." % Pro.name_of(d), 16, UI.SUB); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size.x = minf(420 * UI.S, area().x - 80 * UI.S); v.add_child(l)
+	v.add_child(UI.label("Open " + Pro.name_of(d), 22, UI.INK, true)); var l := UI.label("GoPad Engine saves this project and closes. Tap its icon, and it opens %s." % Pro.name_of(d), 16, UI.SUB); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size.x = minf(420 * UI.S, area().x - 80 * UI.S); v.add_child(l)
 	v.add_child(UI.row([UI.button("Not now", "back", open_projects, "fill"), UI.gap(), UI.button("Save and close", "check", hand_over.bind(d), "main")])); show_sheet(p)
 func hand_over(d: String) -> void: # the app closes this Godot. On Android it opens the other project straight away
 	leaving = true; EditorInterface.save_all_scenes(); keep_picture()
@@ -888,7 +894,7 @@ func open_project(d: String) -> void:
 	if made != "": leave_making(open_project.bind(d)); return
 	if Ops.android: hand_over(d); return
 	if Ops.on_device: next_page(d); return
-	leaving = true; EditorInterface.stop_playing_scene(); EditorInterface.save_all_scenes(); keep_picture(); show_sheet(UI.label("Opening %s..." % Pro.name_of(d), 24, UI.INK, true)); sheet.color = UI.PANEL
+	leaving = true; EditorInterface.stop_playing_scene(); EditorInterface.save_all_scenes(); keep_picture(); show_sheet(UI.label("Opening %s..." % Pro.name_of(d), 24, UI.INK, true)); sheet.color = UI.BACK
 	await get_tree().create_timer(.1).timeout
 	var c := Pro.cfg(); c.set_value("gopad", "last", ""); c.save(Pro.cfg_path()); var good := Pro.prepare(d); var pid := -1
 	if good:
@@ -901,7 +907,7 @@ func open_project(d: String) -> void:
 	while pid > 0 and OS.is_process_running(pid) and Time.get_ticks_msec() < until:
 		await get_tree().create_timer(.3).timeout
 		if Pro.cfg().get_value("gopad", "last", "") == d: get_tree().quit(); return
-	leaving = false; sheet.color = UI.PANEL if choosing else Color(0, 0, 0, .5); Pro.opened(); open_projects(); toast("Couldn't open that project")
+	leaving = false; sheet.color = UI.BACK if choosing else Color(0, 0, 0, .5); Pro.opened(); open_projects(); toast("Couldn't open that project")
 
 # ---- Files ----
 func open_files(new := false) -> void:

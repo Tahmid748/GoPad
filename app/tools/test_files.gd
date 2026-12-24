@@ -79,7 +79,7 @@ func run_ipad() -> void:
 	await hit_file("res://parts/objects/wooden_box.tscn", true); await b_in("Make a copy"); await settle(); ok("copy", FileAccess.file_exists("res://parts/objects/wooden_box_copy.tscn") and load("res://parts/objects/wooden_box_copy.tscn") != null)
 	await hit_file("res://parts/objects/wooden_box_copy.tscn", true); await b_in("Put in this scene"); ok("placed, still linked", g.sel and g.sel.scene_file_path == "res://parts/objects/wooden_box_copy.tscn", g.sel); g.undo()
 	g.files_ui.dir = "res://parts/objects"; g.open_files(); await wait(6); await hit_file("res://parts/objects/slime.tscn", true); await b_in("Delete"); await shot("f_delete"); await b_in("Keep"); ok("keep keeps it", FileAccess.file_exists("res://parts/objects/slime.tscn"))
-	ok("knows who uses it", Ops.users(["res://parts/objects/slime.tscn"]) == ["res://my_levels/island.tscn"], Ops.users(["res://parts/objects/slime.tscn"]))
+	ok("knows who uses it", Ops.users(["res://parts/objects/slime.tscn"]) == ["res://my_levels/island.tscn", "res://templates/robot_world.tscn"], Ops.users(["res://parts/objects/slime.tscn"]))
 	g.files_ui.go("res://parts/objects"); await wait(3); await hit_file("res://parts/objects/wooden_box_copy.tscn", true); await b_in("Delete"); await b_in("Delete"); await settle(); ok("delete", not FileAccess.file_exists("res://parts/objects/wooden_box_copy.tscn"))
 	# New scenes of each kind
 	g.sheet.hide()

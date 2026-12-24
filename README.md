@@ -1,8 +1,8 @@
-# GoPad
+# GoPad Engine
 
 An open-source, touch-first Godot editor for iPad, then iPhone. Early prototype. Unofficial, not made by the Godot team.
 
-GoPad currently runs as a plugin inside the normal Godot 4.8 editor on Windows, so you can build and test it without an iPad or a Mac.
+GoPad Engine currently runs as a plugin inside the normal Godot 4.8 editor on Windows, so you can build and test it without an iPad or a Mac.
 
 The source is free to build and sideload. A paid App Store version is planned for people who want easy installation and automatic updates.
 
@@ -12,19 +12,19 @@ The source is free to build and sideload. A paid App Store version is planned fo
 2. Run `launcher\build.cmd` to build **GoPad iPad Mode.exe** and **GoPad iPhone Mode.exe**. It uses the compiler that comes with Windows.
 3. Open either EXE. It looks for Godot in this folder and the ones above it, in an `Engine` folder in any of those, in the `GODOT` environment variable and in `PATH`. If it finds none, it asks once.
 
-To open GoPad without the iPad or iPhone, open `app` in Godot.
+To open GoPad Engine without the iPad or iPhone, open `app` in Godot.
 
 ## Projects
 
-Open the drop-down at the top and tap **Projects**. New projects go in `Documents\GoPad`. Each is a normal Godot project with its own copy of GoPad in `addons/gopad`, updated whenever GoPad opens it. The EXEs start on this screen. **Open from this PC** brings in a project made elsewhere, as a copy if you like.
+Open the drop-down at the top and tap **Projects**. New projects go in `Documents\GoPad`. Each is a normal Godot project with its own copy of GoPad Engine in `addons/gopad`, updated whenever GoPad Engine opens it. The EXEs start on this screen. **Open from this PC** brings in a project made elsewhere, as a copy if you like.
 
 ## On a real iPad or iPhone
 
 GitHub's Macs build the app on every push to the `ios` branch (`ios/build.sh` does it on a Mac of your own). It is not signed, so Sideloadly or a similar app puts it on your device with your Apple ID.
 
-- It opens on your projects. They are folders in GoPad's place in the Files app, so you can also put a project there.
-- Play runs the game inside GoPad, because an iPad app can't start a second program. This needs a small change to Godot, in `ios/engine.patch`. Two things don't work there yet: changing the level while the game runs, and pausing at a line of code.
-- Godot can open one project each time the app runs. To change project, GoPad saves and closes, and opens the other one when you tap its icon.
+- It opens on your projects. They are folders in GoPad Engine's place in the Files app, so you can also put a project there.
+- Play runs the game inside GoPad Engine, because an iPad app can't start a second program. This needs a small change to Godot, in `ios/engine.patch`. Two things don't work there yet: changing the level while the game runs, and pausing at a line of code.
+- Godot can open one project each time the app runs. To change project, GoPad Engine saves and closes, and opens the other one when you tap its icon.
 
 To try that kind of Play on a PC, build Godot with the patch and run `sh app/tools/run_test.sh --gopad-window=100,100,1180,834 --gopad-inside --inside` with `GODOT` set to it.
 
@@ -32,12 +32,13 @@ To try that kind of Play on a PC, build Godot with the patch and run `sh app/too
 
 `bash android/build.sh` makes `android/out/GoPad.apk` on a Windows, Linux or Mac computer. Copy it to the device and tap it, or run `adb install -r android/out/GoPad.apk`. It needs Android 7 or newer and a 64-bit ARM processor. It is signed with that computer's own debug key, which is fine for testing but not for a store.
 
-It works like the iPad and iPhone app, with the same scripts, the same Play inside GoPad and the same two gaps. What differs:
+It works like the iPad and iPhone app, with the same scripts, the same Play inside GoPad Engine and the same two gaps. What differs:
 
 - Changing project happens straight away, because on Android an app can start its own program again.
+- **New project** starts from a robot world in 3D, a robot jump-and-run in 2D, a small island, or nothing. Signs in the first two show what to try, and every script is short and explains itself.
 - **Bring one in** on the first screen copies a project from anywhere on the device. Inside a project, pictures and sounds come in through Android's own file picker.
 - Android's Back closes what is on top, and ends a running game.
-- Your projects also show up as **GoPad** in Android's Files app. Some phones hide that app. Removing GoPad removes them too, unless you tell Android to keep the app's data.
+- Your projects also show up as **GoPad Engine** in Android's Files app. Some phones hide that app. Removing GoPad Engine removes them too, unless you tell Android to keep the app's data.
 
 The parts: `android/app` is the app around Godot, `android/engine.patch` goes on top of `ios/engine.patch`, and `android/build.sh app` packs the app again without building Godot.
 
@@ -65,7 +66,7 @@ To add an iPad or iPhone model, add a line to `app/addons/gopad/ipad/devices.jso
 
 The same as iPad Mode, with iPhones: same mouse controls, same bar above it. It starts upright at 200%, because a real-size iPhone is tiny on a monitor. The rotate button turns it, and both ways up have their own layout.
 
-GoPad picks the layout from the space it has, so a real iPhone, iPhone Mode and a very narrow window all get the phone one. iPads keep theirs.
+GoPad Engine picks the layout from the space it has, so a real iPhone, iPhone Mode and a very narrow window all get the phone one. iPads keep theirs.
 
 | | Upright | Sideways |
 |---|---|---|
@@ -118,9 +119,10 @@ To add a block, add a line to `app/addons/gopad/block_list.gd`. That line puts i
 
 ### Find problems
 
+- **Project settings:** in the top drop-down. The name, which scene plays first, screen size and how phones are held, background, smoothness and gravity.
 - **Console:** in the top drop-down, and next to **Stop** while a game plays. It lists what the game prints, warnings and errors; tap an error to go to its line. Type `Player.speed` to look up a value, or `Player.speed = 8` to change it.
 - **Pause at a line:** tap a line number in the code. When the game gets there it waits, and you see every value. Go on with **Continue**, **Next line**, **Go inside** or **Go out**.
-- **Mistakes:** when the game hits one, GoPad says what went wrong and shows the line with its values.
+- **Mistakes:** when the game hits one, GoPad Engine says what went wrong and shows the line with its values.
 
 ## Where things are
 
@@ -141,14 +143,15 @@ To add a block, add a line to `app/addons/gopad/block_list.gd`. That line puts i
 | `model/` | Reshape, the built-in modeller. See [MODELLER.md](MODELLER.md) |
 | `game_box.gd`, `live.gd` | Embeds the running game; sends level and script changes to it, and listens to its debugger |
 | `console.gd`, `pause_panel.gd`, `mistake.gd` | The console, the values while the game waits at a line, and what went wrong |
+| `project_page.gd`, `stick.gd` | Project settings; the on-screen stick and Jump button |
 | `ui.gd` | Colors, icons and shared controls |
 | `ipad/` | iPad and iPhone Mode: frame, keyboard, and the helper that runs inside the game |
 
-`launcher/` holds the source of both EXEs. `app/tools/` holds the tests and the script that generates the sample level. `prototype/` is the older web mock-up.
+`launcher/` holds the source of both EXEs. `app/tools/` holds the tests and the scripts that generate the sample level (`make_sample.gd`) and the templates (`make_templates.gd`). `art/` makes the robot, in Blender, and the 2D pictures and sounds. `prototype/` is the older web mock-up.
 
 ## Test
 
-From Git Bash. Set `GODOT` to your Godot console EXE first. Tests send simulated input to GoPad's own window and don't take over your mouse. They run on a temporary copy, so your level is safe, and play no sound. Set `RUN` to a different name for each run if you run several at once.
+From Git Bash. Set `GODOT` to your Godot console EXE first. Tests send simulated input to GoPad Engine's own window and don't take over your mouse. They run on a temporary copy, so your level is safe, and play no sound. Set `RUN` to a different name for each run if you run several at once.
 
 ```sh
 AT=100,100 sh app/tools/run_test.sh --gopad-window=100,100,1180,900
@@ -167,4 +170,4 @@ AT=100,100 sh app/tools/run_test.sh --gopad-iphone --gopad-screen=0 --iphone # a
 
 ## License
 
-GoPad is under [GPL-3.0](LICENSE). The parts that end up in your games are under [MIT](LICENSE-MIT), and games you make with GoPad are yours to license and sell. Details are in [LICENSING.md](LICENSING.md). To contribute, see [CONTRIBUTING.md](CONTRIBUTING.md).
+GoPad Engine is under [GPL-3.0](LICENSE). The parts that end up in your games are under [MIT](LICENSE-MIT), and games you make with GoPad Engine are yours to license and sell. Details are in [LICENSING.md](LICENSING.md). To contribute, see [CONTRIBUTING.md](CONTRIBUTING.md).

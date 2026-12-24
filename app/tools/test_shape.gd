@@ -71,6 +71,7 @@ func samples() -> void:
 		if f.get_extension() != "tscn": continue
 		var n: Node = load("res://objects/" + f).instantiate()
 		for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+			if m.skin: continue # Reshape says no to animated ones, like the robot
 			var name := f.get_basename() + "/" + m.name; var s: RefCounted = Shape.from_node(m); check(name, m.mesh, s)
 			if s == null: continue
 			ok(name + " keeps its look", s.bake().surface_get_material(0) == m.get_active_material(0))

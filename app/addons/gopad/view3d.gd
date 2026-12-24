@@ -29,7 +29,7 @@ func _init() -> void:
 	cam.cull_mask = (1 << 20) - 1
 	port.add_child(cam)
 	lamps = studio(); for l in lamps: l.hide(); port.add_child(l)
-	plain = studio_air(Color("3a3a42"))
+	plain = studio_air(Color("33406c"))
 	box.add_child(port)
 	add_child(box)
 	make_overlay()

@@ -1,0 +1,71 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/coin_2d.gd" id="1_afovh"]
+[ext_resource type="Texture2D" path="res://objects/pictures/coin_2d.png" id="2_7i4ag"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_lb1l1"]
+atlas = ExtResource("2_7i4ag")
+region = Rect2(0, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_s827j"]
+atlas = ExtResource("2_7i4ag")
+region = Rect2(64, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_m1reh"]
+atlas = ExtResource("2_7i4ag")
+region = Rect2(128, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_u3o27"]
+atlas = ExtResource("2_7i4ag")
+region = Rect2(192, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_dwpnm"]
+atlas = ExtResource("2_7i4ag")
+region = Rect2(256, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_l2ecn"]
+atlas = ExtResource("2_7i4ag")
+region = Rect2(320, 0, 64, 64)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_otjsa"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_lb1l1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_s827j")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_m1reh")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_u3o27")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_dwpnm")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_l2ecn")
+}],
+"loop": 1,
+"name": &"spin",
+"speed": 9.0
+}]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ts0ix"]
+size = Vector2(44, 48)
+
+[node name="Coin" type="Area2D" unique_id=1328219189]
+script = ExtResource("1_afovh")
+
+[node name="Picture" type="AnimatedSprite2D" parent="." unique_id=802905606]
+position = Vector2(0, -34)
+scale = Vector2(0.8, 0.8)
+sprite_frames = SubResource("SpriteFrames_otjsa")
+animation = &"spin"
+autoplay = "spin"
+
+[node name="Collision" type="CollisionShape2D" parent="." unique_id=1026063745]
+position = Vector2(0, -34)
+shape = SubResource("RectangleShape2D_ts0ix")

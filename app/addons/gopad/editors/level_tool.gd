@@ -21,8 +21,8 @@ func show_card(title: String, hint: String, bad: bool, kids: Array) -> void:
 	if card: remove_child(card); card.queue_free()
 	card = PanelContainer.new(); card.add_theme_stylebox_override("panel", UI.box(UI.PANEL, 18, 8, 8)); card.mouse_filter = MOUSE_FILTER_STOP
 	var room := size.x - 40 * UI.S; var head := [UI.label(" " + title, 17, UI.INK, true)]
-	if bad: var i := TextureRect.new(); i.texture = UI.icon("warn", 20); i.modulate = UI.ACCENT; i.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED; head.append(i)
-	var h := UI.label(hint, 15, UI.ACCENT if bad else UI.SUB); h.size_flags_horizontal = SIZE_EXPAND_FILL; h.name = "Hint"; head.append(h)
+	if bad: var i := TextureRect.new(); i.texture = UI.icon("warn", 20); i.modulate = UI.BAD; i.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED; head.append(i)
+	var h := UI.label(hint, 15, UI.BAD if bad else UI.SUB); h.size_flags_horizontal = SIZE_EXPAND_FILL; h.name = "Hint"; head.append(h)
 	var under := UI.phone and not UI.wide and hint != "" # upright, a hint gets its own line
 	if under: head.erase(h); head.append(UI.gap()); h.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; h.custom_minimum_size.x = room - 8 * UI.S
 	head.append(UI.button("Done", "check", shell.close_editor, "main"))

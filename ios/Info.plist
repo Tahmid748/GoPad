@@ -3,11 +3,11 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDevelopmentRegion</key><string>en</string>
-	<key>CFBundleDisplayName</key><string>GoPad</string>
+	<key>CFBundleDisplayName</key><string>GoPad Engine</string>
 	<key>CFBundleExecutable</key><string>GoPad</string>
 	<key>CFBundleIdentifier</key><string>org.gopad.editor</string>
 	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
-	<key>CFBundleName</key><string>GoPad</string>
+	<key>CFBundleName</key><string>GoPad Engine</string>
 	<key>CFBundlePackageType</key><string>APPL</string>
 	<key>CFBundleShortVersionString</key><string>0.1</string>
 	<key>CFBundleVersion</key><string>1</string>

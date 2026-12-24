@@ -1,0 +1,61 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/slime_2d.gd" id="1_a2exs"]
+[ext_resource type="Texture2D" path="res://objects/pictures/slime_2d.png" id="2_p4jlu"]
+[ext_resource type="AudioStream" path="res://objects/sounds/bounce.wav" id="3_c7ma1"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_3w3xw"]
+atlas = ExtResource("2_p4jlu")
+region = Rect2(0, 0, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_7mmkx"]
+atlas = ExtResource("2_p4jlu")
+region = Rect2(80, 0, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_jqs4k"]
+atlas = ExtResource("2_p4jlu")
+region = Rect2(160, 0, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_gbinc"]
+atlas = ExtResource("2_p4jlu")
+region = Rect2(240, 0, 80, 64)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_leatj"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_3w3xw")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_7mmkx")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_jqs4k")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_gbinc")
+}],
+"loop": 1,
+"name": &"wobble",
+"speed": 7.0
+}]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hi37t"]
+size = Vector2(54, 34)
+
+[node name="Slime" type="Area2D" unique_id=1108325871]
+script = ExtResource("1_a2exs")
+
+[node name="Picture" type="AnimatedSprite2D" parent="." unique_id=1212926435]
+position = Vector2(0, -32)
+sprite_frames = SubResource("SpriteFrames_leatj")
+animation = &"wobble"
+autoplay = "wobble"
+
+[node name="Collision" type="CollisionShape2D" parent="." unique_id=292927460]
+position = Vector2(0, -18)
+shape = SubResource("RectangleShape2D_hi37t")
+
+[node name="Bounce" type="AudioStreamPlayer" parent="." unique_id=758789436]
+stream = ExtResource("3_c7ma1")
+volume_db = -6.0

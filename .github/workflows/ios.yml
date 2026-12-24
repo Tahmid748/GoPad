@@ -1,4 +1,4 @@
-name: GoPad for iPhone and iPad
+name: GoPad Engine for iPhone and iPad
 on:
   push:
     branches: [ios]

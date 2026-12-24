@@ -10,9 +10,9 @@ static class IPadMode
 {
     const string Need = "4.8";
 #if IPHONE
-    const string Title = "GoPad iPhone Mode", Flag = "--gopad-iphone";
+    const string Title = "GoPad Engine iPhone Mode", Flag = "--gopad-iphone";
 #else
-    const string Title = "GoPad iPad Mode", Flag = "--gopad-ipad";
+    const string Title = "GoPad Engine iPad Mode", Flag = "--gopad-ipad";
 #endif
     static readonly string Home = AppDomain.CurrentDomain.BaseDirectory;
     static readonly string Saved = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GoPad", "godot.txt");
@@ -25,7 +25,7 @@ static class IPadMode
         Application.EnableVisualStyles();
         string project = new[] { Path.Combine(Home, "app"), Home, Path.Combine(Home, "..", "app") }
             .FirstOrDefault(p => File.Exists(Path.Combine(p, "project.godot")));
-        if (project == null) return Fail("Can't find the GoPad project. Keep this file in the GoPad folder, next to \"app\".");
+        if (project == null) return Fail("Can't find the GoPad Engine project. Keep this file in the GoPad folder, next to \"app\".");
         string godot = Find() ?? Ask();
         if (godot == null) return 1;
         project = Last(project) ?? project;

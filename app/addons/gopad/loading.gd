@@ -13,7 +13,7 @@ var mark: Control
 static func over(parent: Node, text: String, small := "") -> ColorRect:
 	var l: ColorRect = load("res://addons/gopad/loading.gd").new(); l.title.text = text; l.note.text = small; parent.add_child(l); return l
 func _init() -> void:
-	color = UI.PANEL; set_anchors_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_STOP; process_mode = PROCESS_MODE_ALWAYS; z_index = 100; theme = UI.theme()
+	color = UI.BACK; set_anchors_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_STOP; process_mode = PROCESS_MODE_ALWAYS; z_index = 100; theme = UI.theme()
 	var c := CenterContainer.new(); c.set_anchors_preset(PRESET_FULL_RECT); c.mouse_filter = MOUSE_FILTER_IGNORE; add_child(c)
 	title = UI.label("", 24, UI.INK, true); title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; note = UI.label("", 15, UI.SUB); note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	mark = Control.new(); mark.custom_minimum_size = Vector2(260, 56) * UI.S; mark.draw.connect(paint)

@@ -23,7 +23,7 @@ func run_ipad() -> void:
 	# Names
 	first("a method", B + "\tmove_an|", "move_and_slide()"); first("first letters find it", B + "\tmas|", "move_and_slide()"); first("your own variable", B + "\tvar a = jum|", "jump_power")
 	among("after a dot", B + "\tvelocity.|", "y"); among("inside a string", B + "\tif Input.is_action_pressed(\"ju|\")", "\"jump\"", 1); among("the input actions", B + "\tif Input.is_action_pressed(|)", "\"jump\"", 6)
-	first("a node", B + "\t$Bo|", "$Body"); among("what a node can do", B + "\t$Camera.look|", "look_at()", 2); among("through a variable", B + "\tvar c = $Camera\n\tc.fo|", "fov", 2); among("types", "extends Node\nvar a: Vec|", "Vector3", 3); among("annotations", "extends Node\n@exp|", "export", 2)
+	first("a node", B + "\t$Bo|", "$Body"); among("what a node can do", B + "\t$View/Camera.look|", "look_at()", 2); among("through a variable", B + "\tvar c = $View/Camera\n\tc.fo|", "fov", 2); among("types", "extends Node\nvar a: Vec|", "Vector3", 3); among("annotations", "extends Node\n@exp|", "export", 2)
 	first("functions to fill in", "extends Node\n\nfunc _pro|", "func _process(delta):"); among("an argument's kind", "extends Area3D\n\nfunc _on_body_entered(body):\n\tbody.global_po|", "global_position", 2)
 	ok("quiet in comments", ask(B + "\t# move_an|").is_empty()); ok("quiet in plain text", ask(B + "\tprint(\"move_an|\")").is_empty()); ok("quiet after a number", ask(B + "\tvar a = 12|").is_empty())
 	# Whole lines
@@ -32,7 +32,7 @@ func run_ipad() -> void:
 	first("don't forget to move", B + "\tvar move = Vector3.ZERO\n\tvelocity.x = move.x * speed\n\tvelocity.z = move.z * speed\n\t|", "move_and_slide()"); first("a starting value", "extends Node\n\nvar health|", "var health = 3")
 	first("damage", "extends Node\n\nvar health = 3\n\nfunc take_damage(amount):\n\t|", "health -= amount"); first("and dying", "extends Node\n\nvar health = 3\n\nfunc take_damage(amount):\n\thealth -= amount\n\t|", "if health <= 0:")
 	first("a signal", "extends Area3D\n\nfunc _ready():\n\t|\n\nfunc _on_body_entered(body):\n\tpass", "body_entered.connect(_on_body_entered)"); first("your own habits", "extends Node\n\nvar a = 1\n\nfunc one():\n\ta += 1\n\tprint(a, 5)\n\nfunc two():\n\ta += 1\n\t|", "print(a, 5)")
-	var broken := ask("extends Node\n\nfunc one():\n\tvar q = 1\n\tprint(q, 5)\n\nfunc two():\n\tpri|"); ok("never a line that can't work", not "print(q, 5)" in broken, broken); ok("works with a class name", "move_and_slide()" in ask("class_name Hero\n" + B + "\tmove_an|"))
+	var broken := ask("extends Node\n\nfunc one():\n\tvar q = 1\n\tprint(q, 5)\n\nfunc two():\n\tpri|"); var far := ask(B + "\t$|"); ok("no nodes from other scenes", not far.any(func(x): return "Bounce" in x or "AnimationPlayer" in x), far.slice(0, 6)); ok("never a line that can't work", not "print(q, 5)" in broken, broken); ok("works with a class name", "move_and_slide()" in ask("class_name Hero\n" + B + "\tmove_an|"))
 	# Write a whole player by only taking guesses
 	ed.text = "extends CharacterBody3D\n"; ed.set_caret_line(1); ed.set_caret_column(0); var n := 0
 	for i in 14:
@@ -46,7 +46,7 @@ func run_ipad() -> void:
 	await wait(3); ok("the row follows typing", p.names.size() > 0 and p.names[0].show == "move_and_slide()", p.names.map(func(x): return x.show)); await shot("pr_names"); await tap(p.chips.get_child(0)); ok("tap fills it in", ed.get_line(6) == "\tmove_and_slide()", ed.get_line(6))
 	ed.undo(); ok("one undo takes it back", ed.get_line(6) == "\tmov", ed.get_line(6)); ed.set_caret_line(6); ed.set_caret_column(4); await wait(3); await tap(find("Tab", g.code.keys)); ok("Tab takes the gray one", ed.get_line(6) == "\tmove_and_slide()", ed.get_line(6))
 	ed.text = B + "\t"; ed.set_caret_line(6); ed.set_caret_column(1); await wait(3); await shot("pr_line"); ok("a line is offered on an empty line", p.best.has("line"), p.best)
-	ed.text = B + "\t$Camera.look_"; ed.set_caret_line(6); ed.set_caret_column(14); await wait(3); p.take(p.names.filter(func(x): return x.show == "look_at()")[0]); ok("cursor waits inside the brackets", ed.get_line(6) == "\t$Camera.look_at()" and ed.get_caret_column() == 17, [ed.get_line(6), ed.get_caret_column()])
+	ed.text = B + "\t$View/Camera.look_"; ed.set_caret_line(6); ed.set_caret_column(19); await wait(3); p.take(p.names.filter(func(x): return x.show == "look_at()")[0]); ok("cursor waits inside the brackets", ed.get_line(6) == "\t$View/Camera.look_at()" and ed.get_caret_column() == 22, [ed.get_line(6), ed.get_caret_column()])
 	for k in "speed": await tap(find(k, g.frame.keyboard))
 	ok("ignoring it is free", "look_at(speed" in ed.get_line(6), ed.get_line(6))
 	g.frame.index = 5; g.frame.upright = true; g.frame.arrange(); await wait(8); ed.text = B + "\tif is"; ed.set_caret_line(6); ed.set_caret_column(6); await wait(4); await shot("pr_mini"); ok("row fits a small iPad", p.row.get_global_rect().end.x <= g.size.x + 1 and p.row.get_global_rect().end.y <= g.size.y)

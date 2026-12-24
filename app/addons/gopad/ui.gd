@@ -2,14 +2,16 @@
 extends RefCounted
 # Shared look: colors, icons and small widget builders.
 
-const PANEL := Color("222226")
-const INK := Color("f4f3f1")
-const SUB := Color("adabb1")
-const FIELD := Color("303036")
-const FIELD2 := Color("3f3f47")
-const ACCENT := Color("ff6f52")
-const ON := Color("2b0c04")
-const TINT := Color("4a2c27")
+const BACK := Color("131a33") # behind panels: the start and loading screens
+const PANEL := Color("1e2747")
+const INK := Color("f1f4ff")
+const SUB := Color("aab4d8")
+const FIELD := Color("2c3760")
+const FIELD2 := Color("3b4876")
+const ACCENT := Color("b9f04c")
+const ON := Color("17240a")
+const TINT := Color("3a5030")
+const BAD := Color("ff8a78") # mistakes and warnings, and nothing else
 
 static var S := 1.0
 static var cache := {}
@@ -63,6 +65,9 @@ const ICONS := {
 	"eraser": "M9 19l-5-5L14 4l6 6-9 9zM8 10l6 6M7 20h13", "bucket": "M11 3l8 8-8 8-7-7zM4 12h14M20 14c1.500 2 2 3 2 4a2 2 0 0 1-4 0c0-1 .5-2 2-4z", "dropper": "M14 6l4 4M12 8l4 4M15 5l1-1a2 2 0 0 1 4 4l-1 1M13 9l-8 8-1 3 3-1 8-8", "pattern": "M4 5h16v14H4zM4 9.700h16M4 14.300h16M10 5v4.700M15 9.700v4.600M9 9.700v4.600M12 14.300V19", "soft": "M12 9.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM12 3v1.500M12 19.500V21M3 12h1.500M19.500 12H21M5.600 5.600l1 1M17.400 17.400l1 1M5.600 18.400l1-1M17.400 6.600l1-1", "round": "M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"
 }
 
+const LOGO := '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" rx="27" fill="#2437a0"/><path d="M18 60 L60 84 L102 60 V72 L60 96 L18 72Z" fill="#6f9d1c"/><path d="M60 36 L102 60 L60 84 L18 60Z" fill="#b9f04c"/><path d="M33 61 A27 15 0 1 1 87 61 A27 15 0 1 1 33 61Z" fill="none" stroke="#2437a0" stroke-width="4.5" stroke-linecap="round"/><path d="M61 58 L88 20" fill="none" stroke="#ffffff" stroke-width="21" stroke-linecap="round"/><path d="M57.5 57 L63.5 48.5" fill="none" stroke="#c9d3ff" stroke-width="8" stroke-linecap="round"/></svg>'
+static func logo(px: int) -> Texture2D:
+	var img := Image.new(); img.load_svg_from_string(LOGO.replace("<svg ", '<svg width="120" height="120" '), px * S / 120.0); return ImageTexture.create_from_image(img)
 static func icon(name: String, px := 22) -> Texture2D:
 	var key := name + str(px)
 	if not cache.has(key):

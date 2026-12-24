@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/spikes_2d.gd" id="1_nrfxp"]
+[ext_resource type="Texture2D" path="res://objects/pictures/spikes_2d.png" id="2_lkmcs"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_gl03g"]
+size = Vector2(108, 20)
+
+[node name="Spikes" type="Area2D" unique_id=1980599068]
+script = ExtResource("1_nrfxp")
+
+[node name="Picture" type="Sprite2D" parent="." unique_id=1927176856]
+position = Vector2(0, -18)
+texture = ExtResource("2_lkmcs")
+
+[node name="Collision" type="CollisionShape2D" parent="." unique_id=994187979]
+position = Vector2(0, -10)
+shape = SubResource("RectangleShape2D_gl03g")

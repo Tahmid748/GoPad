@@ -1,4 +1,5 @@
 extends AnimatableBody3D
+# Moves back and forth and carries you along.
 
 @export var speed = 1.0
 @export var distance = 1.5

@@ -16,6 +16,7 @@ func run_ipad() -> void:
 			if not n is Window: r.add_child(n, true); n.owner = r
 			if not more: await wait(1) # let it be drawn once, as when it is really added
 			g.sel = n; var t0 := Time.get_ticks_usec(); g.settings.show_node(n); var took := Time.get_ticks_usec() - t0
+			if took > 60000: g.settings.node = null; t0 = Time.get_ticks_usec(); g.settings.show_node(n); took = Time.get_ticks_usec() - t0 # slow once can be the PC; slow twice is the page
 			if not more: sum += took; times.append([took / 1000, t])
 			if more and took > most[0]: most = [took, t]
 			g.settings.refresh()

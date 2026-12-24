@@ -12,6 +12,3 @@ func hold_down():
 
 func let_go():
 	Input.action_release(action)
-
-func _exit_tree():
-	Input.action_release(action)

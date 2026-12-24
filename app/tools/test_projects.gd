@@ -17,7 +17,7 @@ func run_ipad() -> void:
 	for k in Pro.KINDS:
 		var d: String = Pro.create(k[0], "Try " + k[0]); var c: ConfigFile = Pro.read(d); var main: String = c.get_value("application", "run/main_scene", "")
 		ok("make " + k[0], d != "" and Pro.trouble(d) == "" and (main == "" or FileAccess.file_exists(d + "/" + main.trim_prefix("res://"))) and FileAccess.file_exists(d + "/addons/gopad/plugin.gd") and "res://addons/gopad/plugin.cfg" in c.get_value("editor_plugins", "enabled", []), main)
-	var t := FileAccess.get_file_as_string(home + "/Try 3D game/project.godot"); ok("3D game has controls", "jump={" in t and t.count("[input]") == 1 and t.count("[rendering]") == 1); ok("only scripts it needs", FileAccess.file_exists(home + "/Try 3D game/scripts/player.gd") and not FileAccess.file_exists(home + "/Try 3D game/scripts/cube.gd"))
+	var t := FileAccess.get_file_as_string(home + "/Try 3D game/project.godot"); ok("3D game has controls", "jump={" in t and t.count("[input]") == 1 and t.count("[rendering]") == 1); ok("only scripts it needs", FileAccess.file_exists(home + "/Try 3D game/scripts/robot.gd") and not FileAccess.file_exists(home + "/Try 3D game/scripts/cube.gd"))
 	# Rename, copy, delete
 	g.projects_ui.home(); await wait(4); await shot("p_list"); await menu("Try 2D game"); await shot("p_menu2"); await b_in("Rename"); await name_it('My "2D" one', "Rename"); ok("rename", Pro.name_of(home + "/Try 2D game") == 'My "2D" one' and card('My "2D" one') != null, Pro.name_of(home + "/Try 2D game"))
 	await menu('My "2D" one'); await b_in("Make a copy"); await name_it("Twin", "Make a copy"); ok("copy", Pro.name_of(home + "/Twin") == "Twin" and FileAccess.file_exists(home + "/Twin/game.tscn"))
@@ -28,11 +28,11 @@ func run_ipad() -> void:
 	var to: String = Pro.make_copy(far, "Old game"); Pro.prepare(to); ok("copy keeps its other plugins, original untouched", Pro.read(to).get_value("editor_plugins", "enabled", []).size() == 2 and FileAccess.get_file_as_string(far + "/project.godot") == plain and not DirAccess.dir_exists_absolute(far + "/addons"))
 	ok("explains what it can't open", Pro.trouble(home) != ""); Pro.write(far + "/project.godot", "config_version=4\n"); ok("refuses Godot 3", "Godot 3" in Pro.trouble(far))
 	# Make one through the screen; GoPad moves over to it
-	g.projects_ui.home(); await wait(3); await tap(card("New project")); await wait(4); await shot("p_kinds"); await b_in("3D game"); await g.get_tree().create_timer(.4).timeout; await shot("p_name"); say("DONE fails=%d (first half)" % fails)
+	g.projects_ui.home(); await wait(3); await tap(card("New project")); await wait(4); await shot("p_kinds"); await tap(card("3D game")); await wait(4); await g.get_tree().create_timer(.4).timeout; await shot("p_name"); say("DONE fails=%d (first half)" % fails)
 	await name_it(KID, "Make project"); await shot("p_opening")
 
 func second() -> void: # in the new project
-	var r: Node = g.root(); ok("new project opens in its level", r != null and r.name == "Level" and r.get_node_or_null("Player") != null, r); ok("same iPad as before", g.frame.index == 3, g.frame.index); ok("remembered", Pro.cfg().get_value("gopad", "last", "") == Pro.here())
+	var r: Node = g.root(); ok("new project opens in its level", r != null and r.name == "Robot world" and r.get_node_or_null("Robot") != null, r); ok("same iPad as before", g.frame.index == 3, g.frame.index); ok("remembered", Pro.cfg().get_value("gopad", "last", "") == Pro.here())
 	await shot("k_level"); await tap(g.add_b); await wait(4); await tap(find("Ready-made", g.sheet)); await wait(20); ok("sample objects are there", find_tile("Crate") != null and find_tile("Coin") != null); await shot("k_add"); g.sheet.hide()
 	await tap(g.play_b)
 	for i in 24:

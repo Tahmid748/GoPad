@@ -19,7 +19,7 @@ var tabs := []
 var empty: Label
 
 func setup(s: Control) -> void:
-	shell = s; add_theme_stylebox_override("panel", UI.box(Color("1b1b1f"), 18, 10, 8)); hide()
+	shell = s; add_theme_stylebox_override("panel", UI.box(Color("131a33"), 18, 10, 8)); hide()
 	tabs = [UI.button("All", "", filter.bind(false), "on"), UI.button("Problems", "", filter.bind(true), "fill")]
 	var clear_b := UI.button("", "trash", clear); clear_b.tooltip_text = "Clear"
 	var copy_b := UI.button("", "copy", copy_all); copy_b.tooltip_text = "Copy it all"
@@ -81,7 +81,7 @@ func row(s: Dictionary) -> Button:
 	var b := UI.button(s.text + ("   x%d" % s.times if s.times > 1 else "") + where(s, "\n%s, line %d"), {"warn": "warn", "bad": "warn", "answer": "right"}.get(s.kind, ""), func(): if s.file != "": shell.go_to_line(s.file, s.line))
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; b.size_flags_horizontal = SIZE_EXPAND_FILL; b.mouse_filter = MOUSE_FILTER_PASS
 	b.custom_minimum_size.y = (46 if s.file != "" else 28) * UI.S; b.add_theme_font_size_override("font_size", int(15 * UI.S)); b.add_theme_font_override("font", EditorInterface.get_base_control().get_theme_font("source", "EditorFonts"))
-	var ink: Color = {"warn": WARN, "bad": UI.ACCENT, "answer": Color("7cc4f0")}.get(s.kind, UI.INK)
+	var ink: Color = {"warn": WARN, "bad": UI.BAD, "answer": Color("7cc4f0")}.get(s.kind, UI.INK)
 	for c in ["font_color", "font_hover_color", "font_pressed_color", "icon_normal_color", "icon_hover_color", "icon_pressed_color"]: b.add_theme_color_override(c, ink)
 	if s.file == "": for st in ["hover", "pressed"]: b.add_theme_stylebox_override(st, b.get_theme_stylebox("normal"))
 	return b

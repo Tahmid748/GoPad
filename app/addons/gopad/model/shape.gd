@@ -21,7 +21,7 @@ static func why_not(m: Mesh) -> String:
 	if m == null or m.get_surface_count() == 0: return "There is no shape here to change"
 	if m.has_meta(KEY):
 		var d: Variant = m.get_meta(KEY)
-		return "This shape was made with a newer GoPad" if d is Dictionary and d.get("version") is int and d.version > VERSION else ""
+		return "This shape was made with a newer GoPad Engine" if d is Dictionary and d.get("version") is int and d.version > VERSION else ""
 	if m is ArrayMesh:
 		if m.get_blend_shape_count() > 0: return "Animated shapes can't be reshaped"
 		for i in m.get_surface_count():

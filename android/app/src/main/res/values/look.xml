@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="panel">#222226</color>
-    <color name="accent">#ff6f52</color>
-    <color name="icon_back">#3f9ec4</color>
+    <color name="panel">#131a33</color>
+    <color name="accent">#b9f04c</color>
+    <color name="icon_back">#2437a0</color>
     <style name="GoPadBase" parent="@android:style/Theme.DeviceDefault.NoActionBar">
         <item name="android:windowBackground">@color/panel</item>
         <item name="android:colorAccent">@color/accent</item>

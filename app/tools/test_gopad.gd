@@ -86,7 +86,11 @@ func run(shell: Control) -> void:
 	g.set_flat(false); g.select(r.get_node("Player")); await wait(); await press(find("Script", g.bar)); await wait(20); await shot("11_script_reading"); ok("script opens", g.code.visible and not g.code.typing)
 	var ed: CodeEdit = g.code.code; await click(ed.get_global_rect().position + Vector2(300, 200)); await wait(5); ok("typing focus", g.code.typing and not g.code.bar.visible and g.code.keys.visible)
 	await shot("12_script_typing"); var before := ed.text
-	ed.set_caret_line(2); ed.set_caret_column(ed.get_line(2).length()); await press(find("return", g.code.keys)); ok("symbol row types", "return" in ed.get_line(2), ed.text.left(120).c_escape())
+	var at_line := 0
+	while not ed.get_line(at_line).begins_with("@export"): at_line += 1
+	ed.set_caret_line(at_line); ed.set_caret_column(ed.get_line(at_line).length()); var key := find("return", g.code.keys); var over: Node = key
+	while not over is ScrollContainer: over = over.get_parent()
+	over.ensure_control_visible(key); await wait(3); await press(key); ok("symbol row types", "return" in ed.get_line(at_line), [at_line, ed.get_caret_line(), ed.text == before, find("return", g.code.keys).get_global_rect()])
 	await g.get_tree().create_timer(.8).timeout; ok("finds mistake", g.code.bad >= 0, g.code.status.text)
 	ed.text = before; g.code.dirty = false; g.code.close_keyboard(); await wait(5); ok("closing keyboard brings tools back", g.code.bar.visible and not g.code.keys.visible); await shot("14_after")
 	g.code.leave(); g.select(null)

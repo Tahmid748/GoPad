@@ -128,7 +128,7 @@ func line(text: String, ic: String, cb: Callable, kind := "fill") -> Button:
 # Ask for a name. done gets the typed name and returns what is wrong with it, or "".
 func ask(title: String, text: String, button: String, back: Callable, done: Callable, extra: Control = null) -> void:
 	var box := LineEdit.new(); box.text = text; box.placeholder_text = "Name"; box.custom_minimum_size.y = 52 * UI.S; box.size_flags_horizontal = SIZE_EXPAND_FILL
-	var why := UI.label("", 15, UI.ACCENT); why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; why.custom_minimum_size.x = 100 * UI.S; why.hide() # a long one must not push the page off a phone
+	var why := UI.label("", 15, UI.BAD); why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; why.custom_minimum_size.x = 100 * UI.S; why.hide() # a long one must not push the page off a phone
 	var go_on := func(_t = ""):
 		var n := box.text.strip_edges(); var e: String = "Type a name first" if Ops.clean(n) == "" else done.call(n)
 		if e != "" and is_instance_valid(why): why.text = e; why.show()
@@ -172,7 +172,7 @@ func delete_page(paths: Array, back: Callable) -> void:
 	var one: String = Ops.title(paths[0]) if paths.size() == 1 else "%d items" % paths.size(); var used: Array = Ops.users(paths); var v := VBoxContainer.new()
 	var notes := ["Everything inside goes too." if paths.any(func(p): return DirAccess.dir_exists_absolute(p)) else "", "Used by %s, which may stop working." % ", ".join(used.slice(0, 4).map(Ops.title)) if used else "",
 		"This includes the scene your game starts with." if paths.any(func(p): return Ops.inside(Ops.main_scene(), p)) else "", Ops.bin_note()]
-	for n in notes: if n != "": var l := UI.label(n, 16, UI.ACCENT if n.begins_with("Used") or n.begins_with("This inc") else UI.SUB); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; v.add_child(l)
+	for n in notes: if n != "": var l := UI.label(n, 16, UI.BAD if n.begins_with("Used") or n.begins_with("This inc") else UI.SUB); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; v.add_child(l)
 	v.add_child(UI.row([line("Keep", "back", back), line("Delete", "trash", func():
 		var e: String = shell.with_files(func(): return Ops.trash(paths)); picking = false; picked.clear(); shell.toast(e if e != "" else "Deleted"); list(), "main")]))
 	page("Delete %s?" % one, back, [], v)

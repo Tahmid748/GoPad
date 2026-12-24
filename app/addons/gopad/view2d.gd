@@ -15,7 +15,7 @@ var fitted := false
 func _init() -> void:
 	super()
 	var bg := ColorRect.new()
-	bg.color = Color("17171a"); bg.set_anchors_preset(PRESET_FULL_RECT); bg.mouse_filter = MOUSE_FILTER_IGNORE
+	bg.color = Color("0f1529"); bg.set_anchors_preset(PRESET_FULL_RECT); bg.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(bg)
 	peek = SubViewport.new(); peek_cam = Camera3D.new(); peek_cam.cull_mask = (1 << 20) - 1
 	peek.add_child(peek_cam); add_child(peek)

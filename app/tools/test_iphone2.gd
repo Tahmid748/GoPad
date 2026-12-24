@@ -29,7 +29,7 @@ func run_ipad() -> void:
 		ok(t + "a shaky tap still puts the cursor there", e.get_caret_line() == 37 and absi(e.get_caret_column() - 6) < 3, [e.get_caret_line(), e.get_caret_column()])
 		g.code.close_keyboard(); await pause(.5); var was := e.scroll_vertical; var from := px(e.global_position + Vector2(200, 100)); await drag(from, from - Vector2(0, 70)); await wait(6); ok(t + "sliding still scrolls", e.scroll_vertical > was + 1, [was, e.scroll_vertical])
 		var at := -1
-		for i in e.get_line_count(): if "velocity.z = move.z * speed" in e.get_line(i): at = i
+		for i in e.get_line_count(): if "velocity.z = walk.z * speed" in e.get_line(i): at = i
 		ok(t + "line to finish", at >= 0); await pause(.8); e.grab_focus(); g.code.set_typing(true); await pause(.4); e.set_caret_line(at); e.set_caret_column(e.get_line(at).length()); e.center_viewport_to_caret(); await pause(.4); e.insert_text_at_caret(" + sp"); await g.get_tree().create_timer(1.0).timeout; await wait(4)
 		var p: Control = g.code.predict; ok(t + "guess stays on the screen", not p.best.is_empty() and p.shown.end.x <= e.size.x and absf(p.shown.get_center().y - e.get_rect_at_line_column(at, e.get_caret_column()).get_center().y) < 8, [p.best, p.shown]); await shot("pt_type_%s" % up)
 		e.text = before; g.code.close_keyboard(); await wait(4); g.code.leave(); await wait(6)

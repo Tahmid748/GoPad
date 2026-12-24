@@ -27,6 +27,8 @@ extern void gopad_focus();
 extern void (*gopad_progress)(const char *p_label, float p_part); // in editor_node.cpp: how far importing is
 
 static NSString *const KINDS[] = { @"3D game", @"2D game", @"Island sample", @"Empty" };
+static NSString *const PICTURES[] = { @"3d", @"2d", @"island", @"" };
+static NSString *const ABOUT[] = { @"Physics, animation, lights and more", @"Tiles, coins, slimes and springs", @"A small finished game to take apart", @"Nothing in it yet" };
 static NSString *const PLUGIN = @"\"res://addons/gopad/plugin.cfg\"";
 static NSString *chosen = nil; // the project to open
 static NSArray<NSString *> *extra = nil; // only for tests
@@ -34,11 +36,11 @@ static NSArray<NSString *> *extra = nil; // only for tests
 static UIColor *ink(uint32_t p_rgb) {
 	return [UIColor colorWithRed:((p_rgb >> 16) & 255) / 255.0 green:((p_rgb >> 8) & 255) / 255.0 blue:(p_rgb & 255) / 255.0 alpha:1];
 }
-#define PANEL ink(0x222226)
-#define FIELD ink(0x303036)
-#define INK ink(0xf4f3f1)
-#define SUB ink(0xadabb1)
-#define ACCENT ink(0xff6f52)
+#define PANEL ink(0x131a33)
+#define FIELD ink(0x1e2747)
+#define INK ink(0xf1f4ff)
+#define SUB ink(0xaab4d8)
+#define ACCENT ink(0xb9f04c)
 
 // ---- Files ----
 
@@ -343,7 +345,7 @@ static void on_progress(const char *p_label, float p_part) {
 		self.picture = [[UIImageView alloc] init];
 		self.picture.clipsToBounds = YES;
 		self.picture.layer.cornerRadius = 12;
-		self.picture.backgroundColor = ink(0x2a2a2f);
+		self.picture.backgroundColor = ink(0x2c3760);
 		self.name = [[UILabel alloc] init];
 		self.name.font = [UIFont systemFontOfSize:17 weight:UIFontWeightSemibold];
 		self.name.textColor = INK;
@@ -380,9 +382,122 @@ static void on_progress(const char *p_label, float p_part) {
 
 @end
 
+// What a new project can start from, each with its picture.
+@interface GoPadKinds : UIViewController
+@property(copy, nonatomic) void (^then)(NSString *kind);
+@end
+
+@implementation GoPadKinds
+
+- (void)viewDidLoad {
+	[super viewDidLoad];
+	self.view.backgroundColor = PANEL;
+	UILabel *title = [[UILabel alloc] init];
+	title.text = @"New project";
+	title.font = [UIFont systemFontOfSize:22 weight:UIFontWeightBold];
+	title.textColor = INK;
+	UIButton *shut = [UIButton buttonWithType:UIButtonTypeSystem];
+	[shut setImage:[UIImage systemImageNamed:@"xmark"] forState:UIControlStateNormal];
+	shut.tintColor = INK;
+	shut.accessibilityLabel = @"Close";
+	[shut addTarget:self action:@selector(shut) forControlEvents:UIControlEventTouchUpInside];
+	UIStackView *rows = [[UIStackView alloc] init];
+	rows.axis = UILayoutConstraintAxisVertical;
+	rows.spacing = 12;
+	for (int i = 0; i < 4; i++) {
+		[rows addArrangedSubview:[self row:i]];
+	}
+	UIScrollView *scroll = [[UIScrollView alloc] init];
+	[scroll addSubview:rows];
+	for (UIView *v in @[ title, shut, scroll ]) {
+		v.translatesAutoresizingMaskIntoConstraints = NO;
+		[self.view addSubview:v];
+	}
+	rows.translatesAutoresizingMaskIntoConstraints = NO;
+	UILayoutGuide *safe = self.view.safeAreaLayoutGuide;
+	[NSLayoutConstraint activateConstraints:@[
+		[title.topAnchor constraintEqualToAnchor:safe.topAnchor constant:20],
+		[title.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:20],
+		[shut.centerYAnchor constraintEqualToAnchor:title.centerYAnchor],
+		[shut.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-10],
+		[shut.widthAnchor constraintEqualToConstant:48],
+		[shut.heightAnchor constraintEqualToConstant:48],
+		[scroll.topAnchor constraintEqualToAnchor:title.bottomAnchor constant:18],
+		[scroll.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor],
+		[scroll.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor],
+		[scroll.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor],
+		[rows.topAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.topAnchor],
+		[rows.bottomAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.bottomAnchor constant:-24],
+		[rows.leadingAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.leadingAnchor constant:20],
+		[rows.trailingAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.trailingAnchor constant:-20],
+		[rows.widthAnchor constraintEqualToAnchor:scroll.frameLayoutGuide.widthAnchor constant:-40],
+	]];
+}
+
+- (void)shut {
+	[self dismissViewControllerAnimated:YES completion:nil];
+}
+
+- (UIView *)row:(int)p_i {
+	UIButton *row = [UIButton buttonWithType:UIButtonTypeCustom];
+	row.backgroundColor = FIELD;
+	row.layer.cornerRadius = 18;
+	row.layer.cornerCurve = kCACornerCurveContinuous;
+	row.accessibilityLabel = KINDS[p_i];
+	UIImageView *picture = [[UIImageView alloc] init];
+	UIImage *seen = PICTURES[p_i].length > 0 ? [UIImage imageWithContentsOfFile:in_app([NSString stringWithFormat:@"sample/addons/gopad/pictures/%@.webp", PICTURES[p_i]])] : nil;
+	picture.image = seen ?: [UIImage systemImageNamed:@"square.dashed"];
+	picture.contentMode = seen ? UIViewContentModeScaleAspectFill : UIViewContentModeCenter;
+	picture.tintColor = SUB;
+	picture.backgroundColor = ink(0x2c3760);
+	picture.layer.cornerRadius = 12;
+	picture.clipsToBounds = YES;
+	UILabel *name = [[UILabel alloc] init];
+	name.text = KINDS[p_i];
+	name.font = [UIFont systemFontOfSize:18 weight:UIFontWeightSemibold];
+	name.textColor = INK;
+	UILabel *more = [[UILabel alloc] init];
+	more.text = ABOUT[p_i];
+	more.font = [UIFont systemFontOfSize:14];
+	more.textColor = SUB;
+	more.numberOfLines = 0;
+	UIStackView *words = [[UIStackView alloc] initWithArrangedSubviews:@[ name, more ]];
+	words.axis = UILayoutConstraintAxisVertical;
+	words.spacing = 4;
+	words.userInteractionEnabled = NO;
+	for (UIView *v in @[ picture, words ]) {
+		v.translatesAutoresizingMaskIntoConstraints = NO;
+		[row addSubview:v];
+	}
+	[NSLayoutConstraint activateConstraints:@[
+		[row.heightAnchor constraintEqualToConstant:104],
+		[picture.leadingAnchor constraintEqualToAnchor:row.leadingAnchor constant:8],
+		[picture.topAnchor constraintEqualToAnchor:row.topAnchor constant:8],
+		[picture.bottomAnchor constraintEqualToAnchor:row.bottomAnchor constant:-8],
+		[picture.widthAnchor constraintEqualToConstant:132],
+		[words.leadingAnchor constraintEqualToAnchor:picture.trailingAnchor constant:14],
+		[words.trailingAnchor constraintEqualToAnchor:row.trailingAnchor constant:-12],
+		[words.centerYAnchor constraintEqualToAnchor:row.centerYAnchor],
+	]];
+	NSString *kind = KINDS[p_i];
+	__weak GoPadKinds *me = self;
+	[row addAction:[UIAction actionWithHandler:^(UIAction *a) {
+		void (^then)(NSString *) = me.then;
+		[me dismissViewControllerAnimated:YES completion:^{
+			if (then) {
+				then(kind);
+			}
+		}];
+	}] forControlEvents:UIControlEventTouchUpInside];
+	return row;
+}
+
+@end
+
 @interface GoPadRoot : UIViewController <UICollectionViewDataSource, UICollectionViewDelegateFlowLayout, PHPickerViewControllerDelegate, UIDocumentPickerDelegate, UIAdaptivePresentationControllerDelegate>
 @property(strong, nonatomic) UICollectionView *grid;
 @property(strong, nonatomic) UILabel *heading;
+@property(strong, nonatomic) UIImageView *logo;
 @property(strong, nonatomic) NSArray<NSString *> *list;
 @property(assign, nonatomic) BOOL started;
 @property(assign, nonatomic) int waited;
@@ -394,10 +509,18 @@ static void on_progress(const char *p_label, float p_part) {
 	[super viewDidLoad];
 	self.view.backgroundColor = PANEL;
 	self.heading = [[UILabel alloc] init];
-	self.heading.text = @"Projects";
-	self.heading.font = [UIFont systemFontOfSize:32 weight:UIFontWeightBold];
+	self.heading.text = @"GoPad Engine";
+	UIFontDescriptor *round = [[UIFont systemFontOfSize:30 weight:UIFontWeightBold].fontDescriptor fontDescriptorWithDesign:UIFontDescriptorSystemDesignRounded];
+	self.heading.font = round ? [UIFont fontWithDescriptor:round size:30] : [UIFont systemFontOfSize:30 weight:UIFontWeightBold];
+	self.heading.adjustsFontSizeToFitWidth = YES;
 	self.heading.textColor = INK;
 	[self.view addSubview:self.heading];
+	self.logo = [[UIImageView alloc] initWithImage:[UIImage imageNamed:@"Icon60x60"]];
+	self.logo.layer.cornerRadius = 10;
+	self.logo.layer.cornerCurve = kCACornerCurveContinuous;
+	self.logo.clipsToBounds = YES;
+	[self.view addSubview:self.logo];
+	[UIView appearanceWhenContainedInInstancesOfClasses:@[ UIAlertController.class ]].tintColor = ACCENT;
 	UICollectionViewFlowLayout *flow = [[UICollectionViewFlowLayout alloc] init];
 	flow.minimumInteritemSpacing = 14;
 	flow.minimumLineSpacing = 14;
@@ -432,6 +555,9 @@ static void on_progress(const char *p_label, float p_part) {
 		extra = [args subarrayWithRange:NSMakeRange(at + 2, args.count - at - 2)];
 	}
 	[self look];
+	if ([args containsObject:@"--gopad-kinds"]) { // only for a picture of that page
+		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 2 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{ [self make]; });
+	}
 	if (want.length > 0) {
 		NSString *path = [docs() stringByAppendingPathComponent:[want lastPathComponent]];
 		if ([files() fileExistsAtPath:project_file(path)] && !trouble(path)) {
@@ -453,7 +579,8 @@ static void on_progress(const char *p_label, float p_part) {
 	UIEdgeInsets safe = self.view.safeAreaInsets;
 	CGFloat w = self.view.bounds.size.width, h = self.view.bounds.size.height;
 	CGFloat side = w < 500 ? 16 : 28;
-	self.heading.frame = CGRectMake(safe.left + side, safe.top + 20, w - safe.left - safe.right - side * 2, 42);
+	self.logo.frame = CGRectMake(safe.left + side, safe.top + 19, 44, 44);
+	self.heading.frame = CGRectMake(safe.left + side + 56, safe.top + 20, w - safe.left - safe.right - side * 2 - 56, 42);
 	CGFloat top = CGRectGetMaxY(self.heading.frame) + 14;
 	self.grid.frame = CGRectMake(0, top, w, h - top);
 	self.grid.contentInset = UIEdgeInsetsMake(4, safe.left + side, safe.bottom + 24, safe.right + side);
@@ -521,13 +648,13 @@ static void on_progress(const char *p_label, float p_part) {
 - (void)collectionView:(UICollectionView *)p_grid didSelectItemAtIndexPath:(NSIndexPath *)p_at {
 	[p_grid deselectItemAtIndexPath:p_at animated:YES];
 	if (p_at.item == 0) {
-		[self make:[p_grid cellForItemAtIndexPath:p_at]];
+		[self make];
 		return;
 	}
 	NSString *path = self.list[p_at.item - 1];
 	NSString *why = trouble(path);
 	if (why) {
-		[self say:@"GoPad can't open this project" more:why];
+		[self say:@"GoPad Engine can't open this project" more:why];
 	} else if (has_gopad(path)) {
 		[self open:path];
 	} else {
@@ -535,31 +662,27 @@ static void on_progress(const char *p_label, float p_part) {
 	}
 }
 
-- (void)make:(UIView *)p_from {
-	UIAlertController *c = [UIAlertController alertControllerWithTitle:@"New project" message:nil preferredStyle:UIAlertControllerStyleActionSheet];
+- (void)make {
+	GoPadKinds *c = [[GoPadKinds alloc] init];
 	__weak GoPadRoot *me = self;
-	for (NSString *kind : KINDS) {
-		[c addAction:[UIAlertAction actionWithTitle:kind style:UIAlertActionStyleDefault handler:^(UIAlertAction *a) {
-			[me ask:@"Name your project" text:@"" go:@"Make project" then:^(NSString *name) {
-				[me busy:[@"Making " stringByAppendingString:name] work:^id { return make_project(kind, name); } then:^(id to) {
-					if (to) {
-						[me open:to];
-					} else {
-						[me say:@"Couldn't make it" more:@"There may not be enough room left on this device."];
-					}
-				}];
+	c.then = ^(NSString *kind) {
+		[me ask:@"Name your project" text:@"" go:@"Make project" then:^(NSString *name) {
+			[me busy:[@"Making " stringByAppendingString:name] work:^id { return make_project(kind, name); } then:^(id to) {
+				if (to) {
+					[me open:to];
+				} else {
+					[me say:@"Couldn't make it" more:@"There may not be enough room left on this device."];
+				}
 			}];
-		}]];
-	}
-	[c addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
-	c.popoverPresentationController.sourceView = p_from ?: self.view;
-	c.popoverPresentationController.sourceRect = (p_from ?: self.view).bounds;
+		}];
+	};
+	c.modalPresentationStyle = UIModalPresentationFormSheet;
 	[self presentViewController:c animated:YES completion:nil];
 }
 
 - (void)bring:(NSString *)p_path { // made elsewhere
 	UIAlertController *c = [UIAlertController alertControllerWithTitle:[@"Open " stringByAppendingString:name_of(p_path)]
-															   message:@"GoPad adds its own folder, addons/gopad, to the project. One from an older Godot is also updated. A copy keeps the original as it is."
+															   message:@"GoPad Engine adds its own folder, addons/gopad, to the project. One from an older Godot is also updated. A copy keeps the original as it is."
 														preferredStyle:UIAlertControllerStyleAlert];
 	__weak GoPadRoot *me = self;
 	[c addAction:[UIAlertAction actionWithTitle:@"Open a copy" style:UIAlertActionStyleDefault handler:^(UIAlertAction *a) {

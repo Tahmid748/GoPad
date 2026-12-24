@@ -9,6 +9,7 @@ for kind in "iPad Pro 11" "iPhone 17 Pro ("; do
 	xcrun simctl install "$id" GoPad.app
 	xcrun simctl launch "$id" org.gopad.editor; sleep 12; xcrun simctl io "$id" screenshot --type=png "shots/$name-projects.png" # your projects
 	xcrun simctl terminate "$id" org.gopad.editor; sleep 2
+	xcrun simctl launch "$id" org.gopad.editor --gopad-kinds; sleep 7; xcrun simctl io "$id" screenshot --type=png "shots/$name-new.png"; xcrun simctl terminate "$id" org.gopad.editor; sleep 2
 	xcrun simctl launch "$id" org.gopad.editor --gopad-open Island --gopad-autoplay; sleep 4; xcrun simctl io "$id" screenshot --type=png "shots/$name-loading.png"
 	for t in 1 2 3 4; do sleep 30; xcrun simctl io "$id" screenshot --type=png "shots/$name-$t.png"; done
 	log="$(xcrun simctl get_app_container "$id" org.gopad.editor data)/Documents/logs/gopad.log"

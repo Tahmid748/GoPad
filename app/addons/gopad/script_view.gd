@@ -60,7 +60,7 @@ func _init() -> void:
 	code.add_theme_color_override("current_line_color", Color(1, 1, 1, .04)); code.add_theme_color_override("background_color", UI.PANEL); code.add_theme_color_override("selection_color", UI.TINT.lightened(.15))
 	code.syntax_highlighter = colors()
 	code.gui_input.connect(on_code_input); code.focus_exited.connect(func(): save(); set_typing(false)); code.caret_changed.connect(shade); code.text_changed.connect(func(): straighten(); dirty = true; wait.start())
-	code.gutters_draw_breakpoints_gutter = true; code.gutters_draw_executing_lines = true; code.add_theme_color_override("breakpoint_color", UI.ACCENT); code.add_theme_color_override("executing_line_color", HERE); code.add_theme_icon_override("breakpoint", dot())
+	code.gutters_draw_breakpoints_gutter = true; code.gutters_draw_executing_lines = true; code.add_theme_color_override("breakpoint_color", UI.BAD); code.add_theme_color_override("executing_line_color", HERE); code.add_theme_icon_override("breakpoint", dot())
 	code.size_flags_horizontal = SIZE_EXPAND_FILL; split.size_flags_vertical = SIZE_EXPAND_FILL; split.add_theme_constant_override("separation", 0); v.add_child(split); split.add_child(code)
 	grip = preload("res://addons/gopad/grip.gd").new(); split.add_child(grip); grip.hide(); grip.pulled.connect(pull_pause); grip.let_go.connect(keep_pause)
 	pause = preload("res://addons/gopad/pause_panel.gd").new(); split.add_child(pause); pause.visibility_changed.connect(fit_pause)
@@ -69,7 +69,7 @@ func _init() -> void:
 	var slide := ScrollContainer.new(); slide.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; slide.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER; slide.size_flags_horizontal = SIZE_EXPAND_FILL; slide.add_child(jumps)
 	foot = card(UI.row([UI.label("Jump to", 15, UI.SUB), slide])); v.add_child(foot)
 	predict = preload("res://addons/gopad/predict.gd").new(code)
-	rows = VBoxContainer.new(); keys = PanelContainer.new(); keys.add_theme_stylebox_override("panel", UI.box(Color("17171a"), 0, 10, 10)); keys.add_child(rows); v.add_child(keys)
+	rows = VBoxContainer.new(); keys = PanelContainer.new(); keys.add_theme_stylebox_override("panel", UI.box(Color("0f1529"), 0, 10, 10)); keys.add_child(rows); v.add_child(keys)
 	wait = Timer.new(); wait.one_shot = true; wait.wait_time = .5; wait.timeout.connect(func(): check(); if in_blocks: save()); add_child(wait)
 	var was: Array = EditorInterface.get_editor_settings().get_project_metadata("gopad", "pause_size", [side_w, low_h]); side_w = was[0]; low_h = was[1]; split.resized.connect(func(): if pause.visible: size_pause.call_deferred())
 	draw_keys(); set_typing(false); resized.connect(fit_bar)
@@ -144,8 +144,8 @@ func card(c: Control) -> PanelContainer:
 
 func colors() -> CodeHighlighter:
 	var h := CodeHighlighter.new()
-	h.number_color = Color("9fd49a"); h.symbol_color = Color("d9d7dc"); h.function_color = Color("7cc4f0"); h.member_variable_color = UI.INK
-	for k in "extends func var const if elif else for while in return not and or signal true false pass class_name match break continue null self await static enum class is as super".split(" "): h.add_keyword_color(k, Color("ff8a72"))
+	h.number_color = Color("9fd49a"); h.symbol_color = Color("cfd6f0"); h.function_color = Color("7cc4f0"); h.member_variable_color = UI.INK
+	for k in "extends func var const if elif else for while in return not and or signal true false pass class_name match break continue null self await static enum class is as super".split(" "): h.add_keyword_color(k, Color("c4a5ff"))
 	h.add_color_region('"', '"', Color("e6c477")); h.add_color_region("#", "", UI.SUB, true)
 	return h
 
@@ -272,7 +272,7 @@ func shade() -> void:
 	var on := -1 if typing and bad == code.get_caret_line() else bad
 	if on < 0 and red < 0: return
 	for i in code.get_line_count(): # it may have moved up or down since
-		if i != held and (i == on or code.get_line_background_color(i).a > 0): code.set_line_background_color(i, Color(UI.ACCENT, .28 if i == on else 0.0))
+		if i != held and (i == on or code.get_line_background_color(i).a > 0): code.set_line_background_color(i, Color(UI.BAD, .28 if i == on else 0.0))
 	red = on
 func check() -> void:
 	if path == "": return
@@ -282,7 +282,7 @@ func check() -> void:
 	if err != OK:
 		bad = clampi((w.first[0] if w.first else 1) - 1, 0, code.get_line_count() - 1)
 	status.text = "No problems" if bad < 0 else "Line %d: %s" % [bad + 1, str(w.first[1]).trim_prefix("Parse Error: ") if w.first else "Check this line"]
-	status.add_theme_color_override("font_color", UI.SUB if bad < 0 else UI.ACCENT)
+	status.add_theme_color_override("font_color", UI.SUB if bad < 0 else UI.BAD)
 	shade(); blocks.set_bad(bad)
 	for c in jumps.get_children(): c.queue_free()
 	var n := 0

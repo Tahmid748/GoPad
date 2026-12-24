@@ -1,7 +1,6 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://objects/player.tscn" id="1_l23qb"]
-[ext_resource type="Script" path="res://scripts/player.gd" id="2_aibdv"]
 [ext_resource type="ArrayMesh" path="res://objects/meshes/leaves.res" id="3_uq18n"]
 [ext_resource type="ArrayMesh" path="res://objects/meshes/pine_a.res" id="4_44qto"]
 [ext_resource type="ArrayMesh" path="res://objects/meshes/pine_b.res" id="5_hkouh"]
@@ -9,15 +8,14 @@
 [ext_resource type="ArrayMesh" path="res://objects/meshes/rock.res" id="7_l4q3l"]
 [ext_resource type="ArrayMesh" path="res://objects/meshes/crate_frame.res" id="8_wuuey"]
 [ext_resource type="PackedScene" path="res://objects/slime.tscn" id="9_j2kl8"]
-[ext_resource type="Script" path="res://scripts/slime.gd" id="10_uby3m"]
 [ext_resource type="PackedScene" path="res://objects/coin.tscn" id="11_ave4v"]
-[ext_resource type="Script" path="res://scripts/coin.gd" id="12_2isaf"]
+[ext_resource type="Script" path="res://scripts/clouds.gd" id="12_as1dx"]
 [ext_resource type="Script" path="res://scripts/moving_platform.gd" id="13_i5yj6"]
 [ext_resource type="PackedScene" path="res://objects/goal_flag.tscn" id="14_rp8et"]
-[ext_resource type="Script" path="res://scripts/goal.gd" id="15_sunp3"]
 [ext_resource type="Script" path="res://scripts/touch_area.gd" id="16_68ui1"]
-[ext_resource type="Script" path="res://scripts/touch_button.gd" id="touch_button"]
+[ext_resource type="AudioStream" path="res://objects/sounds/coin.wav" id="16_f51qp"]
 [ext_resource type="Script" path="res://scripts/coin_counter.gd" id="17_gtlwl"]
+[ext_resource type="Script" path="res://scripts/touch_button.gd" id="touch_button"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_435jq"]
 size = Vector3(1, 0.3, 1)
@@ -122,6 +120,153 @@ size = Vector2(300, 300)
 shading_mode = 0
 albedo_color = Color(0.24705882, 0.62352943, 0.76862746, 1)
 
+[sub_resource type="SphereMesh" id="SphereMesh_scwp3"]
+radius = 1.05
+height = 2.1
+radial_segments = 12
+rings = 6
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_adky0"]
+metallic_specular = 0.1
+
+[sub_resource type="SphereMesh" id="SphereMesh_p0q55"]
+radius = 1.35
+height = 2.7
+radial_segments = 12
+rings = 6
+
+[sub_resource type="SphereMesh" id="SphereMesh_juras"]
+radius = 1.35
+height = 2.7
+radial_segments = 12
+rings = 6
+
+[sub_resource type="SphereMesh" id="SphereMesh_fvu6j"]
+radius = 1.05
+height = 2.1
+radial_segments = 12
+rings = 6
+
+[sub_resource type="SphereMesh" id="SphereMesh_r7nr1"]
+radius = 1.05
+height = 2.1
+radial_segments = 12
+rings = 6
+
+[sub_resource type="SphereMesh" id="SphereMesh_txu06"]
+radius = 1.35
+height = 2.7
+radial_segments = 12
+rings = 6
+
+[sub_resource type="SphereMesh" id="SphereMesh_mnibt"]
+radius = 1.35
+height = 2.7
+radial_segments = 12
+rings = 6
+
+[sub_resource type="SphereMesh" id="SphereMesh_iprgk"]
+radius = 1.05
+height = 2.1
+radial_segments = 12
+rings = 6
+
+[sub_resource type="SphereMesh" id="SphereMesh_8hep8"]
+radius = 1.05
+height = 2.1
+radial_segments = 12
+rings = 6
+
+[sub_resource type="SphereMesh" id="SphereMesh_fcdv1"]
+radius = 1.35
+height = 2.7
+radial_segments = 12
+rings = 6
+
+[sub_resource type="SphereMesh" id="SphereMesh_xnws5"]
+radius = 1.35
+height = 2.7
+radial_segments = 12
+rings = 6
+
+[sub_resource type="SphereMesh" id="SphereMesh_455l3"]
+radius = 1.05
+height = 2.1
+radial_segments = 12
+rings = 6
+
+[sub_resource type="SphereMesh" id="SphereMesh_fcyoo"]
+radius = 1.05
+height = 2.1
+radial_segments = 12
+rings = 6
+
+[sub_resource type="SphereMesh" id="SphereMesh_qfpxm"]
+radius = 1.35
+height = 2.7
+radial_segments = 12
+rings = 6
+
+[sub_resource type="SphereMesh" id="SphereMesh_pcoh8"]
+radius = 1.35
+height = 2.7
+radial_segments = 12
+rings = 6
+
+[sub_resource type="SphereMesh" id="SphereMesh_3iefg"]
+radius = 1.05
+height = 2.1
+radial_segments = 12
+rings = 6
+
+[sub_resource type="SphereMesh" id="SphereMesh_o4jfk"]
+radius = 1.05
+height = 2.1
+radial_segments = 12
+rings = 6
+
+[sub_resource type="SphereMesh" id="SphereMesh_kv82d"]
+radius = 1.35
+height = 2.7
+radial_segments = 12
+rings = 6
+
+[sub_resource type="SphereMesh" id="SphereMesh_rlwvt"]
+radius = 1.35
+height = 2.7
+radial_segments = 12
+rings = 6
+
+[sub_resource type="SphereMesh" id="SphereMesh_0x7ks"]
+radius = 1.05
+height = 2.1
+radial_segments = 12
+rings = 6
+
+[sub_resource type="SphereMesh" id="SphereMesh_bsuvu"]
+radius = 1.05
+height = 2.1
+radial_segments = 12
+rings = 6
+
+[sub_resource type="SphereMesh" id="SphereMesh_qbfcl"]
+radius = 1.35
+height = 2.7
+radial_segments = 12
+rings = 6
+
+[sub_resource type="SphereMesh" id="SphereMesh_mh10p"]
+radius = 1.35
+height = 2.7
+radial_segments = 12
+rings = 6
+
+[sub_resource type="SphereMesh" id="SphereMesh_ka5mi"]
+radius = 1.05
+height = 2.1
+radial_segments = 12
+rings = 6
+
 [sub_resource type="Environment" id="Environment_7fk8d"]
 background_mode = 1
 background_color = Color(0.56078434, 0.8156863, 0.91764706, 1)
@@ -135,15 +280,15 @@ fog_density = 1.0
 fog_depth_begin = 45.0
 fog_depth_end = 130.0
 
-[sub_resource type="StyleBoxFlat" id="stick_ring"]
-bg_color = Color(0, 0, 0, 0.35)
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_as1dx"]
+bg_color = Color(0.07450981, 0.101960786, 0.2, 0.4509804)
 corner_radius_top_left = 200
 corner_radius_top_right = 200
 corner_radius_bottom_right = 200
 corner_radius_bottom_left = 200
 corner_detail = 16
 
-[sub_resource type="StyleBoxFlat" id="stick_knob"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_f51qp"]
 bg_color = Color(1, 1, 1, 1)
 corner_radius_top_left = 100
 corner_radius_top_right = 100
@@ -151,21 +296,48 @@ corner_radius_bottom_right = 100
 corner_radius_bottom_left = 100
 corner_detail = 16
 
-[sub_resource type="StyleBoxFlat" id="button_up"]
-bg_color = Color(0, 0, 0, 0.45)
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_scwp3"]
+bg_color = Color(0.07450981, 0.101960786, 0.2, 0.4509804)
+corner_radius_top_left = 200
+corner_radius_top_right = 200
+corner_radius_bottom_right = 200
+corner_radius_bottom_left = 200
+corner_detail = 16
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_p0q55"]
+bg_color = Color(1, 1, 1, 1)
 corner_radius_top_left = 100
 corner_radius_top_right = 100
 corner_radius_bottom_right = 100
 corner_radius_bottom_left = 100
 corner_detail = 16
 
-[sub_resource type="StyleBoxFlat" id="button_down"]
-bg_color = Color(0, 0, 0, 0.7)
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_juras"]
+bg_color = Color(0.7254902, 0.9411765, 0.29803923, 1)
 corner_radius_top_left = 100
 corner_radius_top_right = 100
 corner_radius_bottom_right = 100
 corner_radius_bottom_left = 100
 corner_detail = 16
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fvu6j"]
+bg_color = Color(0.54509807, 0.7058824, 0.22352941, 1)
+corner_radius_top_left = 100
+corner_radius_top_right = 100
+corner_radius_bottom_right = 100
+corner_radius_bottom_left = 100
+corner_detail = 16
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_r7nr1"]
+bg_color = Color(0.7254902, 0.9411765, 0.29803923, 1)
+corner_radius_top_left = 100
+corner_radius_top_right = 100
+corner_radius_bottom_right = 100
+corner_radius_bottom_left = 100
+corner_detail = 16
+
+[sub_resource type="DPITexture" id="DPITexture_txu06"]
+_source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\" viewBox=\"0 0 64 64\"><path d=\"M32 54V13M13 31L32 12L51 31\" fill=\"none\" stroke=\"#17240a\" stroke-width=\"9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>"
 
 [node name="Island" type="Node3D" unique_id=95362487]
 
@@ -187,9 +359,8 @@ surface_material_override/0 = SubResource("StandardMaterial3D_tfl1m")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
 shape = SubResource("BoxShape3D_ceelw")
 
-[node name="Player" type="CharacterBody3D" parent="." unique_id=218632661 instance=ExtResource("1_l23qb")]
+[node name="Player" parent="." unique_id=218632661 instance=ExtResource("1_l23qb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, 1)
-script = ExtResource("2_aibdv")
 
 [node name="Tree" type="StaticBody3D" parent="." unique_id=255699539]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 0, -2.5)
@@ -357,29 +528,23 @@ surface_material_override/0 = SubResource("StandardMaterial3D_6jxjw")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
 shape = SubResource("BoxShape3D_16pwc")
 
-[node name="Slime" type="Area3D" parent="." unique_id=1240990563 instance=ExtResource("9_j2kl8")]
+[node name="Slime" parent="." unique_id=1240990563 instance=ExtResource("9_j2kl8")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0, 3.4)
-script = ExtResource("10_uby3m")
 
-[node name="Coin" type="Area3D" parent="." unique_id=1742304839 instance=ExtResource("11_ave4v")]
+[node name="Coin" parent="." unique_id=1742304839 instance=ExtResource("11_ave4v")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, 1)
-script = ExtResource("12_2isaf")
 
-[node name="Coin 2" type="Area3D" parent="." unique_id=589026466 instance=ExtResource("11_ave4v")]
+[node name="Coin 2" parent="." unique_id=589026466 instance=ExtResource("11_ave4v")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0, 1)
-script = ExtResource("12_2isaf")
 
-[node name="Coin 3" type="Area3D" parent="." unique_id=1329724576 instance=ExtResource("11_ave4v")]
+[node name="Coin 3" parent="." unique_id=1329724576 instance=ExtResource("11_ave4v")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 2, 1.5)
-script = ExtResource("12_2isaf")
 
-[node name="Coin 4" type="Area3D" parent="." unique_id=859849672 instance=ExtResource("11_ave4v")]
+[node name="Coin 4" parent="." unique_id=859849672 instance=ExtResource("11_ave4v")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0.6, 0)
-script = ExtResource("12_2isaf")
 
-[node name="Coin 5" type="Area3D" parent="." unique_id=2050798261 instance=ExtResource("11_ave4v")]
+[node name="Coin 5" parent="." unique_id=2050798261 instance=ExtResource("11_ave4v")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.5, 1.6, -1)
-script = ExtResource("12_2isaf")
 
 [node name="Step 1" type="StaticBody3D" parent="." unique_id=967431450]
 transform = Transform3D(2.5, 0, 0, 0, 0.6, 0, 0, 0, 2.5, 8, 0, 0)
@@ -445,9 +610,8 @@ surface_material_override/0 = SubResource("StandardMaterial3D_tfl1m")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
 shape = SubResource("BoxShape3D_ceelw")
 
-[node name="Goal flag" type="Area3D" parent="." unique_id=2058795222 instance=ExtResource("14_rp8et")]
+[node name="Goal flag" parent="." unique_id=2058795222 instance=ExtResource("14_rp8et")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.5, 2.8, -1)
-script = ExtResource("15_sunp3")
 
 [node name="Pine 2" type="StaticBody3D" parent="." unique_id=2024977802]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 2.8, -2.6)
@@ -482,6 +646,171 @@ mesh = SubResource("PlaneMesh_mdxkg")
 surface_material_override/0 = SubResource("StandardMaterial3D_p2ulv")
 metadata/_edit_lock_ = true
 
+[node name="Clouds" type="Node3D" parent="." unique_id=788713113]
+script = ExtResource("12_as1dx")
+
+[node name="Cloud 1" type="Node3D" parent="Clouds" unique_id=532849015]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -38, 9, -30)
+
+[node name="Main" type="MeshInstance3D" parent="Clouds/Cloud 1" unique_id=1243173983]
+transform = Transform3D(1, 0, 0, 0, 0.7, 0, 0, 0, 1, -2.2, 0, 0)
+cast_shadow = 0
+mesh = SubResource("SphereMesh_scwp3")
+surface_material_override/0 = SubResource("StandardMaterial3D_adky0")
+
+[node name="Puff 1" type="MeshInstance3D" parent="Clouds/Cloud 1" unique_id=1376653675]
+transform = Transform3D(1, 0, 0, 0, 0.7, 0, 0, 0, 1, -0.7, 0.3, 0.5)
+cast_shadow = 0
+mesh = SubResource("SphereMesh_p0q55")
+surface_material_override/0 = SubResource("StandardMaterial3D_adky0")
+
+[node name="Puff 2" type="MeshInstance3D" parent="Clouds/Cloud 1" unique_id=651239861]
+transform = Transform3D(1, 0, 0, 0, 0.7, 0, 0, 0, 1, 0.8, 0.3, 0)
+cast_shadow = 0
+mesh = SubResource("SphereMesh_juras")
+surface_material_override/0 = SubResource("StandardMaterial3D_adky0")
+
+[node name="Puff 3" type="MeshInstance3D" parent="Clouds/Cloud 1" unique_id=12365099]
+transform = Transform3D(1, 0, 0, 0, 0.7, 0, 0, 0, 1, 2.3, 0, 0.5)
+cast_shadow = 0
+mesh = SubResource("SphereMesh_fvu6j")
+surface_material_override/0 = SubResource("StandardMaterial3D_adky0")
+
+[node name="Cloud 2" type="Node3D" parent="Clouds" unique_id=1074246754]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23, 12, -43)
+
+[node name="Main" type="MeshInstance3D" parent="Clouds/Cloud 2" unique_id=316780906]
+transform = Transform3D(1, 0, 0, 0, 0.7, 0, 0, 0, 1, -2.2, 0, 0)
+cast_shadow = 0
+mesh = SubResource("SphereMesh_r7nr1")
+surface_material_override/0 = SubResource("StandardMaterial3D_adky0")
+
+[node name="Puff 1" type="MeshInstance3D" parent="Clouds/Cloud 2" unique_id=924347533]
+transform = Transform3D(1, 0, 0, 0, 0.7, 0, 0, 0, 1, -0.7, 0.3, 0.5)
+cast_shadow = 0
+mesh = SubResource("SphereMesh_txu06")
+surface_material_override/0 = SubResource("StandardMaterial3D_adky0")
+
+[node name="Puff 2" type="MeshInstance3D" parent="Clouds/Cloud 2" unique_id=762341471]
+transform = Transform3D(1, 0, 0, 0, 0.7, 0, 0, 0, 1, 0.8, 0.3, 0)
+cast_shadow = 0
+mesh = SubResource("SphereMesh_mnibt")
+surface_material_override/0 = SubResource("StandardMaterial3D_adky0")
+
+[node name="Puff 3" type="MeshInstance3D" parent="Clouds/Cloud 2" unique_id=1905606538]
+transform = Transform3D(1, 0, 0, 0, 0.7, 0, 0, 0, 1, 2.3, 0, 0.5)
+cast_shadow = 0
+mesh = SubResource("SphereMesh_iprgk")
+surface_material_override/0 = SubResource("StandardMaterial3D_adky0")
+
+[node name="Cloud 3" type="Node3D" parent="Clouds" unique_id=910447037]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 11, -32)
+
+[node name="Main" type="MeshInstance3D" parent="Clouds/Cloud 3" unique_id=745554729]
+transform = Transform3D(1, 0, 0, 0, 0.7, 0, 0, 0, 1, -2.2, 0, 0)
+cast_shadow = 0
+mesh = SubResource("SphereMesh_8hep8")
+surface_material_override/0 = SubResource("StandardMaterial3D_adky0")
+
+[node name="Puff 1" type="MeshInstance3D" parent="Clouds/Cloud 3" unique_id=312151769]
+transform = Transform3D(1, 0, 0, 0, 0.7, 0, 0, 0, 1, -0.7, 0.3, 0.5)
+cast_shadow = 0
+mesh = SubResource("SphereMesh_fcdv1")
+surface_material_override/0 = SubResource("StandardMaterial3D_adky0")
+
+[node name="Puff 2" type="MeshInstance3D" parent="Clouds/Cloud 3" unique_id=1825470367]
+transform = Transform3D(1, 0, 0, 0, 0.7, 0, 0, 0, 1, 0.8, 0.3, 0)
+cast_shadow = 0
+mesh = SubResource("SphereMesh_xnws5")
+surface_material_override/0 = SubResource("StandardMaterial3D_adky0")
+
+[node name="Puff 3" type="MeshInstance3D" parent="Clouds/Cloud 3" unique_id=1422050524]
+transform = Transform3D(1, 0, 0, 0, 0.7, 0, 0, 0, 1, 2.3, 0, 0.5)
+cast_shadow = 0
+mesh = SubResource("SphereMesh_455l3")
+surface_material_override/0 = SubResource("StandardMaterial3D_adky0")
+
+[node name="Cloud 4" type="Node3D" parent="Clouds" unique_id=1320999081]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 10, -45)
+
+[node name="Main" type="MeshInstance3D" parent="Clouds/Cloud 4" unique_id=231437067]
+transform = Transform3D(1, 0, 0, 0, 0.7, 0, 0, 0, 1, -2.2, 0, 0)
+cast_shadow = 0
+mesh = SubResource("SphereMesh_fcyoo")
+surface_material_override/0 = SubResource("StandardMaterial3D_adky0")
+
+[node name="Puff 1" type="MeshInstance3D" parent="Clouds/Cloud 4" unique_id=297272601]
+transform = Transform3D(1, 0, 0, 0, 0.7, 0, 0, 0, 1, -0.7, 0.3, 0.5)
+cast_shadow = 0
+mesh = SubResource("SphereMesh_qfpxm")
+surface_material_override/0 = SubResource("StandardMaterial3D_adky0")
+
+[node name="Puff 2" type="MeshInstance3D" parent="Clouds/Cloud 4" unique_id=1391862859]
+transform = Transform3D(1, 0, 0, 0, 0.7, 0, 0, 0, 1, 0.8, 0.3, 0)
+cast_shadow = 0
+mesh = SubResource("SphereMesh_pcoh8")
+surface_material_override/0 = SubResource("StandardMaterial3D_adky0")
+
+[node name="Puff 3" type="MeshInstance3D" parent="Clouds/Cloud 4" unique_id=1519647284]
+transform = Transform3D(1, 0, 0, 0, 0.7, 0, 0, 0, 1, 2.3, 0, 0.5)
+cast_shadow = 0
+mesh = SubResource("SphereMesh_3iefg")
+surface_material_override/0 = SubResource("StandardMaterial3D_adky0")
+
+[node name="Cloud 5" type="Node3D" parent="Clouds" unique_id=1548141736]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 9, -34)
+
+[node name="Main" type="MeshInstance3D" parent="Clouds/Cloud 5" unique_id=2007934512]
+transform = Transform3D(1, 0, 0, 0, 0.7, 0, 0, 0, 1, -2.2, 0, 0)
+cast_shadow = 0
+mesh = SubResource("SphereMesh_o4jfk")
+surface_material_override/0 = SubResource("StandardMaterial3D_adky0")
+
+[node name="Puff 1" type="MeshInstance3D" parent="Clouds/Cloud 5" unique_id=1846500642]
+transform = Transform3D(1, 0, 0, 0, 0.7, 0, 0, 0, 1, -0.7, 0.3, 0.5)
+cast_shadow = 0
+mesh = SubResource("SphereMesh_kv82d")
+surface_material_override/0 = SubResource("StandardMaterial3D_adky0")
+
+[node name="Puff 2" type="MeshInstance3D" parent="Clouds/Cloud 5" unique_id=142939709]
+transform = Transform3D(1, 0, 0, 0, 0.7, 0, 0, 0, 1, 0.8, 0.3, 0)
+cast_shadow = 0
+mesh = SubResource("SphereMesh_rlwvt")
+surface_material_override/0 = SubResource("StandardMaterial3D_adky0")
+
+[node name="Puff 3" type="MeshInstance3D" parent="Clouds/Cloud 5" unique_id=1836313588]
+transform = Transform3D(1, 0, 0, 0, 0.7, 0, 0, 0, 1, 2.3, 0, 0.5)
+cast_shadow = 0
+mesh = SubResource("SphereMesh_0x7ks")
+surface_material_override/0 = SubResource("StandardMaterial3D_adky0")
+
+[node name="Cloud 6" type="Node3D" parent="Clouds" unique_id=1227949940]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37, 12, -47)
+
+[node name="Main" type="MeshInstance3D" parent="Clouds/Cloud 6" unique_id=1853604262]
+transform = Transform3D(1, 0, 0, 0, 0.7, 0, 0, 0, 1, -2.2, 0, 0)
+cast_shadow = 0
+mesh = SubResource("SphereMesh_bsuvu")
+surface_material_override/0 = SubResource("StandardMaterial3D_adky0")
+
+[node name="Puff 1" type="MeshInstance3D" parent="Clouds/Cloud 6" unique_id=1546860309]
+transform = Transform3D(1, 0, 0, 0, 0.7, 0, 0, 0, 1, -0.7, 0.3, 0.5)
+cast_shadow = 0
+mesh = SubResource("SphereMesh_qbfcl")
+surface_material_override/0 = SubResource("StandardMaterial3D_adky0")
+
+[node name="Puff 2" type="MeshInstance3D" parent="Clouds/Cloud 6" unique_id=507294033]
+transform = Transform3D(1, 0, 0, 0, 0.7, 0, 0, 0, 1, 0.8, 0.3, 0)
+cast_shadow = 0
+mesh = SubResource("SphereMesh_mh10p")
+surface_material_override/0 = SubResource("StandardMaterial3D_adky0")
+
+[node name="Puff 3" type="MeshInstance3D" parent="Clouds/Cloud 6" unique_id=553502974]
+transform = Transform3D(1, 0, 0, 0, 0.7, 0, 0, 0, 1, 2.3, 0, 0.5)
+cast_shadow = 0
+mesh = SubResource("SphereMesh_ka5mi")
+surface_material_override/0 = SubResource("StandardMaterial3D_adky0")
+
 [node name="Sun" type="DirectionalLight3D" parent="." unique_id=1293839878]
 transform = Transform3D(0.7431448, 0.5125838, -0.4301089, 0, 0.64278764, 0.76604444, 0.6691306, -0.56928194, 0.4776843, -6, 8, 5)
 light_color = Color(1, 0.94509804, 0.8392157, 1)
@@ -498,13 +827,14 @@ layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("16_68ui1")
 metadata/_edit_lock_ = true
 
-[node name="Stick" type="VirtualJoystick" parent="Screen/Touch controls"]
-layout_mode = 1
-anchors_preset = 2
+[node name="Stick" type="VirtualJoystick" parent="Screen/Touch controls" unique_id=1612371694]
+layout_mode = 0
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 16.0
@@ -512,10 +842,10 @@ offset_top = -246.0
 offset_right = 246.0
 offset_bottom = -16.0
 grow_vertical = 0
-theme_override_styles/normal_joystick = SubResource("stick_ring")
-theme_override_styles/normal_tip = SubResource("stick_knob")
-theme_override_styles/pressed_joystick = SubResource("stick_ring")
-theme_override_styles/pressed_tip = SubResource("stick_knob")
+theme_override_styles/normal_joystick = SubResource("StyleBoxFlat_as1dx")
+theme_override_styles/normal_tip = SubResource("StyleBoxFlat_f51qp")
+theme_override_styles/pressed_joystick = SubResource("StyleBoxFlat_scwp3")
+theme_override_styles/pressed_tip = SubResource("StyleBoxFlat_p0q55")
 joystick_mode = 1
 joystick_size = 170.0
 tip_size = 76.0
@@ -524,9 +854,8 @@ action_right = &"right"
 action_up = &"forward"
 action_down = &"back"
 
-[node name="Jump" type="Button" parent="Screen/Touch controls"]
-layout_mode = 1
-anchors_preset = 3
+[node name="Jump" type="Button" parent="Screen/Touch controls" unique_id=1932941108]
+layout_mode = 0
 anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
@@ -537,12 +866,13 @@ offset_right = -34.0
 offset_bottom = -44.0
 grow_horizontal = 0
 grow_vertical = 0
+tooltip_text = "Jump"
 focus_mode = 0
-theme_override_font_sizes/font_size = 26
-theme_override_styles/normal = SubResource("button_up")
-theme_override_styles/hover = SubResource("button_up")
-theme_override_styles/pressed = SubResource("button_down")
-text = "Jump"
+theme_override_styles/normal = SubResource("StyleBoxFlat_juras")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_fvu6j")
+theme_override_styles/hover = SubResource("StyleBoxFlat_r7nr1")
+icon = SubResource("DPITexture_txu06")
+icon_alignment = 1
 script = ExtResource("touch_button")
 
 [node name="Coin counter" type="Label" parent="Screen" unique_id=44958857 groups=["coins"]]
@@ -555,6 +885,10 @@ theme_override_colors/font_outline_color = Color(0.10980392, 0.22745098, 0.28235
 theme_override_constants/outline_size = 10
 text = "Coins: 0"
 script = ExtResource("17_gtlwl")
+
+[node name="Sound" type="AudioStreamPlayer" parent="Screen/Coin counter" unique_id=1709767178]
+stream = ExtResource("16_f51qp")
+volume_db = -6.0
 
 [node name="Win message" type="Label" parent="Screen" unique_id=247817193 groups=["win"]]
 visible = false
