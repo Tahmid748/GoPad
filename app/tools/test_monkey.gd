@@ -10,7 +10,7 @@ class Ear extends Logger:
 		for b in back: if b.get_frame_count() > 0: at = " < ".join(range(mini(b.get_frame_count(), 4)).map(func(i): return "%s:%d %s" % [b.get_frame_file(i).get_file(), b.get_frame_line(i), b.get_frame_function(i)]))
 		heard.append([type, why if why != "" else what, at])
 
-const AWAY := ["Projects", "Play", "Stop", "Game", "Full Godot", "Open", "Export", "Delete", "From this PC", "From Files", "All settings", "Rename"]
+const AWAY := ["Projects", "Play", "Stop", "Game", "Open", "Export", "Delete", "From this PC", "From Files", "All settings", "Rename"]
 var rng := RandomNumberGenerator.new()
 var ear := Ear.new()
 var past := []

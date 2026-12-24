@@ -104,7 +104,7 @@ func step(how: String) -> void: # "next", "step" (inside) or "out"
 # Godot's own script editor, hidden under GoPad, opens a script when a game stops in it. Its copy goes stale and would be saved over your changes.
 func shut_scripts(keep := false) -> void:
 	var se := EditorInterface.get_script_editor(); if se == null or not se.has_method("close_file"): return
-	if keep: se.save_all_scripts() # you may have typed there, in Full Godot
+	if keep: se.save_all_scripts()
 	for s in se.get_open_scripts(): if s.resource_path != "" and not "::" in s.resource_path: se.close_file(s.resource_path)
 func tell(all: Array) -> void:
 	shut_scripts()

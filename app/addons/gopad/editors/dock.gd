@@ -15,7 +15,7 @@ func fill(rows: Array) -> void:
 	var all := UI.row(rows, true)
 	if UI.phone: # short of height too: the rows scroll once they fill half the screen
 		for b in all.find_children("*", "BaseButton", true, false): b.mouse_filter = MOUSE_FILTER_PASS
-		var s := ScrollContainer.new(); s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; s.scroll_deadzone = int(10 * UI.S); all.size_flags_horizontal = SIZE_EXPAND_FILL; s.add_child(all); panel.add_child(s)
+		var s := ScrollContainer.new(); s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; all.size_flags_horizontal = SIZE_EXPAND_FILL; s.add_child(all); UI.steady(s); panel.add_child(s)
 		for r in all.get_children(): UI.squeeze(r, size.x - 44 * UI.S)
 		s.custom_minimum_size.y = minf(all.get_combined_minimum_size().y, size.y * (.56 if UI.wide else .46)); all.minimum_size_changed.connect(func(): s.custom_minimum_size.y = minf(all.get_combined_minimum_size().y, size.y * (.56 if UI.wide else .46)))
 	else: panel.add_child(all)

@@ -140,7 +140,8 @@ static func make_copy(d: String, name: String) -> String:
 const LEVEL := """[gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://objects/player.tscn" id="1"]
-[ext_resource type="Script" path="res://scripts/touch_controls.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/touch_area.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/touch_button.gd" id="4"]
 [ext_resource type="Script" path="res://scripts/coin_counter.gd" id="3"]
 
 [sub_resource type="BoxMesh" id="ground"]
@@ -159,6 +160,38 @@ background_color = Color(0.56078434, 0.8156863, 0.91764706, 1)
 ambient_light_source = 2
 ambient_light_color = Color(0.8745098, 0.9019608, 0.9490196, 1)
 ambient_light_energy = 0.55
+
+[sub_resource type="StyleBoxFlat" id="stick_ring"]
+bg_color = Color(0, 0, 0, 0.35)
+corner_radius_top_left = 200
+corner_radius_top_right = 200
+corner_radius_bottom_right = 200
+corner_radius_bottom_left = 200
+corner_detail = 16
+
+[sub_resource type="StyleBoxFlat" id="stick_knob"]
+bg_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 100
+corner_radius_top_right = 100
+corner_radius_bottom_right = 100
+corner_radius_bottom_left = 100
+corner_detail = 16
+
+[sub_resource type="StyleBoxFlat" id="button_up"]
+bg_color = Color(0, 0, 0, 0.45)
+corner_radius_top_left = 100
+corner_radius_top_right = 100
+corner_radius_bottom_right = 100
+corner_radius_bottom_left = 100
+corner_detail = 16
+
+[sub_resource type="StyleBoxFlat" id="button_down"]
+bg_color = Color(0, 0, 0, 0.7)
+corner_radius_top_left = 100
+corner_radius_top_right = 100
+corner_radius_bottom_right = 100
+corner_radius_bottom_left = 100
+corner_detail = 16
 
 [node name="Level" type="Node3D"]
 
@@ -195,6 +228,49 @@ anchor_bottom = 1.0
 mouse_filter = 2
 script = ExtResource("2")
 metadata/_edit_lock_ = true
+
+[node name="Stick" type="VirtualJoystick" parent="Screen/Touch controls"]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -246.0
+offset_right = 246.0
+offset_bottom = -16.0
+grow_vertical = 0
+theme_override_styles/normal_joystick = SubResource("stick_ring")
+theme_override_styles/normal_tip = SubResource("stick_knob")
+theme_override_styles/pressed_joystick = SubResource("stick_ring")
+theme_override_styles/pressed_tip = SubResource("stick_knob")
+joystick_mode = 1
+joystick_size = 170.0
+tip_size = 76.0
+action_left = &"left"
+action_right = &"right"
+action_up = &"forward"
+action_down = &"back"
+
+[node name="Jump" type="Button" parent="Screen/Touch controls"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -154.0
+offset_top = -164.0
+offset_right = -34.0
+offset_bottom = -44.0
+grow_horizontal = 0
+grow_vertical = 0
+focus_mode = 0
+theme_override_font_sizes/font_size = 26
+theme_override_styles/normal = SubResource("button_up")
+theme_override_styles/hover = SubResource("button_up")
+theme_override_styles/pressed = SubResource("button_down")
+text = "Jump"
+script = ExtResource("4")
 
 [node name="Coin counter" type="Label" parent="Screen" groups=["coins"]]
 offset_left = 28.0

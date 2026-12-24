@@ -58,6 +58,7 @@ var undo_card: Control
 var console: PanelContainer = preload("res://addons/gopad/console.gd").new()
 var console_b: Button # beside Stop while a game plays; counts its problems
 var sent_shape := []
+var own: PanelContainer # Copy, Lock and Delete, below Play
 var shown_sel: Node # last node the list scrolled to
 var last_scene := "?"
 var cams := {} # where you were looking in each scene
@@ -103,7 +104,9 @@ func _ready() -> void:
 	take_over.call_deferred()
 
 func take_over() -> void:
-	for i in 30: await get_tree().process_frame
+	for i in 30: # Godot is still putting its own windows in order
+		await get_tree().process_frame
+		if i > 5 and Ops.on_device and root() != null: break # there every picture of it takes long
 	cover(true)
 	var es := EditorInterface.get_editor_settings()
 	if frame: frame.start()
@@ -169,6 +172,7 @@ func build() -> void:
 	add_b = UI.button("", "plus", func(): add_at = Vector2(-1, -1); open_add(), "main"); add_b.custom_minimum_size = Vector2(56, 56) * UI.S
 	hud.add_child(place(card([add_b]), PRESET_BOTTOM_RIGHT, Vector2(-12, -12)))
 	bar = place(PanelContainer.new(), PRESET_CENTER_BOTTOM, Vector2(0, -12)); hud.add_child(bar)
+	own = place(PanelContainer.new(), PRESET_TOP_RIGHT, Vector2(-12, 80)); own.add_theme_stylebox_override("panel", UI.box(UI.PANEL, 18, 6, 6)); hud.add_child(own); own.hide()
 	side = PanelContainer.new(); hud.add_child(side); side.hide()
 	side_tab = UI.button("", "nodes", func(): if side_open: close_side() else: open_side("nodes")); side_tab.tooltip_text = "Nodes"; hud.add_child(side_tab)
 	var edge := UI.box(UI.PANEL, 16, 4, 4); edge.corner_radius_top_left = 0; edge.corner_radius_bottom_left = 0
@@ -209,10 +213,10 @@ func area() -> Vector2: return Vector2(size.x - (hud.offset_left - hud.offset_ri
 func room_y(gap: float, tight := 84.0) -> float: return area().y - maxf(UI.keyboard_height(self), UI.safe_bottom(self)) - tight * UI.S if UI.phone else size.y - UI.keyboard_height(self) - gap * UI.S
 
 # Phones are told apart by the space there is, so an iPhone, a narrow window and iPhone Mode all get the same layout.
+func shape_now() -> String: return "" if minf(size.x, size.y) >= 600 * UI.S else "wide" if size.x > size.y else "tall"
 func look_at_screen() -> void:
-	UI.phone = minf(size.x, size.y) < 600 * UI.S; UI.wide = UI.phone and size.x > size.y; var e := UI.safe_edges(self)
+	var now := shape_now(); UI.phone = now != ""; UI.wide = now == "wide"; var e := UI.safe_edges(self)
 	hud.offset_left = e[0]; hud.offset_top = e[1]; hud.offset_right = -e[2]
-	var now := "wide" if UI.wide else "tall" if UI.phone else ""
 	if now == layout: return
 	layout = now; var tall := now == "tall"; tray.hide()
 	if vm and UI.phone: (func(): # turned: show the object whole again
@@ -236,6 +240,7 @@ func share_top() -> void:
 	var p: Control = pill.get_parent().get_parent()
 	if not UI.wide:
 		if vm.kinds: vm.kinds.offset_left = 0; vm.kinds.offset_right = 0; vm.kinds.reset_size()
+		if layout != "tall": place(p, PRESET_CENTER_TOP, Vector2(0, 12)); p.reset_size() # a shorter name needs less room
 		return
 	var on := made != ""; place(p, PRESET_TOP_LEFT if on else PRESET_CENTER_TOP, Vector2(undo_card.get_combined_minimum_size().x / UI.S + 20 if on else 0.0, 12)); p.reset_size()
 	if vm.kinds == null: return
@@ -244,6 +249,7 @@ func share_top() -> void:
 	vm.kinds.offset_left = shift; vm.kinds.offset_right = shift; vm.kinds.reset_size()
 func arrange() -> void:
 	if tray == null or sheet == null: return
+	if pressing() and layout == shape_now(): late.arrange = true; return # the keyboard going away moves things
 	look_at_screen(); share_top.call_deferred(); console.fit()
 	var held: float = editor.dock() * UI.S if editor else 0.0; var low := maxf(12 * UI.S, UI.safe_bottom(self)) + held
 	for c in [bar, add_b.get_parent().get_parent()] + ([undo_card] if layout == "tall" else []): c.offset_bottom = -low; c.offset_top = -low
@@ -259,6 +265,7 @@ func arrange() -> void:
 		var all := area(); var gap := 8 * UI.S; var kb := UI.keyboard_height(self); var floor_y := all.y - (kb + gap if kb > 0 else maxf(gap, UI.safe_bottom(self)))
 		settings.size = Vector2(340 * UI.S, floor_y - gap) if UI.wide else Vector2(all.x - gap * 2, minf(all.y * .48, floor_y - 76 * UI.S))
 		settings.position = Vector2(all.x - settings.size.x - gap, floor_y - settings.size.y)
+	if own.visible: place_own()
 	if v2 and not v2.fitted: v2.fit()
 	if sheet and sheet.get_child_count():
 		var in_c: Control = sheet.get_child(0); in_c.offset_bottom = -UI.keyboard_height(self)
@@ -275,6 +282,7 @@ func _exit_tree() -> void: if is_instance_valid(godot_bar): godot_bar.modulate.a
 func sight() -> Control: return vm if vm.visible else v3
 func _process(_d: float) -> void:
 	mirror()
+	if not late.is_empty() and not pressing(): catch_up()
 	if find_b and Time.get_ticks_msec() > next_look:
 		next_look = Time.get_ticks_msec() + 300; var lost: bool = sight().is_visible_in_tree() and not in_game and not code.visible and sight().one.is_empty() and sight().multi.is_empty() and sight().lost()
 		if lost != find_b.visible: find_b.visible = lost; find_b.get_child(0).get_child(0).text = "Back to the object" if made != "" or vm.visible else "Back to the level"
@@ -342,11 +350,10 @@ func fill_tray() -> void:
 		x.size_flags_horizontal = SIZE_EXPAND_FILL
 		if UI.phone and tabs.size() > 3: x.icon = null # four with pictures are too wide
 	var g := GridContainer.new(); g.columns = 3 if layout == "tall" else 6
-	for t in [["New scene", "plus", open_files.bind(true)], ["Files", "folder", open_files], ["Scripts", "code", open_side.bind("scripts")],
-			["Console", "console", open_console], ["Save", "save", save_now], ["Full Godot", "godot", func(): tray.hide(); cover(false)]]:
-		if frame and t[0] == "Full Godot": continue
+	for t in [["Scenes", "scene", open_scenes], ["New scene", "plus", open_files.bind(true)], ["Files", "folder", open_files], ["Scripts", "code", open_side.bind("scripts")],
+			["Console", "console", open_console], ["Save", "save", save_now]]:
 		g.add_child(UI.button(t[0], t[1], use_tool.bind(t[0], t[2]), "tile"))
-	var sn := CheckButton.new(); sn.text = "Snap to grid"; sn.button_pressed = v3.snap; sn.focus_mode = FOCUS_NONE; sn.toggled.connect(func(on): v3.snap = on; v2.snap = on)
+	var sn := CheckButton.new(); sn.text = "Snap to grid"; sn.button_pressed = v3.snap; sn.focus_mode = FOCUS_NONE; sn.custom_minimum_size.y = 46 * UI.S; sn.toggled.connect(func(on): v3.snap = on; v2.snap = on)
 	var home := UI.button("Projects", "back", use_tool.bind("Projects", open_projects)); var name_l := UI.label(ProjectSettings.get_setting("application/config/name", "") + "  ", 15, UI.SUB)
 	name_l.size_flags_horizontal = SIZE_EXPAND_FILL; name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	tray.add_child(UI.row([UI.row([home, name_l]), UI.row(tabs), g, sn], true))
@@ -471,6 +478,7 @@ func go_back() -> void:
 # An iPad may close an app in the background without telling it, so everything is saved each time you leave.
 func keep_all() -> void:
 	if stage == null or not stage.visible or leaving: return
+	down.clear()
 	for v in [v3, v2, vm]: if v.is_visible_in_tree(): v.let_go()
 	if vm.visible: vm.keep_color()
 	if code.visible: code.save()
@@ -568,8 +576,24 @@ func fit_phone_bar(line: Control) -> void: # as wide as its tools, up to the scr
 	for b in tools.get_children(): b.custom_minimum_size.x = floorf(each)
 	line.custom_minimum_size.x = minf(maxf(tools.get_combined_minimum_size().x + rest, line.get_meta("title", 0.0)), area().x - 32 * UI.S); bar.reset_size(); fit_bar()
 
+# While a finger is on a button, the page must not change under it, or the tap is lost. It catches up when the finger lifts.
+var down := {} # finger -> when it landed
+var late := {} # what waits for it
+func on_finger(e: InputEventScreenTouch) -> void:
+	if e.pressed and e.long_press: get_viewport().set_input_as_handled(); return # iOS says again that a finger is down after half a second, which would start every drag anew
+	if e.pressed: down[e.index] = Time.get_ticks_msec()
+	else: down.erase(e.index); if down.is_empty(): catch_up.call_deferred()
+func pressing() -> bool:
+	if down.is_empty() or not v3.pts.is_empty() or not v2.pts.is_empty() or not vm.pts.is_empty(): return false
+	var now := Time.get_ticks_msec(); return down.values().any(func(t): return now - t < 1500) # a lift can get lost
+func catch_up() -> void:
+	var l := late; late = {}
+	if l.has("arrange"): arrange()
+	if l.has("refresh"): refresh()
+
 func refresh() -> void:
 	if bar == null: return
+	if pressing(): late.refresh = true; return
 	var r := root(); v3.preview_light(); v3.making = made != ""; note_making(); share_top.call_deferred()
 	empty_l.text = "No scene open. Tap + to make one." if r == null else "Nothing here yet. Tap + to add something." if r.get_child_count() == 0 else ""; empty_l.visible = not in_game
 	pill.text = "Make" if made != "" else String(r.name) if r else "No level open"; look_play()
@@ -579,16 +603,14 @@ func refresh() -> void:
 	bar.visible = is_instance_valid(sel) and sel.is_inside_tree() and r != null and not in_game and editor == null
 	if bar.visible:
 		var kids: Array = [UI.label("  " + String(sel.name) + "  ", 16, UI.INK, true)]
-		kids.append(UI.button("Settings", "sliders", open_settings, "on" if settings.visible else ""))
-		if v3.locked(sel): kids.append(UI.button("Unlock", "unlock", lock))
-		else:
+		if not v3.locked(sel):
 			for e in Editors.for_node(sel): kids.append(UI.button(e[0], e[1], open_editor.bind(e[2], sel)))
 			if sel is Node3D and sel != r and v3.bounds(sel).size != Vector3.ZERO and not (sel is Light3D or sel is Camera3D):
 				kids.append(UI.button("Reshape", "shape", reshape))
 				if COLLIDE.can(sel, r): kids.append(UI.button("Collision", "wrap", open_editor.bind("res://addons/gopad/editors/collide.gd", sel)))
 				if ResourceLoader.exists(PAINT) and load(PAINT).can(sel, r): kids.append(UI.button("Paint", "brush", open_editor.bind(PAINT, sel)))
 			if made == "": kids.append(UI.button("Script", "code", edit_script))
-			if sel != r: kids.append_array([UI.button("Copy", "copy", copy), UI.button("Lock" if UI.phone else "", "lock", lock), UI.button("Delete" if UI.phone else "", "trash", remove)])
+		kids.insert(1 + (kids.size() - 1) / 2, UI.button("Settings", "sliders", open_settings, "on" if settings.visible else "fill")) # in the middle
 		bar.add_child(phone_bar(kids) if UI.phone else UI.row(kids)); bar.reset_size()
 		fit_bar()
 		if settings.visible and settings.node != sel: settings.show_node(sel)
@@ -597,8 +619,20 @@ func refresh() -> void:
 		var beside: bool = UI.wide and settings.visible; pill.get_parent().get_parent().visible = not beside
 		if beside or (UI.wide and side_open): bar.hide()
 	if not bar.visible: fit_bar()
+	fill_own()
 	if side.visible and side_kind == "nodes": fill_nodes()
 	v3.overlay.queue_redraw(); v2.overlay.queue_redraw()
+
+# What you do to the object as a whole sits below Play, so the bar keeps to what is about its looks and behavior.
+func fill_own() -> void:
+	var r := root(); own.visible = is_instance_valid(sel) and sel.is_inside_tree() and r != null and sel != r and not in_game and editor == null and not vm.visible and not (UI.wide and (settings.visible or side_open))
+	for c in own.get_children(): own.remove_child(c); c.queue_free()
+	if not own.visible: return
+	var kids := [UI.button("Unlock", "unlock", lock)] if v3.locked(sel) else [UI.button("Copy", "copy", copy), UI.button("Lock", "lock", lock), UI.button("Delete", "trash", remove)]
+	for b in kids: UI.small(b); b.custom_minimum_size = Vector2(52, 52) * UI.S
+	own.add_child(UI.row(kids, true)); own.reset_size(); place_own()
+func place_own() -> void: # beside Settings where that opens at the right
+	var x := -(settings.size.x + 24 * UI.S if settings.visible and not UI.phone else 12 * UI.S); own.offset_left = x - own.get_combined_minimum_size().x; own.offset_right = x
 
 func ur() -> EditorUndoRedoManager: return plugin.get_undo_redo()
 func hist() -> UndoRedo: return ur().get_history_undo_redo(ur().get_object_history_id(root())) if root() else null
@@ -754,15 +788,21 @@ func tap_tree(e: InputEvent) -> void:
 	var i := tree.get_item_at_position(e.position)
 	if e.pressed: press = {"at": e.position, "item": i, "shut": i.collapsed if i else false}; return
 	if press.is_empty() or i == null or i != press.item or e.position.distance_to(press.at) > 10 * UI.S or i.collapsed != press.shut:
-		fill_nodes.call_deferred(); return
+		mark_node.call_deferred(); return
 	var n = i.get_metadata(0)
 	if tree.get_column_at_position(e.position) != 0: # Godot's own row buttons check the real mouse, which a finger isn't
 		match tree.get_button_id_at_position(e.position):
 			1: open_script.call_deferred(n.get_script().resource_path)
 			0: set_prop.call_deferred("Show or hide", n, {"visible": not n.visible})
-			_: fill_nodes.call_deferred()
+			_: mark_node.call_deferred()
 		return
 	if is_instance_valid(n): pick_node.call_deferred(n)
+func mark_node() -> void: # Godot marks the row a finger lands on. Mark the selected one again, and let the list glide on
+	if not is_instance_valid(tree): return
+	tree.deselect_all(); var i := tree.get_root()
+	while i:
+		if is_instance_valid(sel) and i.get_metadata(0) == sel: i.select(0); return
+		i = i.get_next_in_tree()
 func pick_node(n: Node) -> void:
 	if n != sel: jump_to(n)
 	if not settings.visible: open_settings()
@@ -784,15 +824,16 @@ func fill_nodes() -> void:
 	while it:
 		closed[it.get_metadata(0)] = it.collapsed
 		it = it.get_next_in_tree()
-	tree.clear(); add_item(root(), null, closed)
+	var fresh := sel != shown_sel; tree.clear(); add_item(root(), null, closed)
 	shown_sel = sel
-	settle_list.call_deferred(y)
-# Keep the list where it was, moving only if the selected node would be out of sight.
-func settle_list(y: float) -> void:
+	settle_list.call_deferred(y, fresh)
+# Keep the list where it was. Only a newly picked node that is out of sight moves it.
+func settle_list(y: float, fresh: bool) -> void:
+	if fresh: await get_tree().process_frame # the list may only just have got its size
 	if not is_instance_valid(tree): return
 	for c in tree.get_children(true): if c is VScrollBar: c.value = y
 	var i := tree.get_selected()
-	if i == null or i == tree.get_root(): return
+	if i == null or i == tree.get_root() or not fresh: return
 	var r := tree.get_item_area_rect(i) # Godot pins the parent row at the top, so the first row's space is covered
 	if r.position.y < r.size.y or r.end.y > tree.size.y: tree.scroll_to_item(i, true)
 func add_item(n: Node, parent: TreeItem, closed: Dictionary) -> void:
@@ -855,6 +896,7 @@ func open_files(new := false) -> void:
 	show_sheet(files_ui)
 	if new: files_ui.new_page()
 	else: files_ui.home()
+func open_scenes() -> void: show_sheet(files_ui); files_ui.home_scenes()
 func open_scene(f: String) -> void:
 	if made != "" and f != made: leave_making(open_scene.bind(f)); return
 	sheet.hide(); save(); go_into(f)
@@ -1037,6 +1079,7 @@ func play() -> void:
 	else: EditorInterface.play_main_scene()
 
 func _input(e: InputEvent) -> void:
+	if e is InputEventScreenTouch: on_finger(e); return
 	if not stage.visible or not e is InputEventKey or not e.pressed or code.visible: return
 	var f := get_viewport().gui_get_focus_owner()
 	if f is LineEdit or f is TextEdit: return

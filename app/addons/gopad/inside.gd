@@ -32,6 +32,9 @@ func start(path: String) -> void:
 	if on: return
 	on = true; ending = false; starting = true; level = path; var root := get_tree().root; var wait := Loading.over(shell, "Starting your game")
 	await wait.seen()
+	# A new project is still being read in when you are quick. Godot does that on other threads, and they must not meet the game.
+	var files := EditorInterface.get_resource_filesystem(); var from := Time.get_ticks_msec()
+	while files.is_scanning() and Time.get_ticks_msec() - from < 60000: wait.to(files.get_scanning_progress() * .1); await get_tree().process_frame
 	# The game's own copy, so nothing it changes ends up in the level you edit.
 	var pack: PackedScene; var err := ResourceLoader.load_threaded_request(path, "", false, ResourceLoader.CACHE_MODE_IGNORE)
 	while err == OK:

@@ -47,7 +47,7 @@ const ICONS := {
 	"eye": "M3 12c4-7 14-7 18 0-4 7-14 7-18 0zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z", "eye_off": "M4 4l16 16M9 6.5C14 5 18.500 7.500 21 12l-2 2.700M6 8.500L3 12c3 5 8 6.500 12 5",
 	"lift": "M12 3v18M7 8l5-5 5 5M7 16l5 5 5-5", "slide": "M3 12h18M8 7l-5 5 5 5M16 7l5 5-5 5", "turn": "M19 8a8 8 0 1 0 1 5M20 4v5h-5", "size": "M13 5h6v6M19 5L5 19M11 19H5v-6", "sun": "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M5 19l1.500-1.500M17.500 6.500L19 5",
 	"camera": "M4 7h11v10H4zM15 11l5-3v8l-5-3", "lamp": "M9 17h6M10 20h4M8 13a5 5 0 1 1 8 0c-1 1-1 2-1 3H9c0-1 0-2-1-3z", "cube": "M12 3l8 4.500v9L12 21l-8-4.500v-9zM12 12l8-4.500M12 12v9M12 12L4 7.500",
-	"screen": "M3 5h18v12H3zM8 21h8M12 17v4", "godot": "M4 5h16v14H4zM4 10h16M9 10v9", "check": "M5 12l5 5L20 7", "warn": "M12 4l9 16H3zM12 10v4M12 17v.500",
+	"screen": "M3 5h18v12H3zM8 21h8M12 17v4", "scene": "M4 8h16v11H4zM4 8l2-3h15l-1 3M9 5L7 8M14 5l-2 3M19 5l-2 3", "check": "M5 12l5 5L20 7", "warn": "M12 4l9 16H3zM12 10v4M12 17v.500",
 	"keyboard_down": "M3 5h18v10H3zM7 9h.500M12 9h.500M17 9h.500M8 12h8M9 19l3 2 3-2", "text": "M5 6h14M12 6v13", "button": "M3 8h18v8H3zM9 12h6", "panel": "M4 4h16v16H4z", "image": "M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5M15 9h.500", "bar": "M3 9h18v6H3zM3 12h10", "input": "M3 8h18v8H3zM6 10v4", "back": "M15 6l-6 6 6 6",
 	"link": "M4 5h5v14H4zM15 5h5v14h-5zM9 9h6M9 15h6",
 	"cut": "M6 4.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM6 14.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM8 8.500l12 8.500M8 15.500l12-8.500",
@@ -148,10 +148,16 @@ static func style(b: Button, kind: String) -> void:
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.custom_minimum_size = Vector2(84, 76) * S
 
+# A finger is never quite still. A tap on a button in a list counts until it really slides, and always when there is nothing to scroll.
+static func steady(s: ScrollContainer) -> void:
+	var bars := [s.get_v_scroll_bar(), s.get_h_scroll_bar()]
+	var look := func(): s.scroll_deadzone = int(18 * S) if (s.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED and bars[0].max_value > bars[0].page + 1) or (s.horizontal_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED and bars[1].max_value > bars[1].page + 1) else 100000
+	for b in bars: b.changed.connect(look)
+	look.call()
 # Something wider than the screen slides sideways under a finger.
 static func slide(child: Control) -> ScrollContainer:
 	var s := ScrollContainer.new(); s.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL; s.scroll_deadzone = int(10 * S); s.add_child(child); child.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL; s.add_child(child); steady(s); child.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for b in child.find_children("*", "BaseButton", true, false): b.mouse_filter = Control.MOUSE_FILTER_PASS
 	return s
 # On a phone, a row that doesn't fit slides, and its Done or close button stays where it is.
@@ -195,6 +201,6 @@ static func scroll(child: Control) -> ScrollContainer:
 	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	s.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	child.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	s.add_child(child); s.scroll_deadzone = int(10 * S)
+	s.add_child(child); steady(s)
 	for b in child.find_children("*", "BaseButton", true, false): b.mouse_filter = Control.MOUSE_FILTER_PASS # so a finger that starts on a button can still scroll
 	return s

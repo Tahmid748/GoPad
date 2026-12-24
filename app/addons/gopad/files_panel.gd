@@ -39,11 +39,27 @@ func fit() -> void: # called again when the keyboard opens or the iPad turns
 var laid := ""
 func columns() -> int: return UI.columns(wide() - 32 * UI.S)
 
-func home() -> void: list()
+func home() -> void: only_scenes = false; list()
+func home_scenes() -> void: only_scenes = true; picking = false; picked.clear(); dir = "res://"; list()
+var only_scenes := false # Scenes in the drop-down: every scene there is, to switch between
+func scene_list() -> void:
+	var v := VBoxContainer.new(); var now: String = shell.root().scene_file_path if shell.root() else ""; var main: String = Ops.main_scene(); var parts := {"Levels": [], "Objects": []}
+	for p in shell.files("res://", "tscn"): var k: Array = Ops.scene_kind(p); parts["Levels" if p == main or k[1] or k[0] == "" or not ClassDB.is_parent_class(k[0], "Node3D") else "Objects"].append(p)
+	for t in parts:
+		if parts[t].is_empty(): continue
+		parts[t].sort_custom(func(a, b): return a == main if (a == main) != (b == main) else a.naturalnocasecmp_to(b) < 0)
+		v.add_child(UI.label("  " + t, 14, UI.SUB, true)); var g := GridContainer.new(); g.columns = columns(); g.set_meta("cell", true); v.add_child(g)
+		for p in parts[t]:
+			var b := tile(p, false); g.add_child(b)
+			if p == now: UI.style(b, "on"); b.custom_minimum_size = UI.tile_size() * UI.S
+			if p == main: var l := UI.label("Plays first", 12, UI.ACCENT, true); l.add_theme_stylebox_override("normal", UI.box(UI.PANEL, 8, 6, 2)); l.position = Vector2(8, UI.tile_size().y - 54) * UI.S; l.mouse_filter = MOUSE_FILTER_IGNORE; b.add_child(l)
+	if v.get_child_count() == 0: v.add_child(UI.label("No scenes yet. Tap New scene to make one.", 16, UI.SUB))
+	page("Scenes", Callable(), [UI.button("New scene", "plus", new_page, "main")], UI.scroll(v))
 func go(d: String) -> void: dir = d; picked.clear(); list()
 
 # ---- The list ----
 func list() -> void:
+	if only_scenes: scene_list(); return
 	if not DirAccess.dir_exists_absolute(dir): dir = "res://"
 	var g := GridContainer.new(); g.columns = columns(); g.set_meta("cell", true)
 	for d in Ops.folders(dir): g.add_child(tile(d, true))
@@ -164,6 +180,9 @@ func delete_page(paths: Array, back: Callable) -> void:
 # ---- New things ----
 func new_page() -> void:
 	var v := VBoxContainer.new()
+	if only_scenes:
+		for s in Ops.SCENES: v.add_child(row(s[0], s[1], s[2], scene_page.bind(s[0])))
+		page("New scene", list, [], UI.scroll(v)); return
 	v.add_child(line("Folder", "folder", func(): ask("New folder", "", "Make folder", new_page, func(n):
 		var d := dir.path_join(Ops.clean(n))
 		if Ops.exists(d): return "That name is taken"

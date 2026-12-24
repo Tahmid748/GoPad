@@ -227,6 +227,26 @@ index f948d56..38b17eb 100644
  String OS_AppleEmbedded::get_cache_path() const {
  	static String ret;
  	if (ret.is_empty()) {
+diff --git a/editor/doc/editor_help.cpp b/editor/doc/editor_help.cpp
+index 04396c0..aca7892 100644
+--- a/editor/doc/editor_help.cpp
++++ b/editor/doc/editor_help.cpp
+@@ -3337,6 +3337,15 @@ void EditorHelp::generate_doc(bool p_use_cache, bool p_use_script_cache) {
+ 		doc = memnew(DocTools);
+ 	}
+ 
++	// GoPad: on a phone or tablet the help pages are never shown. Leaving them out starts much faster, saves memory,
++	// and no thread compiles every script while a game may already be starting inside the editor.
++	if (OS::get_singleton()->has_environment("GOPAD_NEW")) {
++		_script_docs_loaded.set();
++		_process_postponed_docs();
++		OS::get_singleton()->benchmark_end_measure("EditorHelp", vformat("Generate Documentation (Run %d)", doc_generation_count));
++		return;
++	}
++
+ 	if (doc_version_hash.is_empty()) {
+ 		_compute_doc_version_hash();
+ 	}
 diff --git a/editor/editor_interface.cpp b/editor/editor_interface.cpp
 index 86067e8..247062f 100644
 --- a/editor/editor_interface.cpp

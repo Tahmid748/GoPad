@@ -46,7 +46,7 @@ func show_node(n: Node) -> void:
 		take_inspector(v)
 	else:
 		give_back()
-		simple(n); var s := UI.scroll(body); s.scroll_deadzone = int(10 * UI.S); s.follow_focus = true; v.add_child(s); soften(body)
+		simple(n); var s := UI.scroll(body); s.follow_focus = true; v.add_child(s); soften(body)
 	var swap := UI.button("Simple settings" if full else "All settings", "sliders", func(): full = not full; show_node(node), "fill")
 	if UI.phone and not full: body.add_child(swap); swap.mouse_filter = MOUSE_FILTER_PASS # below the rest, because a phone has little height
 	else: v.add_child(swap)
@@ -79,7 +79,7 @@ func give_back() -> void:
 func head(t: String) -> void: body.add_child(UI.label(t, 14, UI.SUB, true))
 
 func refresh() -> void:
-	if not visible or full or not is_instance_valid(node) or body == null: return
+	if not visible or full or not is_instance_valid(node) or body == null or shell.pressing(): return # it asks again when the finger is up
 	if held.is_empty() and shape != shape_of(Props.page(node)): again.call_deferred(); return
 	for f in fields: if is_instance_valid(f): f.show_value(fields[f].call())
 

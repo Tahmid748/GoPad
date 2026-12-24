@@ -47,6 +47,7 @@ class Num extends PanelContainer:
 	var edit := LineEdit.new()
 	var from := 0.0
 	var x0 := 0.0
+	var y0 := 0.0
 	var held := false
 	var moved := false
 	func setup(label: String) -> void:
@@ -83,12 +84,13 @@ class Num extends PanelContainer:
 		elif what == NOTIFICATION_EXIT_TREE: let_go()
 	func _gui_input(e: InputEvent) -> void:
 		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
-			if e.pressed: held = true; moved = false; from = value; x0 = e.global_position.x
+			if e.pressed: held = true; moved = false; from = value; x0 = e.global_position.x; y0 = e.global_position.y
 			elif held:
 				if moved: let_go()
 				else: held = false; edit.grab_focus(); edit.edit(); edit.select_all()
 		elif e is InputEventMouseMotion and held:
 			var d: float = e.global_position.x - x0
+			if not moved and absf(e.global_position.y - y0) > 18 * UI.S: held = false; return # sliding along the page is no tap, also when it has nothing to scroll
 			if absf(d) > 6 * UI.S: moved = true
 			if moved:
 				accept_event() # sideways is ours: the page must not scroll

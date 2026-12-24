@@ -40,6 +40,12 @@ var want_w := 0.0 # how wide you pulled the tray, in points; 0 is as wide as usu
 var folded := false # the tray is put away; its groups stay
 var fold := 0.0 # blocks wider than this carry on below, so the tray never cuts one off
 
+var zoom := 1.0 # how big the blocks are; pinch, or the two buttons in the corner
+var u := 1.0 # one point at that size
+var pinch := {} # two fingers: where they were and how far apart
+var next_zoom := {} # at most one new size a frame
+var zoomer: PanelContainer
+
 func _init() -> void:
 	clip_contents = true; size_flags_vertical = SIZE_EXPAND_FILL; mouse_filter = MOUSE_FILTER_STOP
 	board = layer(func(): paint(board, pic, -at); mark(board))
@@ -48,7 +54,22 @@ func _init() -> void:
 	card.minimum_size_changed.connect(place_card)
 	note = UI.label("", 16, UI.INK, true); note.add_theme_stylebox_override("normal", UI.box(UI.FIELD2, 14, 16, 10)); note.mouse_filter = MOUSE_FILTER_IGNORE; add_child(note); note.hide()
 	var memory := EditorInterface.get_editor_settings(); want_w = float(memory.get_project_metadata("gopad", "tray_w", 0.0)); folded = bool(memory.get_project_metadata("gopad", "tray_folded", false))
+	zoomer = PanelContainer.new(); zoomer.add_theme_stylebox_override("panel", UI.box(UI.PANEL, 16, 4, 4)); add_child(zoomer); move_child(zoomer, card.get_index())
+	var less := UI.button("", "minus", func(): zoom_by(1 / 1.15)); less.tooltip_text = "Smaller blocks"; var bigger := UI.button("", "plus", func(): zoom_by(1.15)); bigger.tooltip_text = "Bigger blocks"; zoomer.add_child(UI.row([less, bigger]))
+	zoom = clampf(float(memory.get_project_metadata("gopad", zoom_key(), .8 if UI.phone else 1.0)), LITTLE, BIG)
 	resized.connect(func(): lay(); place_card(); show_editing())
+
+const LITTLE := .45
+const BIG := 1.6
+func zoom_key() -> String: return "blocks_zoom_phone" if UI.phone else "blocks_zoom"
+func zoom_by(f: float) -> void: set_zoom(zoom * f, board.position + board.size / 2); keep_zoom()
+func set_zoom(z: float, mid: Vector2) -> void: # what is under your fingers stays there
+	z = clampf(z, LITTLE, BIG); var by := z / zoom
+	if is_equal_approx(by, 1): return
+	var m := mid - board.position if mid.x > tray_w() else Vector2.ZERO; at = (at + m) * by - m; tray_at = (tray_at + mid.y) * by - mid.y if mid.x <= tray_w() else tray_at * by; zoom = z; glide = Vector2.ZERO; lay(); show_zoom()
+func keep_zoom() -> void: EditorInterface.get_editor_settings().set_project_metadata("gopad", zoom_key(), zoom)
+func show_zoom() -> void: say("%d%%" % roundi(zoom * 100)); note_t = Time.get_ticks_msec() + 700
+func gap_now() -> Dictionary: var v := fingers.values(); return {"mid": (v[0] + v[1]) / 2, "gap": maxf(v[0].distance_to(v[1]), 1.0)}
 
 func layer(paint_it: Callable) -> Control:
 	var c := Control.new(); c.clip_contents = true; c.mouse_filter = MOUSE_FILTER_IGNORE; c.draw.connect(paint_it); add_child(c); return c
@@ -98,7 +119,7 @@ func name_of(line: String) -> String: # "func _ready():" -> "when the game start
 	var ps: Array = B.hat(line).parts; return ps[0].s if ps[0].s != "to do" and ps[0].s != "when" else B.signature(line).name.trim_prefix("_").replace("_", " ")
 
 # ---- Laying blocks out ----
-func words(s: String, bold := true, px := 16) -> float: return UI.font(bold).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, int(px * UI.S)).x
+func words(s: String, bold := true, px := 16) -> float: return UI.font(bold).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, int(px * u)).x
 func short(s: String, n := 38) -> String: return s if s.length() <= n else s.left(n - 1) + "…"
 func label_of(p: Dictionary) -> String:
 	if p.type in ["text", "action", "scene"]: return short(p.text.substr(1, p.text.length() - 2).get_file() if p.type == "scene" else p.text.substr(1, p.text.length() - 2))
@@ -106,36 +127,36 @@ func label_of(p: Dictionary) -> String:
 func picks(p: Dictionary) -> bool: return p.type in ["axis", "action", "scene"] or OPS.has(p.type)
 
 func measure(parts: Array) -> Vector2:
-	var w := 0.0; var h := 26 * UI.S
+	var w := 0.0; var h := 26 * u
 	for p in parts:
-		if p.has("give"): p.size = Vector2(words(p.s) + 22 * UI.S, 32 * UI.S)
-		elif p.has("s"): p.size = Vector2(words(short(p.s, 70)), 24 * UI.S)
-		elif p.parts: p.size = measure(p.parts) + Vector2(20, 8) * UI.S
-		else: p.size = Vector2(maxf(words(label_of(p), false) + (36 if picks(p) else 22) * UI.S, 40 * UI.S), 32 * UI.S)
+		if p.has("give"): p.size = Vector2(words(p.s) + 22 * u, 32 * u)
+		elif p.has("s"): p.size = Vector2(words(short(p.s, 70)), 24 * u)
+		elif p.parts: p.size = measure(p.parts) + Vector2(20, 8) * u
+		else: p.size = Vector2(maxf(words(label_of(p), false) + (36 if picks(p) else 22) * u, 40 * u), 32 * u)
 		w += p.size.x; h = maxf(h, p.size.y)
-	return Vector2(w + maxi(parts.size() - 1, 0) * 8 * UI.S, h)
+	return Vector2(w + maxi(parts.size() - 1, 0) * 8 * u, h)
 
 func put_parts(out: Dictionary, parts: Array, x: float, mid: float, info: Dictionary, back: Color) -> void:
 	for p in parts:
-		var r := Rect2(x, mid - p.size.y / 2, p.size.x, p.size.y); x += p.size.x + 8 * UI.S
+		var r := Rect2(x, mid - p.size.y / 2, p.size.x, p.size.y); x += p.size.x + 8 * u
 		if p.has("give"):
 			box(out, r, List.color("Variables"), 16, Color(1, 1, 1, .35)); text(out, p.s, r, Color.WHITE, true); out.hits.append(info.merged({"r": r, "what": "give", "raw": p.give}, true))
 		elif p.has("s"): text(out, short(p.s, 70), r, Color.WHITE, true)
 		else:
-			out.hits.append(info.merged({"r": r.grow(3 * UI.S), "what": "slot", "slot": p}, true))
+			out.hits.append(info.merged({"r": r.grow(3 * u), "what": "slot", "slot": p}, true))
 			if p.parts:
 				var c := List.color(p.group); c = c.lightened(.14) if c.is_equal_approx(back) else c
-				box(out, r, c, 16, Color(1, 1, 1, .35)); put_parts(out, p.parts, r.position.x + 10 * UI.S, mid, info, c)
+				box(out, r, c, 16, Color(1, 1, 1, .35)); put_parts(out, p.parts, r.position.x + 10 * u, mid, info, c)
 			elif picks(p):
-				box(out, r, back.darkened(.35), 16); text(out, label_of(p), Rect2(r.position, r.size - Vector2(12 * UI.S, 0)), Color.WHITE, false)
-				out.draw.append({"k": "tri", "p": Vector2(r.end.x - 15 * UI.S, mid)})
+				box(out, r, back.darkened(.35), 16); text(out, label_of(p), Rect2(r.position, r.size - Vector2(12 * u, 0)), Color.WHITE, false)
+				out.draw.append({"k": "tri", "p": Vector2(r.end.x - 15 * u, mid)})
 			else: box(out, r, Color("f4f3f1"), 16); text(out, label_of(p), r, Color("1d1d20"), false)
 
 # The same parts on as many lines as they need to stay within "fold". Long words go below, never off the edge.
 func lines_of(parts: Array, side: float) -> Array:
 	measure(parts)
 	if fold <= 0 or measure(parts).x + side <= fold: return [parts]
-	var room := maxf(fold - side, 60 * UI.S); var bits := []; var out := [[]]
+	var room := maxf(fold - side, 60 * u); var bits := []; var out := [[]]
 	for p in parts:
 		if p.has("s") and not p.has("give"): for w in short(p.s, 70).split(" ", false): bits.append({"s": w})
 		else: bits.append(p)
@@ -147,11 +168,11 @@ func lines_of(parts: Array, side: float) -> Array:
 		else: out.append([b])
 	return out
 func size_of(lines: Array) -> Vector2:
-	var s := Vector2(0, (lines.size() - 1) * 4 * UI.S)
+	var s := Vector2(0, (lines.size() - 1) * 4 * u)
 	for l in lines: var m := measure(l); s = Vector2(maxf(s.x, m.x), s.y + m.y)
 	return s
 func put_lines(out: Dictionary, lines: Array, x: float, y: float, info: Dictionary, back: Color) -> void:
-	for l in lines: var h := measure(l).y; put_parts(out, l, x, y + h / 2, info, back); y += h + 4 * UI.S
+	for l in lines: var h := measure(l).y; put_parts(out, l, x, y + h / 2, info, back); y += h + 4 * u
 
 func box(out: Dictionary, r: Rect2, c: Color, rad: float, line := Color(0, 0, 0, 0)) -> void: out.draw.append({"k": "box", "r": r, "c": c, "rad": rad, "line": line})
 func text(out: Dictionary, s: String, r: Rect2, c: Color, bold: bool, left := false) -> void: out.draw.append({"k": "text", "s": s, "r": r, "c": c, "bold": bold, "left": left})
@@ -159,25 +180,25 @@ func fresh_pic() -> Dictionary: return {"nubs": [], "draw": [], "hits": [], "dro
 
 # One line of a block: its colored body with everything on it. Returns its size.
 func bar(out: Dictionary, x: float, y: float, sh: Dictionary, info: Dictionary, wide := 120.0, hat := false) -> Vector2:
-	var c := Color("8a6d1f") if sh.group == "Note" else List.color(sh.group); var ls := lines_of(sh.parts, 30 * UI.S); var m := size_of(ls); var s := Vector2(maxf(m.x + 30 * UI.S, wide * UI.S), m.y + (24 if hat else 16) * UI.S)
+	var c := Color("8a6d1f") if sh.group == "Note" else List.color(sh.group); var ls := lines_of(sh.parts, 30 * u); var m := size_of(ls); var s := Vector2(maxf(m.x + 30 * u, wide * u), m.y + (24 if hat else 16) * u)
 	out.hits.append(info.merged({"r": Rect2(x, y, s.x, s.y), "what": "block"}))
-	box(out, Rect2(x, y, s.x, s.y), c, 18 if hat else 10, c.darkened(.28)); put_lines(out, ls, x + 15 * UI.S, y + (s.y - m.y) / 2 + (2 * UI.S if hat else 0.0), info, c)
+	box(out, Rect2(x, y, s.x, s.y), c, 18 if hat else 10, c.darkened(.28)); put_lines(out, ls, x + 15 * u, y + (s.y - m.y) / 2 + (2 * u if hat else 0.0), info, c)
 	if not info.get("top", false) or hat: # the tab that joins this block to the next one
-		out.nubs.append({"k": "nub", "p": Vector2(x + (36 if info.b.kids != null and not hat else 18) * UI.S, y + s.y - 1), "c": c})
+		out.nubs.append({"k": "nub", "p": Vector2(x + (36 if info.b.kids != null and not hat else 18) * u, y + s.y - 1), "c": c})
 	out.end = out.end.max(Vector2(x, y) + s); return s
 
 func lay_block(out: Dictionary, b: Dictionary, x: float, y: float, info: Dictionary) -> float:
 	var sh := B.show(b)
 	if b.kids == null: return y + bar(out, x, y, sh, info).y
-	var c := List.color(sh.group); var spine: int = out.draw.size(); var from := y; var w := 160 * UI.S
+	var c := List.color(sh.group); var spine: int = out.draw.size(); var from := y; var w := 160 * u
 	out.draw.append({}); var arms: Array = [b] + b.more
 	for k in arms.size():
 		var a: Dictionary = arms[k]; var i := info if k == 0 else info.merged({"b": a, "arm": b}, true)
 		var s := bar(out, x, y, B.show(a), i, 160); w = maxf(w, s.x); y += s.y
-		if a.kids != null: y = lay_list(out, a.kids, x + 18 * UI.S, y, not B.head(a.raw).begins_with("match "))
-	var foot := Rect2(x, y, w, 16 * UI.S); box(out, foot, c, 8, c.darkened(.28)); out.nubs.append({"k": "nub", "p": Vector2(x + 18 * UI.S, foot.end.y - 1), "c": c}); out.hits.append(info.merged({"r": foot, "what": "block"}))
-	out.draw[spine] = {"k": "box", "r": Rect2(x, from + 20 * UI.S, 18 * UI.S, foot.end.y - from - 20 * UI.S), "c": c, "rad": 8, "line": Color(0, 0, 0, 0)}
-	out.hits.append(info.merged({"r": Rect2(x, from + 40 * UI.S, 18 * UI.S, foot.end.y - from - 40 * UI.S), "what": "block"}))
+		if a.kids != null: y = lay_list(out, a.kids, x + 18 * u, y, not B.head(a.raw).begins_with("match "))
+	var foot := Rect2(x, y, w, 16 * u); box(out, foot, c, 8, c.darkened(.28)); out.nubs.append({"k": "nub", "p": Vector2(x + 18 * u, foot.end.y - 1), "c": c}); out.hits.append(info.merged({"r": foot, "what": "block"}))
+	out.draw[spine] = {"k": "box", "r": Rect2(x, from + 20 * u, 18 * u, foot.end.y - from - 20 * u), "c": c, "rad": 8, "line": Color(0, 0, 0, 0)}
+	out.hits.append(info.merged({"r": Rect2(x, from + 40 * u, 18 * u, foot.end.y - from - 40 * u), "what": "block"}))
 	return foot.end.y
 
 func lay_list(out: Dictionary, list: Array, x: float, y: float, takes := true) -> float:
@@ -186,19 +207,20 @@ func lay_list(out: Dictionary, list: Array, x: float, y: float, takes := true) -
 		var b: Dictionary = list[i]
 		if B.hollow(b): continue
 		if takes: out.drops.append({"list": list, "i": i, "p": Vector2(x, y)})
-		any = true; y = lay_block(out, b, x, y, {"b": b, "list": list, "i": i, "top": false, "fixed": not takes}) + 2 * UI.S
+		any = true; y = lay_block(out, b, x, y, {"b": b, "list": list, "i": i, "top": false, "fixed": not takes}) + 2 * u
 	if takes: out.drops.append({"list": list, "i": list.size(), "p": Vector2(x, y)})
-	return y if any else y + 34 * UI.S
+	return y if any else y + 34 * u
 
 func lay() -> void:
+	u = UI.S * zoom
 	if doc.is_empty(): return
-	pic = fresh_pic(); var x := 24 * UI.S; var y := 20 * UI.S; var was_fn := false
+	pic = fresh_pic(); var x := 24 * u; var y := 20 * u; var was_fn := false
 	for i in doc.tops.size():
 		var b: Dictionary = doc.tops[i]; var fn: bool = b.kids != null
-		if i > 0 and (fn or was_fn): y += 28 * UI.S
-		was_fn = fn; y += bar(pic, x, y, B.show(b, true), {"b": b, "list": doc.tops, "i": i, "top": true, "fixed": true}, 200 if fn else 120, fn).y + 2 * UI.S
+		if i > 0 and (fn or was_fn): y += 28 * u
+		was_fn = fn; y += bar(pic, x, y, B.show(b, true), {"b": b, "list": doc.tops, "i": i, "top": true, "fixed": true}, 200 if fn else 120, fn).y + 2 * u
 		if fn: y = lay_list(pic, b.kids, x, y)
-	if not doc.tops.any(func(b): return b.kids != null): text(pic, "Drag an event from Events to begin", Rect2(x, y + 30 * UI.S, 400 * UI.S, 30 * UI.S), UI.SUB, false, true)
+	if not doc.tops.any(func(b): return b.kids != null): text(pic, "Drag an event from Events to begin", Rect2(x, y + 30 * u, 400 * u, 30 * u), UI.SUB, false, true)
 	lay_tray(); board.position = Vector2(board_x(), 0); board.size = Vector2(maxf(size.x - board_x(), 0), size.y); tray.size = Vector2(tray_w(), size.y); top.size = size
 	keep_in(); for c in [board, tray, top]: c.queue_redraw()
 
@@ -235,17 +257,17 @@ func start_code(code: String) -> String:
 
 func lay_tray() -> void:
 	tray_pic = fresh_pic(); if not tray_shown(): return
-	var x := strip_w() + 14 * UI.S; fold = tray_w() - x - 18 * UI.S; ty = 16 * UI.S; var g: String = List.GROUPS[group][0]
-	var give := func(raw: String) -> void: ty += tray_value(raw, x, ty) + 12 * UI.S
+	var x := strip_w() + 14 * UI.S; fold = tray_w() - x - 18 * UI.S; ty = 16 * u; var g: String = List.GROUPS[group][0]
+	var give := func(raw: String) -> void: ty += tray_value(raw, x, ty) + 12 * u
 	var give_do := func(raw: String, kids = null, more := []) -> void:
 		var b := B.block(raw, kids); for m in more: b.more.append(B.block(m, [B.block("pass")]))
-		ty = lay_block(tray_pic, b, x, ty, {"b": b, "list": [], "i": 0, "top": false, "fixed": false, "tray": "do"}) + 12 * UI.S
+		ty = lay_block(tray_pic, b, x, ty, {"b": b, "list": [], "i": 0, "top": false, "fixed": false, "tray": "do"}) + 12 * u
 	var push := func(t: String, what: String) -> void:
-		var r := Rect2(x, ty, words(t) + 34 * UI.S, 42 * UI.S); box(tray_pic, r, UI.FIELD2, 12); text(tray_pic, t, r, UI.INK, true); tray_pic.hits.append({"r": r, "what": what}); ty += 56 * UI.S
-	var hint := func(t: String) -> void: text(tray_pic, t, Rect2(x, ty, fold, 24 * UI.S), UI.SUB, false, true); ty += 32 * UI.S
+		var r := Rect2(x, ty, words(t) + 34 * u, 42 * u); box(tray_pic, r, UI.FIELD2, 12); text(tray_pic, t, r, UI.INK, true); tray_pic.hits.append({"r": r, "what": what}); ty += 56 * u
+	var hint := func(t: String) -> void: text(tray_pic, t, Rect2(x, ty, fold, 24 * u), UI.SUB, false, true); ty += 32 * u
 	match g:
 		"Events":
-			for e in List.EVENTS: if List.fits(e[2], base): ty += bar(tray_pic, x, ty, B.show(B.block(e[1], []), true), {"b": B.block(e[1], []), "tray": "event", "event": e, "top": false}, 120, true).y + 14 * UI.S
+			for e in List.EVENTS: if List.fits(e[2], base): ty += bar(tray_pic, x, ty, B.show(B.block(e[1], []), true), {"b": B.block(e[1], []), "tray": "event", "event": e, "top": false}, 120, true).y + 14 * u
 		"Variables":
 			push.call("Make a variable", "new_var")
 			for v in globals(): give.call(v)
@@ -270,8 +292,8 @@ func tray_value(raw: String, x: float, y: float) -> float:
 	var h := float_value(tray_pic, raw, x, y); tray_pic.hits.append({"r": Rect2(x, y, h.x, h.y), "what": "block", "tray": "value", "raw": raw}); tray_pic.end = tray_pic.end.max(Vector2(x, y) + h); return h.y
 func float_value(out: Dictionary, raw: String, x: float, y: float) -> Vector2:
 	var v := B.value(raw, 0, raw.length()); var parts: Array = v.parts if v else [B.say(raw.trim_prefix("$"))]; var c := List.color(v.group if v else "Objects" if raw in nodes or raw == "self" else "Variables")
-	var ls := lines_of(parts, 24 * UI.S); var s := size_of(ls) + Vector2(24, 12) * UI.S; box(out, Rect2(x, y, s.x, s.y), c, 19, Color(1, 1, 1, .35))
-	put_lines(out, ls, x + 12 * UI.S, y + 6 * UI.S, {}, c); return s
+	var ls := lines_of(parts, 24 * u); var s := size_of(ls) + Vector2(24, 12) * u; box(out, Rect2(x, y, s.x, s.y), c, 19, Color(1, 1, 1, .35))
+	put_lines(out, ls, x + 12 * u, y + 6 * u, {}, c); return s
 
 func strip_rect(i: int) -> Rect2:
 	var h := minf(56 * UI.S, (size.y - 12 * UI.S) / List.GROUPS.size()); return Rect2(6 * UI.S, 6 * UI.S + h * i, strip_w() - 12 * UI.S, h - 4 * UI.S)
@@ -284,16 +306,16 @@ func paint(on: Control, p: Dictionary, off: Vector2) -> void:
 			"box":
 				var r := Rect2(d.r.position + off, d.r.size)
 				if not view.intersects(r): continue
-				var s := UI.box(d.c, minf(d.rad, r.size.y / UI.S / 2)); s.set_border_width_all(maxi(int(UI.S), 1) if d.line.a > 0 else 0); s.border_color = d.line; on.draw_style_box(s, r)
+				var s := UI.box(d.c, minf(d.rad * zoom, r.size.y / UI.S / 2)); s.set_border_width_all(maxi(int(UI.S), 1) if d.line.a > 0 else 0); s.border_color = d.line; on.draw_style_box(s, r)
 			"text":
 				var r := Rect2(d.r.position + off, d.r.size)
 				if not view.intersects(r): continue
-				var f := UI.font(d.bold); var px := int(16 * UI.S); var y := r.get_center().y + (f.get_ascent(px) - f.get_descent(px)) / 2
+				var f := UI.font(d.bold); var px := int(16 * u); var y := r.get_center().y + (f.get_ascent(px) - f.get_descent(px)) / 2
 				var w := f.get_string_size(d.s, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 				on.draw_string(f, Vector2(r.position.x if d.left else r.get_center().x - w / 2, y).round(), d.s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, d.c)
 			"nub":
-				var c: Vector2 = d.p + off; var z := UI.S; on.draw_colored_polygon([c, c + Vector2(26, 0) * z, c + Vector2(21, 6) * z, c + Vector2(5, 6) * z], d.c)
-			"tri": var c: Vector2 = d.p + off; var z := 4 * UI.S; on.draw_colored_polygon([c + Vector2(-z, -z / 2), c + Vector2(z, -z / 2), c + Vector2(0, z / 2 + 1)], Color(1, 1, 1, .8))
+				var c: Vector2 = d.p + off; var z := u; on.draw_colored_polygon([c, c + Vector2(26, 0) * z, c + Vector2(21, 6) * z, c + Vector2(5, 6) * z], d.c)
+			"tri": var c: Vector2 = d.p + off; var z := 4 * u; on.draw_colored_polygon([c + Vector2(-z, -z / 2), c + Vector2(z, -z / 2), c + Vector2(0, z / 2 + 1)], Color(1, 1, 1, .8))
 
 func ring(on: Control, r: Rect2, c: Color, rad := 11.0) -> void:
 	var s := UI.box(Color(0, 0, 0, 0), rad); s.draw_center = false; s.border_color = c; s.set_border_width_all(int(3 * UI.S)); on.draw_style_box(s, r.grow(2 * UI.S))
@@ -303,11 +325,11 @@ func mark(on: Control) -> void:
 	for h in pic.hits:
 		if h.what != "block": continue
 		if bad >= 0 and h.b.line <= bad and (wrong.is_empty() or h.b.line > wrong.b.line): wrong = h
-		if h.b.line == sel_line and card.visible and not editing.has("slot") and h.r.size.x > 20 * UI.S and h.r.size.y > 20 * UI.S: ring(on, Rect2(h.r.position - at, h.r.size), Color.WHITE)
+		if h.b.line == sel_line and card.visible and not editing.has("slot") and h.r.size.x > 20 * u and h.r.size.y > 20 * u: ring(on, Rect2(h.r.position - at, h.r.size), Color.WHITE)
 	if wrong: ring(on, Rect2(wrong.r.position - at, wrong.r.size), UI.ACCENT)
 	if editing.has("slot"):
 		var r := slot_rect(); if r.size.x > 0: ring(on, Rect2(r.position - at, r.size), UI.ACCENT, 18)
-	if target.has("p"): on.draw_style_box(UI.box(Color.WHITE, 3), Rect2(target.p - at - Vector2(0, 4 * UI.S), Vector2(200, 6) * UI.S))
+	if target.has("p"): on.draw_style_box(UI.box(Color.WHITE, 3), Rect2(target.p - at - Vector2(0, 4 * UI.S), Vector2(200, 6) * u))
 	elif target.has("slot"): ring(on, Rect2(target.r.position - at, target.r.size), Color.WHITE, 18)
 
 func paint_tray() -> void:
@@ -335,26 +357,33 @@ func _gui_input(e: InputEvent) -> void:
 		if e.pressed:
 			fingers[e.index] = e.position
 			if fingers.size() == 1: down(e.position)
-			else: cancel()
+			else: cancel(); pinch = gap_now().merged({"from": gap_now().gap, "on": false})
 		else:
 			fingers.erase(e.index)
+			if pinch and fingers.size() < 2: if pinch.on: keep_zoom()
+			if fingers.size() < 2: pinch = {}
 			if fingers.is_empty(): if e.canceled: cancel()
 			else: up(e.position)
 	elif e is InputEventScreenDrag:
 		if not fingers.has(e.index): return
 		var d: Vector2 = e.position - fingers[e.index]; fingers[e.index] = e.position
-		if fingers.size() > 1: at -= d / fingers.size(); keep_in()
+		if fingers.size() > 1:
+			at -= d / fingers.size(); keep_in(); var g := gap_now()
+			if not pinch.on and absf(g.gap - pinch.from) > maxf(24 * UI.S, pinch.from * .12): pinch.on = true; pinch.gap = g.gap # two fingers that only slide don't zoom
+			if pinch.on: next_zoom = {"z": next_zoom.get("z", zoom) * g.gap / pinch.gap, "mid": g.mid}; pinch.gap = g.gap
 		else: move(e.position)
 	elif e is InputEventMouse and e.device == InputEvent.DEVICE_ID_EMULATION: pass
 	elif e is InputEventMouseButton:
 		var step := {MOUSE_BUTTON_WHEEL_UP: Vector2(0, -60), MOUSE_BUTTON_WHEEL_DOWN: Vector2(0, 60), MOUSE_BUTTON_WHEEL_LEFT: Vector2(-60, 0), MOUSE_BUTTON_WHEEL_RIGHT: Vector2(60, 0)}
-		if step.has(e.button_index):
+		if step.has(e.button_index) and e.is_command_or_control_pressed(): if e.pressed: set_zoom(zoom * (1.08 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1 / 1.08), e.position); keep_zoom()
+		elif step.has(e.button_index):
 			if e.position.x < tray_w(): tray_at += step[e.button_index].y * UI.S
 			else: at += step[e.button_index] * UI.S
 			keep_in()
 		elif e.button_index == MOUSE_BUTTON_LEFT: if e.pressed: down(e.position)
 		else: up(e.position)
 	elif e is InputEventMouseMotion and hold: move(e.position)
+	elif e is InputEventMagnifyGesture: set_zoom(zoom * e.factor, e.position); keep_zoom()
 	elif e is InputEventPanGesture: at += e.delta * 12 * UI.S; keep_in()
 	accept_event()
 
@@ -483,6 +512,8 @@ func tap(h: Dictionary) -> void:
 func _process(dt: float) -> void:
 	if not is_visible_in_tree(): return
 	if note.visible and Time.get_ticks_msec() > note_t: note.hide()
+	if next_zoom: var n := next_zoom; next_zoom = {}; set_zoom(n.z, n.mid)
+	zoomer.visible = not card.visible and drag.is_empty() and board.size.x > 160 * UI.S; if zoomer.visible: zoomer.reset_size(); zoomer.position = size - zoomer.size - Vector2(12, 12) * UI.S
 	if drag:
 		var edge := 60 * UI.S; var go := Vector2.ZERO
 		if drag.p.x > tray_w():
