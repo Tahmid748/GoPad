@@ -73,15 +73,16 @@ func copied(d: String, name: String) -> String:
 	Pro.remember(to); home(); shell.toast("Copied"); return ""
 func drop_page(d: String) -> void:
 	var v := VBoxContainer.new(); v.add_child(UI.label("The whole project goes, with everything in it.", 16, UI.ACCENT))
-	if OS.get_name() == "Windows": v.add_child(UI.label("You can get it back from your PC's Recycle Bin.", 16, UI.SUB))
+	if Ops.bin_note() != "": v.add_child(UI.label(Ops.bin_note(), 16, UI.SUB))
 	v.add_child(UI.row([line("Keep", "back", project_menu.bind(d)), line("Delete", "trash", drop.bind(d), "main")])); page("Delete %s?" % Pro.name_of(d), project_menu.bind(d), [], v)
 func drop(d: String) -> void:
-	var good := Ops.inside(d, Pro.home()) and d != Pro.home() and d != Pro.here() and OS.move_to_trash(d) == OK
+	var good := Ops.inside(d, Pro.home()) and d != Pro.home() and d != Pro.here() and Ops.throw(d) == OK
 	if good: Pro.forget(d)
 	home(); shell.toast("Deleted" if good else "Couldn't delete it. Is it open somewhere else?")
 
 # ---- Projects made elsewhere ----
 func pick_folder() -> void:
+	if Ops.on_device: shell.toast("In the Files app, put the project in GoPad's folder. It then shows up here"); return
 	DisplayServer.file_dialog_show("Choose a Godot project's folder", Pro.home().get_base_dir(), "", false, DisplayServer.FILE_DIALOG_MODE_OPEN_DIR, [], func(good, paths, _i): if good and paths.size(): bring_in.call_deferred(paths[0]))
 func bring_in(d: String) -> void:
 	d = d.replace("\\", "/").trim_suffix("/"); var why: String = Pro.trouble(d)

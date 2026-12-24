@@ -72,6 +72,7 @@ var made_new := false # it was never saved by name
 var saved_at := -1 # where its undo history was when it was last saved
 var made_from := "" # the scene to go back to
 var noted: Variant = null # what the project remembers about Make, for the next start
+const BEFORE := "res://.godot/gopad_before.tscn" # your object as you last saved it, while GoPad has kept later changes for you
 signal edited(node: Node, props: Array)
 
 func root() -> Node: return EditorInterface.get_edited_scene_root()
@@ -79,7 +80,8 @@ func root() -> Node: return EditorInterface.get_edited_scene_root()
 func _ready() -> void:
 	live.shell = self
 	if not frame: add_child(game_box); game_box.set_anchors_preset(PRESET_FULL_RECT)
-	UI.S = 1.0 if frame else EditorInterface.get_editor_scale(); UI.cache.clear()
+	UI.S = 1.0 if frame else DisplayServer.screen_get_scale() if Ops.on_device else EditorInterface.get_editor_scale() # Godot guesses 1 for an iPhone, which makes everything tiny
+	UI.cache.clear()
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT); theme = UI.theme(); z_index = 50
 	stage = Control.new(); stage.set_anchors_preset(PRESET_FULL_RECT); add_child(stage)
 	var bg := ColorRect.new(); bg.color = UI.PANEL; bg.set_anchors_preset(PRESET_FULL_RECT); stage.add_child(bg)
@@ -118,7 +120,7 @@ func take_over() -> void:
 
 func cover(on: bool) -> void:
 	if on:
-		game_box.take()
+		game_box.take(); live.shut_scripts(true)
 		for c in EditorInterface.get_base_control().get_children():
 			if c != self and c != frame and c is Control and c.visible: c.hide(); hidden_ui.append(c)
 	else:
@@ -144,7 +146,7 @@ func on_scene_changed(r: Node) -> void:
 		v3.aim(); last_scene = now
 		if r is Node3D and not Ops.scene_kind(now)[1] and v3.bad_view(r): v3.find() # one object: start where you can see it
 		if r: var was := in_game; set_flat(r is CanvasItem); if was: show_game(true)
-	if made != "" and r and now != made: made = "" # opened something else
+	if made != "" and r and now != made: made = ""; forget_before() # opened something else
 	if r is Node3D and now != "" and not is_object(now): EditorInterface.get_editor_settings().set_project_metadata("gopad", "level", now)
 	refresh()
 
@@ -385,7 +387,7 @@ func start_making(shape: String) -> void:
 	else: edit_made(f, true)
 # GoPad was closed while making something: go on with it.
 func pick_up(was: Array) -> void:
-	if was[0] == "" or not FileAccess.file_exists(was[0]): note_making(); return
+	if was[0] == "" or not FileAccess.file_exists(was[0]): forget_before(); note_making(); return
 	edit_made(was[0], was[1]); made_from = was[2]; level_view = []; note_making()
 func note_making() -> void:
 	var now := [made, made_new, made_from]
@@ -419,7 +421,18 @@ func leave_making(then: Callable) -> void:
 	tray.hide(); end_reshape(); close_editor(); var go := func(): await back_to_level(); then.call()
 	if unsaved(): show_sheet(make_ui); make_ui.leave_page(go)
 	else: go.call()
-func unsaved() -> bool: return made != "" and (made_new or hist() == null or hist().get_version() != saved_at)
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and Ops.on_device: keep_all()
+# An iPad may close an app in the background without telling it, so everything is saved each time you leave.
+func keep_all() -> void:
+	if stage == null or not stage.visible or leaving: return
+	for v in [v3, v2, vm]: if v.is_visible_in_tree(): v.let_go()
+	if vm.visible: vm.keep_color()
+	if code.visible: code.save()
+	if made != "" and not made_new and unsaved() and not FileAccess.file_exists(BEFORE): DirAccess.copy_absolute(made, BEFORE) # Leave without saving still has to work
+	save()
+func forget_before() -> void: if FileAccess.file_exists(BEFORE): DirAccess.remove_absolute(BEFORE)
+func unsaved() -> bool: return made != "" and (made_new or FileAccess.file_exists(BEFORE) or hist() == null or hist().get_version() != saved_at)
 func count_change() -> void: # undone past the last save: the same number may now stand for something else
 	if made != "" and hist() and hist().get_version() < saved_at: saved_at = -1
 func save_now() -> void: # the menu's Save, and Ctrl + S
@@ -437,10 +450,11 @@ func save_made(title: String) -> String: # returns what went wrong, or ""
 	else:
 		EditorInterface.save_scene_as(f)
 		if made_new: DirAccess.remove_absolute(made); EditorInterface.get_resource_filesystem().update_file(made)
-	made = f; made_new = false; saved_at = hist().get_version(); toast("%s is in Add > Ready-made" % title); return ""
+	forget_before(); made = f; made_new = false; saved_at = hist().get_version(); toast("%s is in Add > Ready-made" % title); return ""
 func drop_made() -> void: # a new one never had a name, so its file goes too
-	var f := made; var was := made_new; EditorInterface.close_scene(); made = ""
+	var f := made; var was := made_new; var before := FileAccess.get_file_as_bytes(BEFORE) if FileAccess.file_exists(BEFORE) else PackedByteArray(); EditorInterface.close_scene(); made = ""
 	if was: DirAccess.remove_absolute(f); EditorInterface.get_resource_filesystem().update_file(f)
+	elif before: var w := FileAccess.open(f, FileAccess.WRITE); w.store_buffer(before); w.close(); forget_before(); EditorInterface.get_resource_filesystem().update_file(f); ResourceLoader.load(f, "", ResourceLoader.CACHE_MODE_REPLACE)
 func back_to_level() -> void:
 	sheet.hide(); var f := made; made = ""; made_new = false; busy_files = true
 	if level_view: v3.yaw = level_view[0]; v3.tilt = level_view[1]; v3.target = level_view[2]; v3.dist = level_view[3]; level_view = []; v3.aim()
@@ -559,6 +573,8 @@ func set_prop(what: String, n: Node, vals: Dictionary, merge := false) -> void:
 	ur().create_action(what, UndoRedo.MERGE_ENDS if merge else UndoRedo.MERGE_DISABLE, root())
 	if vals.has("name"): keep_tracks(n, vals.name)
 	for k in vals: ur().add_do_property(n, k, vals[k]); ur().add_undo_property(n, k, n.get(k))
+	if vals.has("mesh") and n is MeshInstance3D and n.mesh: # a shape with fewer parts drops the materials of the others, so Undo has to bring them back
+		for i in n.get_surface_override_material_count(): ur().add_undo_property(n, "surface_material_override/%d" % i, n.get_surface_override_material(i))
 	ur().commit_action(); edited.emit(n, vals.keys())
 	if merge: v3.overlay.queue_redraw(); v2.overlay.queue_redraw()
 	else: refresh()
@@ -596,6 +612,7 @@ func redo() -> void:
 		h.redo(); toast("Redone"); after_history()
 	else: toast("Nothing to redo")
 func after_history() -> void:
+	EditorInterface.mark_scene_as_unsaved() # Godot keeps its own count, which going back through the history directly leaves behind
 	live.sync.call_deferred()
 	if vm.visible and not vm.reload(): end_reshape()
 	if not is_instance_valid(sel) or not sel.is_inside_tree(): select(null)
@@ -758,6 +775,7 @@ func keep_picture() -> void: # what the project screen shows for this project
 func open_project(d: String) -> void:
 	if leaving: return
 	if d == Pro.here(): sheet.hide(); return
+	if Ops.on_device: toast("Changing project isn't ready on this device yet"); return
 	var why := Pro.trouble(d)
 	if why != "": toast(why); return
 	if made != "": leave_making(open_project.bind(d)); return
@@ -915,10 +933,12 @@ func open_script(f: String) -> void:
 	tray.hide(); close_side(); toast_l.hide(); code.show(); code.open(f)
 
 func save() -> void:
+	if live.stuck: live.stuck = false; EditorInterface.stop_playing_scene() # a game waiting at a mistake can keep the level's file locked
 	if root() and root().scene_file_path != "": EditorInterface.save_scene()
 func play() -> void:
 	end_reshape(); close_editor()
 	tray.hide(); save()
+	if Ops.on_device: toast("Saved. Playing isn't ready on this device yet"); return
 	if EditorInterface.is_playing_scene(): show_game(true); return
 	if root() == null and Ops.main_scene() == "": toast("Make a scene first"); return
 	game_box.before_play(); live.begin()

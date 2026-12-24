@@ -155,7 +155,7 @@ func move_page(paths: Array, back: Callable) -> void:
 func delete_page(paths: Array, back: Callable) -> void:
 	var one: String = Ops.title(paths[0]) if paths.size() == 1 else "%d items" % paths.size(); var used: Array = Ops.users(paths); var v := VBoxContainer.new()
 	var notes := ["Everything inside goes too." if paths.any(func(p): return DirAccess.dir_exists_absolute(p)) else "", "Used by %s, which may stop working." % ", ".join(used.slice(0, 4).map(Ops.title)) if used else "",
-		"This includes the scene your game starts with." if paths.any(func(p): return Ops.inside(Ops.main_scene(), p)) else "", "You can get it back from your PC's Recycle Bin." if OS.get_name() == "Windows" else ""]
+		"This includes the scene your game starts with." if paths.any(func(p): return Ops.inside(Ops.main_scene(), p)) else "", Ops.bin_note()]
 	for n in notes: if n != "": var l := UI.label(n, 16, UI.ACCENT if n.begins_with("Used") or n.begins_with("This inc") else UI.SUB); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; v.add_child(l)
 	v.add_child(UI.row([line("Keep", "back", back), line("Delete", "trash", func():
 		var e: String = shell.with_files(func(): return Ops.trash(paths)); picking = false; picked.clear(); shell.toast(e if e != "" else "Deleted"); list(), "main")]))

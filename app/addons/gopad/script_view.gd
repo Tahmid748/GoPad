@@ -210,6 +210,9 @@ func check() -> void:
 			jumps.add_child(UI.button(blocks.name_of(l) if in_blocks else fn, "", jump.bind(i, fn), "fill"))
 	foot.visible = n > 0 and not typing
 
+func show_line(line: int) -> void: # where the game stopped
+	if in_blocks: show_blocks(false)
+	code.set_caret_line(clampi(line, 0, code.get_line_count() - 1)); code.set_caret_column(0); code.center_viewport_to_caret.call_deferred()
 func jump(line: int, fn: String) -> void:
 	if in_blocks: blocks.go_to(fn)
 	else: code.set_caret_line(line); code.center_viewport_to_caret()

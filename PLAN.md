@@ -12,6 +12,7 @@ Written 2026-12-23. Source findings come from the local 4.7.2 checkout; re-check
 |---|---|---|
 | Xogot | Native Apple UI over the Godot editor, iPad and iPhone. Closed source. Free tier plus paid unlock | No modelling tool found in its public material (not tested hands-on) |
 | GoDoEditor | Stock Godot editor on iPad/iPhone. Free with in-app purchases, no public source found. v1.1: landscape only, Compatibility renderer, no export, no step debugging | Desktop UI, limited features |
+| [Podot](https://github.com/GzeroOnit/Podot) | Public patches that build the Godot 4.7.2 editor for iPad on GitHub's Macs, to sideload. Its author reports it running on a real iPad; playing a game there is not confirmed yet | Early and stock Godot UI. It shows no license, so learn from it but do not copy its code without permission |
 
 They prove the port is possible and that Apple has approved apps like this. A plain port is not enough to stand out. GoPad's reason to exist is **model, build and play a 3D game on one iPad, by touch and Pencil, in an open-source app**.
 
@@ -93,7 +94,7 @@ Built as a plugin inside Godot 4.8 (`app/addons/gopad`), so no engine build is n
 ### Phase 2: Sideload test on the iPad
 - First, compile a tiny app on GitHub and sideload it from the PC, to prove the route works.
 - Compile the GoPad editor for iOS and fix only what stops it opening.
-- Bundle a sample project. Play may be switched off in this build.
+- Bundle a sample project. Play and changing project are switched off in this build: iOS does not let an app start a second program. GoPad already says so when you tap them.
 - Check on the iPad: touch, multi-finger gestures, Pencil, text size, reach, rotation, keyboard and speed.
 - Fix the design from what we learn, then repeat.
 - **Exit:** the interface feels right on a real iPad.

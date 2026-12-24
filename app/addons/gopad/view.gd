@@ -155,6 +155,9 @@ func up(id: int, _p: Vector2, cancel: bool) -> void:
 	stop_one(cancel)
 	if g.kind == "" and g.handle == "" and not cancel: picked.emit(g.hit)
 
+# The app went away with a finger down: that finger never comes up here.
+func let_go() -> void: stop_one(false); pts.clear(); multi = {}
+
 func _process(_dt: float) -> void:
 	if not one.is_empty() and one.kind == "" and one.handle == "" and not one.alt and Time.get_ticks_msec() - one.t > 520:
 		var g := one

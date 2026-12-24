@@ -36,6 +36,7 @@ func finish() -> void:
 	var cb := done; var c := chosen.duplicate(); shell.sheet.hide(); cb.call(c)
 
 func outside() -> void:
+	if Ops.on_device: shell.toast("In the Files app, put it in this project's folder. It then shows up here"); return
 	var ext := TYPES.keys().filter(func(k): return TYPES[k][0] == kind).map(func(k): return "*." + k)
 	DisplayServer.file_dialog_show("Choose", OS.get_system_dir(OS.SYSTEM_DIR_PICTURES if kind == "Picture" else OS.SYSTEM_DIR_DOCUMENTS), "", false, DisplayServer.FILE_DIALOG_MODE_OPEN_FILES if many else DisplayServer.FILE_DIALOG_MODE_OPEN_FILE, [",".join(ext) + ";" + kind], func(good, paths, _i): if good: bring.call_deferred(Array(paths)))
 # Copies files into the project and waits until Godot can use them.

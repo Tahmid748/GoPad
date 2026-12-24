@@ -86,6 +86,7 @@ func refresh() -> void:
 # ---- Changing things ----
 func title_of(r: Array) -> String: return "Change %s of %s" % [String(r[1]).to_lower(), node.name]
 func change(r: Array, v: Variant, how := Rows.ONCE) -> void:
+	if r[0] is String and r[0].begins_with("surface_material_override/") and node is MeshInstance3D and (node.mesh == null or node.mesh.get_surface_count() == 0): shell.toast("Give it a shape first"); return
 	var vals: Dictionary = Props.write(node, Props.stored(node, r, v))
 	if how != Rows.DRAG: whole(title_of(r), vals, how == Rows.TYPE); return
 	# While a finger drags, only show it. The whole drag becomes one step when it lifts.

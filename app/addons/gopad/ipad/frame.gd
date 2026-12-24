@@ -201,6 +201,7 @@ func pointer(p: Vector2, rel: Vector2, mask_bits: int) -> void:
 func on_glass(e: InputEvent) -> void:
 	if e is InputEventMouseButton:
 		var p: Vector2 = e.position / k
+		if e.button_index == MOUSE_BUTTON_LEFT and e.pressed and not fingers.is_empty(): lift() # that finger's release got lost
 		if e.button_index != MOUSE_BUTTON_LEFT: pass # an iPad has no right click: hold the left button instead
 		elif e.pressed and fingers.is_empty() and e.shift_pressed and not e.alt_pressed: held_at = p
 		elif not e.pressed and held_at != null: held_at = null; finger(0, p, true); lift() # it never moved: a plain tap

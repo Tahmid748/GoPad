@@ -131,12 +131,27 @@ static func make_copy(p: String) -> String:
 		w.store_string(re.sub(t.left(e), "") + t.substr(e)); w.close()
 	scan(); return to
 
-# To the recycle bin, never gone for good. Returns what went wrong, or "".
+# A real iPad or iPhone. It has no recycle bin, no second program and no file picker Godot can open. Tests switch it on.
+static var on_device := OS.has_feature("ios")
+static func throw(p: String) -> Error: # a full path
+	if not on_device: return OS.move_to_trash(p)
+	if DirAccess.dir_exists_absolute(p):
+		var d := DirAccess.open(p)
+		if d == null: return FAILED
+		d.include_hidden = true
+		for f in d.get_files(): if d.remove(f) != OK: return FAILED
+		for s in d.get_directories():
+			if d.is_link(s): d.remove(s)
+			elif throw(p.path_join(s)) != OK: return FAILED
+	return DirAccess.remove_absolute(p)
+static func bin_note() -> String: return "You can't get it back." if on_device else "You can get it back from your PC's Recycle Bin." if OS.get_name() == "Windows" else ""
+
+# To the recycle bin where there is one. Returns what went wrong, or "".
 static func trash(paths: Array) -> String:
 	EditorInterface.save_all_scenes(); close(paths)
 	for p in paths:
-		if OS.move_to_trash(ProjectSettings.globalize_path(p)) != OK: scan(); return "Couldn't delete %s" % title(p)
-		for s in SIDE: if FileAccess.file_exists(p + s): OS.move_to_trash(ProjectSettings.globalize_path(p + s))
+		if throw(ProjectSettings.globalize_path(p)) != OK: scan(); return "Couldn't delete %s" % title(p)
+		for s in SIDE: if FileAccess.file_exists(p + s): throw(ProjectSettings.globalize_path(p + s))
 	scan(); return ""
 
 static func scan() -> void:

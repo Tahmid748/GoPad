@@ -126,7 +126,8 @@ AT=100,100 sh app/tools/run_test.sh --gopad-ipad --gopad-screen=0
 AT=100,100 sh app/tools/run_test.sh --gopad-ipad --gopad-screen=0 --files
 AT=100,100 sh app/tools/run_test.sh --gopad-ipad --gopad-screen=0 --projects
 AT=100,100 sh app/tools/run_test.sh --gopad-ipad --gopad-screen=0 --blocks
-# also: --model --make --paint --paint2 --animation --animation2 --frames --tiles --points --collision --collide --start --settings --settings_all --predict "--model --cuts"
+# also: --model --make --paint --paint2 --animation --animation2 --frames --tiles --points --collision --collide --start --settings --settings_all --predict --mistake --device "--model --cuts"
+# random taps, drags and typing for 42 seconds, on iPad or iPhone: "--monkey --seed=1" (the same number picks the same device and taps)
 AT=100,100 sh app/tools/run_test.sh --gopad-iphone --gopad-screen=0 --iphone # also: --iphone2 "--iphone --play"
 "$GODOT" --headless --path app -s res://tools/test_blocks.gd
 # also: test_nodes.gd test_shape.gd test_unwrap.gd

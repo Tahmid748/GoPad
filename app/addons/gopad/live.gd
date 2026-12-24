@@ -18,6 +18,29 @@ func _capture(m: String, _data: Array, _id: int) -> bool:
 func send(what: String, data: Array) -> void:
 	for s in get_sessions(): if s.is_active(): s.send_message("gopad:" + what, data)
 
+# Godot's own debugger knows why a game stopped. Listen to it.
+var stuck := false # the game waits at a mistake
+var reason := ""
+func listen() -> void:
+	for d in EditorInterface.get_base_control().find_children("*", "ScriptEditorDebugger", true, false):
+		if d.is_connected("breaked", on_break): continue
+		d.connect("breaked", on_break); d.connect("stack_dump", on_steps)
+func on_break(yes: bool, _can_debug: bool, why: String, has_steps: bool) -> void:
+	stuck = yes; reason = why
+	if yes and not has_steps: tell.call_deferred([])
+func on_steps(steps: Array) -> void: if stuck: tell.call_deferred(steps)
+# Godot's own script editor, hidden under GoPad, opens a script when a game stops in it. Its copy goes stale and would be saved over your changes.
+func shut_scripts(keep := false) -> void:
+	var se := EditorInterface.get_script_editor(); if se == null or not se.has_method("close_file"): return
+	if keep: se.save_all_scripts() # you may have typed there, in Full Godot
+	for s in se.get_open_scripts(): if s.resource_path != "" and not "::" in s.resource_path: se.close_file(s.resource_path)
+func tell(steps: Array) -> void:
+	shut_scripts()
+	if stuck and EditorInterface.is_playing_scene(): shell.show_game(false); preload("res://addons/gopad/mistake.gd").say(shell, reason, steps)
+func go_on() -> void:
+	stuck = false
+	for s in get_sessions(): if s.is_active() and s.is_breaked(): s.send_message("continue")
+
 # Freeze or resume the game with Godot's own suspend. Live changes still arrive while it is frozen.
 func hold(on: bool) -> void:
 	if linked:
@@ -25,10 +48,10 @@ func hold(on: bool) -> void:
 
 # Call when the game starts, right after saving.
 func begin() -> void:
-	linked = false; var r: Node = shell.root(); level = r.scene_file_path if r else ""; seen = look()
+	listen(); shut_scripts(); stuck = false; linked = false; var r: Node = shell.root(); level = r.scene_file_path if r else ""; seen = look()
 	DirAccess.make_dir_recursive_absolute("user://gopad_live")
 	for f in DirAccess.get_files_at("user://gopad_live"): DirAccess.remove_absolute("user://gopad_live/" + f)
-func finish() -> void: linked = false; seen = {}
+func finish() -> void: stuck = false; linked = false; seen = {}
 
 func on() -> bool: return linked and shell.root() and shell.root().scene_file_path == level
 
