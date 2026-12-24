@@ -77,8 +77,24 @@ func zoom(f: float, _at: Vector2) -> void:
 	dist = clampf(dist / f, .5, farthest())
 	aim()
 func farthest() -> float: return maxf(8, bounds(root).size.length() * 8) if making and live() else 120.0
+# The part of a phone's screen that no button covers.
+func gap() -> Rect2:
+	var e := UI.safe_edges(self); var at := Vector2(e[0] + 12 * UI.S, e[1] + (74 if UI.wide else 138) * UI.S)
+	return Rect2(at, Vector2(size.x - e[2] - 12 * UI.S, size.y - UI.safe_bottom(self) - (88 if UI.wide else 180) * UI.S) - at)
+# Shows all of a box in that part, from the same side.
+func fill_gap(b: AABB) -> void:
+	target = b.get_center(); dist = clampf(b.size.length() * 2.4, .4, 60); aim(); var free := gap()
+	for i in 6: var r := on_glass(b); dist = clampf(dist * maxf(r.size.x / free.size.x, r.size.y / free.size.y) / .85, .3, 120); aim()
+	into_gap(b)
+func into_gap(b: AABB) -> void:
+	for i in 3: var off := (on_glass(b).get_center() - gap().get_center()) / px_at(b.get_center()); target += cam.global_basis.x * off.x - cam.global_basis.y * off.y; aim()
+func on_glass(b: AABB) -> Rect2: # the box as it shows on screen
+	var r := Rect2(cam.unproject_position(b.position), Vector2.ZERO)
+	for i in 8: r = r.expand(cam.unproject_position(b.get_endpoint(i)))
+	return r
 func focus_on(n: Node) -> void:
 	var b := bounds(n)
+	if UI.phone and making and b.size != Vector3.ZERO: fill_gap(b); return
 	target = b.get_center()
 	dist = clampf(b.size.length() * 3.0, 4, 40)
 	aim()
@@ -110,6 +126,7 @@ func find() -> void:
 	seen_from = Transform3D()
 	if making: focus_on(root)
 	elif has_sel() and sel is Node3D: focus_on(sel)
+	elif UI.phone and things().size != Vector3.ZERO: fill_gap(things())
 	else: var b := things(); target = b.get_center(); dist = clampf(b.size.length(), 4, 60); aim()
 
 func bounds(n: Node) -> AABB:

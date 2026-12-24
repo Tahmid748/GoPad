@@ -79,11 +79,12 @@ func start(n: Node, from: Control) -> String:
 
 func show_kinds() -> void:
 	if kinds == null:
-		kinds = PanelContainer.new(); kinds.set_anchors_preset(PRESET_CENTER_TOP); kinds.grow_horizontal = GROW_DIRECTION_BOTH; kinds.offset_top = 12 * UI.S; resized.connect(func(): kinds.offset_top = (76 if making or (UI.phone and not UI.wide) else 12) * UI.S + UI.safe_edges(self)[1]); add_child(kinds)
+		kinds = PanelContainer.new(); kinds.set_anchors_preset(PRESET_CENTER_TOP); kinds.grow_horizontal = GROW_DIRECTION_BOTH; kinds.offset_top = 12 * UI.S; resized.connect(func(): kinds.offset_top = (12 if UI.wide or not (making or UI.phone) else 76) * UI.S + UI.safe_edges(self)[1]); add_child(kinds)
 		kinds.add_theme_stylebox_override("panel", UI.box(UI.PANEL, 18, 6, 6))
 	for c in kinds.get_children(): kinds.remove_child(c); c.queue_free()
-	kinds.visible = shape != null; kinds.offset_top = (76 if making or (UI.phone and not UI.wide) else 12) * UI.S + UI.safe_edges(self)[1] # below the drop-down, which stays while making
-	kinds.add_child(UI.row([["Faces", "face"], ["Edges", "edge"], ["Points", "point"]].map(func(t): return UI.button(t[0], t[1], use_kind.bind(t[1]), "on" if kind == t[1] else "")))); kinds.reset_size()
+	kinds.visible = shape != null; kinds.offset_top = (12 if UI.wide or not (making or UI.phone) else 76) * UI.S + UI.safe_edges(self)[1] # below the drop-down, which stays while making
+	var e := UI.safe_edges(self); var short: bool = UI.wide and making and size.x - e[0] - e[2] < 705 * UI.S # it shares the top row there
+	kinds.add_child(UI.row([["Faces", "face"], ["Edges", "edge"], ["Points", "point"]].map(func(t): var b := UI.button("" if short else t[0], t[1], use_kind.bind(t[1]), "on" if kind == t[1] else ""); b.tooltip_text = t[0]; return b))); kinds.reset_size()
 func use_kind(k: String) -> void:
 	if k == kind: return
 	keep_color(); kind = k; picks = []; tool = "pull" if k == "face" else "move"; coloring = false; cutting = false; trail = []; show_kinds(); redraw(); changed.emit()
@@ -144,18 +145,25 @@ func zoom(f: float, _at: Vector2) -> void: dist = clampf(dist / f, .3, farthest(
 func what() -> Node: return sel if has_sel() else object
 func find() -> void: look_at_it()
 func look_at_it(n: Node = null) -> void:
-	var b := bounds(n if n else sel if sel else parts[0]); target = b.get_center(); dist = clampf(b.size.length() * 2.4, .4, 60); aim()
+	var b := bounds(n if n else sel if sel else parts[0])
+	if UI.phone: fill_gap(b); return
+	target = b.get_center(); dist = clampf(b.size.length() * 2.4, .4, 60); aim()
 
 # If an arrow has no room on screen, step back until it does.
 func make_room() -> void:
 	if arrows().is_empty() or fits(): return
-	var was := [target, dist]; target = bounds(sel).get_center(); aim()
-	for i in 20:
+	var was := [target, dist]; var b := bounds(sel); target = b.get_center(); aim()
+	if UI.phone: into_gap(b)
+	for i in (4 if UI.phone else 20): # a phone has little room: rather a shorter arrow than a tiny object
 		if fits(): break
 		dist *= 1.1; aim()
+		if UI.phone: into_gap(b)
 	var to := [target, dist]; target = was[0]; dist = was[1]; aim()
 	if glide: glide.kill()
 	glide = create_tween(); glide.tween_method(func(t: float): target = was[0].lerp(to[0], t); dist = lerpf(was[1], to[1], t); aim(), 0.0, 1.0, .2).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+func in_view(p: Vector2) -> Vector2: # arrows stay clear of a phone's buttons
+	if not UI.phone: return super(p)
+	var r := gap().grow(-20 * UI.S); return p.clamp(r.position, r.end)
 func fits() -> bool:
 	var a := arrows(); return a.values().all(func(x): return x.at.is_equal_approx(x.free))
 func down(id: int, p: Vector2, alt: bool) -> void:
@@ -266,14 +274,14 @@ func arrows() -> Dictionary:
 		dirs = {"up": Vector3.UP, "side": Vector3.RIGHT, "depth": Vector3.BACK}
 		if kind == "edge" and tool == "pull": for k: String in dirs.keys(): if picks.all(func(e): return Ops.along(shape, e, dirs[k])): dirs.erase(k) # no face can grow that way
 	elif tool == "move": dirs.across = n.cross(Vector3.UP if absf(n.y) < .9 else Vector3.BACK).normalized(); dirs.along = n.cross(dirs.across).normalized()
-	var scale := px_per_metre(mid)
+	var scale := px_per_metre(mid); var reach := 60 if UI.wide else 88
 	for k: String in dirs:
 		var axis: Vector3 = dirs[k]; var pull := on_screen(axis, mid)
 		if pull.length() < scale * .3: # it points at you or away: use a slanted arrow instead
 			pull = Vector2(-.7, .7) * scale * (1.0 if (sel.global_basis * axis).dot(cam.global_basis.z) >= 0 else -1.0)
 		elif not k in ["out", "up"] and (pull.x < -.01 or (absf(pull.x) <= .01 and pull.y > 0)): pull = -pull; axis = -axis
-		var free := at + pull.normalized() * 88 * UI.S
-		for o in out: if out[o].free.distance_to(free) < 50 * UI.S: free = at + pull.normalized() * 148 * UI.S
+		var free := at + pull.normalized() * reach * UI.S
+		for o in out: if out[o].free.distance_to(free) < 50 * UI.S: free = at + pull.normalized() * (reach + 60) * UI.S
 		out[k] = {"at": in_view(free), "free": free, "axis": axis, "pull": pull}
 	return out
 func px_per_metre(p: Vector3) -> float: return size.y / (2 * tan(deg_to_rad(cam.fov) / 2) * maxf((p - cam.global_position).dot(-cam.global_basis.z), .05))

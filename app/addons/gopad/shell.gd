@@ -204,6 +204,9 @@ func look_at_screen() -> void:
 	var now := "wide" if UI.wide else "tall" if UI.phone else ""
 	if now == layout: return
 	layout = now; var tall := now == "tall"; tray.hide()
+	if vm and UI.phone: (func(): # turned: show the object whole again
+		if vm.visible: vm.show_kinds(); share_top(); vm.look_at_it()
+		elif made != "" and root() is Node3D: v3.find()).call_deferred()
 	for c in [pill.get_parent().get_parent(), undo_card, tray]: c.set_anchors_and_offsets_preset(PRESET_TOP_LEFT)
 	place(pill.get_parent().get_parent(), PRESET_TOP_LEFT if tall else PRESET_CENTER_TOP, Vector2(12 if tall else 0, 12))
 	place(undo_card, PRESET_BOTTOM_LEFT if tall else PRESET_TOP_LEFT, Vector2(12, -12 if tall else 12))
@@ -217,9 +220,20 @@ func look_at_screen() -> void:
 	refresh.call_deferred()
 	if sheet.visible and add_page: open_add.callv.call_deferred(add_page)
 
+# Making on a phone held sideways: Undo, the drop-down, the switch and Save share one row, so the object gets the height.
+func share_top() -> void:
+	var p: Control = pill.get_parent().get_parent()
+	if not UI.wide:
+		if vm.kinds: vm.kinds.offset_left = 0; vm.kinds.offset_right = 0; vm.kinds.reset_size()
+		return
+	var on := made != ""; place(p, PRESET_TOP_LEFT if on else PRESET_CENTER_TOP, Vector2(undo_card.get_combined_minimum_size().x / UI.S + 20 if on else 0.0, 12)); p.reset_size()
+	if vm.kinds == null: return
+	var shift := 0.0
+	if on: var left := p.get_global_rect().end.x; var right: float = play_b.get_parent().get_parent().get_global_rect().position.x; shift = (left + right) / 2 - get_global_rect().get_center().x
+	vm.kinds.offset_left = shift; vm.kinds.offset_right = shift; vm.kinds.reset_size()
 func arrange() -> void:
 	if tray == null or sheet == null: return
-	look_at_screen()
+	look_at_screen(); share_top.call_deferred()
 	var held: float = editor.dock() * UI.S if editor else 0.0; var low := maxf(12 * UI.S, UI.safe_bottom(self)) + held
 	for c in [bar, add_b.get_parent().get_parent()] + ([undo_card] if layout == "tall" else []): c.offset_bottom = -low; c.offset_top = -low
 	fit_bar()
@@ -255,7 +269,7 @@ func _process(_d: float) -> void:
 	if undo_b and root():
 		var h := hist() # Redo only shows when there is something to redo
 		undo_b.modulate.a = 1.0 if h and h.has_undo() else .35
-		if redo_b.visible != (h and h.has_redo()): redo_b.visible = not redo_b.visible; redo_b.get_parent().get_parent().reset_size()
+		if redo_b.visible != (h and h.has_redo()): redo_b.visible = not redo_b.visible; redo_b.get_parent().get_parent().reset_size(); share_top.call_deferred()
 	var p := EditorInterface.is_playing_scene()
 	if p != was_playing:
 		was_playing = p; look_play()
@@ -497,7 +511,7 @@ func fit_phone_bar(line: Control) -> void: # as wide as its tools, up to the scr
 
 func refresh() -> void:
 	if bar == null: return
-	var r := root(); v3.preview_light(); v3.making = made != ""; note_making()
+	var r := root(); v3.preview_light(); v3.making = made != ""; note_making(); share_top.call_deferred()
 	empty_l.text = "No scene open. Tap + to make one." if r == null else "Nothing here yet. Tap + to add something." if r.get_child_count() == 0 else ""; empty_l.visible = not in_game
 	pill.text = "Make" if made != "" else String(r.name) if r else "No level open"; look_play()
 	if editor: editor.refresh()
