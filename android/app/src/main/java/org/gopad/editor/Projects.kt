@@ -14,6 +14,7 @@ object Projects {
 	val KINDS = arrayOf("3D game", "2D game", "Island sample", "Empty")
 	val PICTURES = arrayOf("3d", "2d", "island", "")
 	val ABOUT = arrayOf("Physics, animation, lights and more", "Tiles, coins, slimes and springs", "A small finished game to take apart", "Nothing in it yet")
+	val TEMPLATES = PICTURES.count { it != "" } // the ones with a picture. They come first, and are also on the first screen
 	fun picture(c: Context, i: Int) = File(kit(c), "addons/gopad/pictures/${PICTURES[i]}.webp")
 	private const val PLUGIN = "\"res://addons/gopad/plugin.cfg\""
 

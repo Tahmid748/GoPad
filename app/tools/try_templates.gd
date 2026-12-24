@@ -36,6 +36,8 @@ func to(x: float, z: float, most := 6.0, jump := false) -> bool:
 		if jump and who.is_on_floor(): Input.action_press("jump")
 		await physics_frame; Input.action_release("jump")
 	steer(Vector2.ZERO); return Vector2(x - who.global_position.x, z - who.global_position.z).length() < .6
+func tap(spot: Vector3) -> void: # a real finger on the glass, which Godot also turns into a mouse click
+	for down in [true, false]: var e := InputEventScreenTouch.new(); e.position = root.get_final_transform() * root.get_camera_3d().unproject_position(spot); e.pressed = down; Input.parse_input_event(e); await wait(.1)
 func steer(v: Vector2) -> void:
 	for d in [["left", -v.x], ["right", v.x], ["forward", -v.y], ["back", v.y]]:
 		if d[1] > .01: Input.action_press(d[0], d[1])
@@ -44,6 +46,7 @@ func world() -> void:
 	var s := current_scene; var play: AnimationPlayer = who.get_node("Body/Model/AnimationPlayer"); await wait(.3); await shot("w1_start"); ok("stands and idles", who.is_on_floor() and play.current_animation == "Idle")
 	Input.action_press("jump"); await wait(.15); Input.action_release("jump"); ok("jumps", play.current_animation == "Jump"); await shot("w2_jump"); await wait(.45); ok("falls", not who.is_on_floor() or play.current_animation == "Idle"); await wait(.6)
 	ok("walks to the friend", await to(2.6, 4.2)); await wait(.5); var f := s.get_node("Home/Robot friend"); ok("the friend waves", f.get_node("Bubble").visible and f.get_node("Body/Model/AnimationPlayer").current_animation == "Wave"); await shot("w3_friend")
+	await tap(f.global_position + Vector3(0, .8, 0)); ok("and dances when tapped", f.get_node("Body/Model/AnimationPlayer").current_animation == "Dance"); await shot("w3_dance")
 	var box: Node3D = s.get_node("Home/Toys/Box 2"); var was := box.global_position; ok("resting boxes stay put", s.get_node("Home/Toys/Box 6").global_position.y > 1.9); await to(-7.5, 2.4); await to(-7.6, -3.2, 2.5); await shot("w4_boxes"); ok("boxes move when pushed", box.global_position.distance_to(was) > .2)
 	who.global_position = Vector3(0, .1, 4.5); who.velocity = Vector3.ZERO; await to(0, 2.6); await to(.8, 1.3); await to(1.2, 0); await wait(.2); ok("coins count: " + s.get_node("Screen/Coin counter").text, s.get_node("Screen/Coin counter").text == "Coins: 3")
 	await to(5, -7.6); await to(5, -11, 1.0); ok("the gate is closed", who.global_position.z > -9.4); ok("reaches the button", await to(3.2, -6.6)); await wait(1.4); await shot("w5_gate"); await to(5, -7.6); await to(5, -12); ok("the gate opens", who.global_position.z < -11); await shot("w6_bridge")

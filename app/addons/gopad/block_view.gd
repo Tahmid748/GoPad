@@ -411,7 +411,8 @@ func _gui_input(e: InputEvent) -> void:
 	elif e is InputEventMouse and e.device == InputEvent.DEVICE_ID_EMULATION: pass
 	elif e is InputEventMouseButton:
 		var step := {MOUSE_BUTTON_WHEEL_UP: Vector2(0, -60), MOUSE_BUTTON_WHEEL_DOWN: Vector2(0, 60), MOUSE_BUTTON_WHEEL_LEFT: Vector2(-60, 0), MOUSE_BUTTON_WHEEL_RIGHT: Vector2(60, 0)}
-		if step.has(e.button_index) and e.is_command_or_control_pressed(): if e.pressed: set_zoom(zoom * (1.08 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1 / 1.08), e.position); keep_zoom()
+		if step.has(e.button_index) and e.is_command_or_control_pressed():
+			if e.pressed: set_zoom(zoom * (1.08 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1 / 1.08), e.position); keep_zoom()
 		elif step.has(e.button_index):
 			if e.position.x < tray_w(): tray_at += step[e.button_index].y * UI.S
 			else: at += step[e.button_index] * UI.S

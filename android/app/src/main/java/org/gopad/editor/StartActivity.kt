@@ -108,7 +108,7 @@ class StartActivity : Activity() {
 	}
 
 	private val cards = object : BaseAdapter() {
-		override fun getCount() = list.size + 1
+		override fun getCount() = 1 + Projects.TEMPLATES + list.size
 		override fun getItem(i: Int) = i
 		override fun getItemId(i: Int) = i.toLong()
 		override fun getView(i: Int, old: View?, parent: ViewGroup): View = ((old as? Card) ?: Card()).apply {
@@ -118,7 +118,15 @@ class StartActivity : Activity() {
 				setOnClickListener { make() }
 				return@apply
 			}
-			val d = list[i - 1]; val seen = picture(d)
+			if (i <= Projects.TEMPLATES) {
+				val look = kindPicture(i - 1)
+				name.text = Projects.KINDS[i - 1]; opened.text = "Template"; more.visibility = View.GONE
+				if (look != null) picture.setImageBitmap(look) else picture.setImageResource(R.drawable.cube)
+				picture.scaleType = if (look != null) ImageView.ScaleType.CENTER_CROP else ImageView.ScaleType.CENTER
+				setOnClickListener { make(Projects.KINDS[i - 1]) }
+				return@apply
+			}
+			val d = list[i - 1 - Projects.TEMPLATES]; val seen = picture(d)
 			name.text = Projects.name(d); opened.text = Projects.daysAgo(context, d); more.visibility = View.VISIBLE
 			if (seen != null) picture.setImageBitmap(seen) else picture.setImageResource(R.drawable.cube)
 			picture.scaleType = if (seen != null) ImageView.ScaleType.CENTER_CROP else ImageView.ScaleType.CENTER
@@ -126,6 +134,8 @@ class StartActivity : Activity() {
 		}
 	}
 
+	private val looks = HashMap<Int, Bitmap>()
+	private fun kindPicture(i: Int): Bitmap? = looks[i] ?: Projects.picture(this, i).takeIf { it.isFile }?.let { BitmapFactory.decodeFile(it.path) }?.also { looks[i] = it }
 	private fun picture(d: File): Bitmap? {
 		val f = File(d, ".godot/gopad.png"); val at = f.lastModified()
 		if (pictures[d.path]?.first != at) pictures[d.path] = Pair(at, if (at > 0) BitmapFactory.decodeFile(f.path) else null)
@@ -148,7 +158,7 @@ class StartActivity : Activity() {
 		override fun getItemId(i: Int) = i.toLong()
 		override fun getView(i: Int, old: View?, parent: ViewGroup): View = LinearLayout(this@StartActivity).apply {
 			gravity = Gravity.CENTER_VERTICAL; setPadding(dp(20), dp(6), dp(16), dp(6))
-			val seen = Projects.picture(context, i).takeIf { it.isFile }?.let { BitmapFactory.decodeFile(it.path) }
+			val seen = kindPicture(i)
 			addView(ImageView(context).apply {
 				background = box(Color.parseColor("#2c3760"), 12); clipToOutline = true
 				if (seen != null) setImageBitmap(seen) else setImageResource(R.drawable.cube)
@@ -161,12 +171,10 @@ class StartActivity : Activity() {
 	}
 
 	private fun make() {
-		dialog("New project").setAdapter(kinds) { _, i ->
-			val kind = Projects.KINDS[i]
-			ask("Name your project", "", "Make project") { name ->
-				busy("Making $name", { Projects.make(this, kind, name) }) { _, d -> if (d != null) open(d) else full("Couldn't make it") }
-			}
-		}.setNegativeButton("Cancel", null).show()
+		dialog("New project").setAdapter(kinds) { _, i -> make(Projects.KINDS[i]) }.setNegativeButton("Cancel", null).show()
+	}
+	private fun make(kind: String) = ask("Name your project", "", "Make project") { name ->
+		busy("Making $name", { Projects.make(this, kind, name) }) { _, d -> if (d != null) open(d) else full("Couldn't make it") }
 	}
 
 	private fun menu(at: View, d: File) = PopupMenu(this, at).apply {

@@ -540,8 +540,8 @@ joystick_size = 170.0
 tip_size = 76.0
 action_left = &"left"
 action_right = &"right"
-action_up = &""
-action_down = &""
+action_up = &"ui_up"
+action_down = &"ui_down"
 
 [node name="Jump" type="Button" parent="Screen/Touch controls" unique_id=200098622]
 layout_mode = 0

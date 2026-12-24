@@ -23,6 +23,8 @@ func home() -> void:
 	var g := GridContainer.new(); g.columns = columns(); g.set_meta("cell", true)
 	for x in ["h_separation", "v_separation"]: g.add_theme_constant_override(x, int(12 * UI.S))
 	var fresh := card("New project", "", UI.icon("plus", 54), kinds, true); fresh.get_child(0).modulate = UI.ACCENT; g.add_child(fresh)
+	for k in Pro.KINDS: # the templates, one tap away. An empty project is under New project
+		var pic := picture_of(k[1]); if pic: g.add_child(card(k[0], "Template", pic, name_page.bind(k[0], home), false))
 	for p in Pro.list(): g.add_child(project(p[0], p[1]))
 	page("Projects", Callable(), [UI.button("" if UI.phone else "Open from this PC" if OS.get_name() == "Windows" else "Open from Files", "folder", pick_folder, "fill")], UI.scroll(g))
 
@@ -49,16 +51,19 @@ func card(text: String, note: String, tex: Texture2D, cb: Callable, small: bool)
 	return b
 
 # ---- New ----
+func picture_of(kind: String) -> Texture2D:
+	var f: String = ProjectSettings.globalize_path("res://addons/gopad/pictures/%s.webp" % kind); var im := Image.load_from_file(f) if FileAccess.file_exists(f) else null
+	return ImageTexture.create_from_image(im) if im else null
 func kinds() -> void:
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", int(10 * UI.S)); var g := GridContainer.new(); g.columns = 1 if UI.phone and not UI.wide else 2
 	for x in ["h_separation", "v_separation"]: g.add_theme_constant_override(x, int(10 * UI.S))
 	for k in Pro.KINDS: # the ones with a picture first, big enough to see what is in them
-		var f: String = ProjectSettings.globalize_path("res://addons/gopad/pictures/%s.webp" % k[1]); var im := Image.load_from_file(f) if FileAccess.file_exists(f) else null
-		if im == null: v.add_child(row(k[0], k[1], k[2], name_page.bind(k[0]))); continue
-		var b := card(k[0], k[2], ImageTexture.create_from_image(im), name_page.bind(k[0]), false); b.size_flags_horizontal = SIZE_EXPAND_FILL; b.custom_minimum_size = Vector2(150, 206) * UI.S; g.add_child(b)
+		var pic := picture_of(k[1])
+		if pic == null: v.add_child(row(k[0], k[1], k[2], name_page.bind(k[0]))); continue
+		var b := card(k[0], k[2], pic, name_page.bind(k[0]), false); b.size_flags_horizontal = SIZE_EXPAND_FILL; b.custom_minimum_size = Vector2(150, 206) * UI.S; g.add_child(b)
 	v.add_child(g); v.move_child(g, 0); page("New project", home, [], UI.scroll(v))
-func name_page(kind: String) -> void:
-	ask("New " + (kind if kind != "Empty" else "empty project"), "", "Make project", kinds, func(n):
+func name_page(kind: String, back := kinds) -> void:
+	ask("New " + (kind if kind != "Empty" else "empty project"), "", "Make project", back, func(n):
 		var d: String = Pro.create(kind, n)
 		if d == "": return "Couldn't make it. Is this device full?" if Ops.on_device else "Couldn't make it in " + Pro.home()
 		Pro.remember(d); shell.open_project(d); return "")

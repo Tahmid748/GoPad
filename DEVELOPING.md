@@ -21,7 +21,7 @@ The APK is signed with that computer's own debug key, which is fine for testing 
 
 ### iPhone and iPad
 
-`bash ios/build.sh` makes `ios/out/GoPad.ipa` on a Mac with Xcode. GitHub's Macs also build it on every push to the `ios` branch: open the run under **Actions** and download **GoPad**. It is not signed, so Sideloadly or a similar app puts it on your device.
+`bash ios/build.sh` makes `ios/out/GoPad.ipa` on a Mac with Xcode. GitHub's Macs also build it on every push to `main`: open the run under **Actions** and download **GoPad**. It is not signed, so Sideloadly or a similar app puts it on your device.
 
 An iPad app can't start a second program, so Play runs the game in the same one. Godot can open one project each time the app runs, so to change project, GoPad Engine saves and closes.
 

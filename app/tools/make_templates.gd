@@ -72,7 +72,7 @@ func robot() -> void:
 	var v := put(r, Node3D.new(), "View", Vector3(0, 1, 0)); v.rotation.y = .5; var cam := Camera3D.new(); cam.current = true; cam.fov = 45; put(v, cam, "Camera", Vector3(0, 3.6, 7.8)); cam.rotation_degrees.x = -23; sound(r, "Jump", "jump"); sound(r, "Oops", "oops"); keep(r, OBJ + "robot.tscn")
 func friend() -> void:
 	var r := StaticBody3D.new(); r.name = "Robot friend"; r.set_script(load("res://scripts/robot_friend.gd")); var b := put(r, Node3D.new(), "Body"); model(b); round_solid(r, .36, 1.45, Vector3(0, .72, 0))
-	var near := put(r, Area3D.new(), "Near"); var c := CollisionShape3D.new(); var s := SphereShape3D.new(); s.radius = 2.6; c.shape = s; put(near, c, "Collision", Vector3(0, .8, 0))
+	var near := put(r, Area3D.new(), "Near"); near.input_ray_pickable = false; var c := CollisionShape3D.new(); var s := SphereShape3D.new(); s.radius = 2.6; c.shape = s; put(near, c, "Collision", Vector3(0, .8, 0))
 	var l := words(r, "Bubble", "Hi! Tap me and I dance.", Vector3(0, 1.95, 0), 44, 460); l.billboard = BaseMaterial3D.BILLBOARD_ENABLED; l.modulate = Color.WHITE; l.outline_size = 14; l.outline_modulate = NAVY; sound(r, "Hello", "hello"); keep(r, OBJ + "robot_friend.tscn")
 
 # ---- Things for the 3D level ----

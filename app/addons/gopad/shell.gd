@@ -869,7 +869,21 @@ func node_icon(type: String) -> Texture2D:
 	var base := EditorInterface.get_base_control(); return base.get_theme_icon(type if base.has_theme_icon(type, "EditorIcons") else "Node", "EditorIcons")
 
 # ---- Projects ----
-func open_projects() -> void: keep_picture(); show_sheet(projects_ui); projects_ui.home()
+# One project at a time: leave this one first, then pick the next on the Projects screen.
+func open_projects() -> void:
+	ask_first("Close %s?" % Pro.name_of(Pro.here()), "GoPad Engine saves it and goes to your projects.", sheet.hide, "Save and close", leave_project)
+func leave_project() -> void:
+	if made != "": leave_making(leave_project); return
+	if EditorInterface.is_playing_scene(): EditorInterface.stop_playing_scene()
+	keep_all(); EditorInterface.save_all_scenes(); keep_picture()
+	if not Ops.android: choosing = true; sheet.color = UI.BACK; show_projects(); return
+	leaving = true; DirAccess.remove_absolute(Pro.home().path_join(".gopad_next")) # the app's own first screen shows them all
+	var over := Loading.over(self, "Closing"); await over.seen(); OS.set_environment("GOPAD_CLOSE", "1")
+func show_projects() -> void: show_sheet(projects_ui); projects_ui.home()
+func ask_first(title: String, more: String, no: Callable, yes: String, then: Callable) -> void:
+	var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", UI.box(UI.PANEL, 24, 22, 20)); var v := VBoxContainer.new(); v.add_theme_constant_override("separation", int(14 * UI.S)); p.add_child(v)
+	v.add_child(UI.label(title, 22, UI.INK, true)); var l := UI.label(more, 16, UI.SUB); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size.x = minf(420 * UI.S, area().x - 80 * UI.S); v.add_child(l)
+	v.add_child(UI.row([UI.button("Not now", "back", no, "fill"), UI.gap(), UI.button(yes, "check", then, "main")])); show_sheet(p)
 func keep_picture() -> void: # what the project screen shows for this project
 	if root() == null: return
 	var im: Image = (v2 if root() is CanvasItem else v3).port.get_texture().get_image()
@@ -877,9 +891,7 @@ func keep_picture() -> void: # what the project screen shows for this project
 
 # An iPad app can't start itself again, so there the next start opens the other project.
 func next_page(d: String) -> void:
-	var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", UI.box(UI.PANEL, 24, 22, 20)); var v := VBoxContainer.new(); v.add_theme_constant_override("separation", int(14 * UI.S)); p.add_child(v)
-	v.add_child(UI.label("Open " + Pro.name_of(d), 22, UI.INK, true)); var l := UI.label("GoPad Engine saves this project and closes. Tap its icon, and it opens %s." % Pro.name_of(d), 16, UI.SUB); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size.x = minf(420 * UI.S, area().x - 80 * UI.S); v.add_child(l)
-	v.add_child(UI.row([UI.button("Not now", "back", open_projects, "fill"), UI.gap(), UI.button("Save and close", "check", hand_over.bind(d), "main")])); show_sheet(p)
+	ask_first("Open " + Pro.name_of(d), "GoPad Engine has to close first. Tap its icon, and it opens %s." % Pro.name_of(d), show_projects, "Close GoPad", hand_over.bind(d))
 func hand_over(d: String) -> void: # the app closes this Godot. On Android it opens the other project straight away
 	leaving = true; EditorInterface.save_all_scenes(); keep_picture()
 	if not Pro.write(Pro.home().path_join(".gopad_next"), d.get_file()): leaving = false; toast("Couldn't do that. Is this device full?"); return
@@ -907,7 +919,7 @@ func open_project(d: String) -> void:
 	while pid > 0 and OS.is_process_running(pid) and Time.get_ticks_msec() < until:
 		await get_tree().create_timer(.3).timeout
 		if Pro.cfg().get_value("gopad", "last", "") == d: get_tree().quit(); return
-	leaving = false; sheet.color = UI.BACK if choosing else Color(0, 0, 0, .5); Pro.opened(); open_projects(); toast("Couldn't open that project")
+	leaving = false; sheet.color = UI.BACK if choosing else Color(0, 0, 0, .5); Pro.opened(); show_projects(); toast("Couldn't open that project")
 
 # ---- Files ----
 func open_files(new := false) -> void:

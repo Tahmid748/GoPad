@@ -204,7 +204,7 @@ func tap(p: Vector2) -> void:
 			var h := hit(p)
 			if h and h.node != sel and h.node is MeshInstance3D: other_wanted.emit(h.node); return
 		if kind != "face": cutting = false
-		if x == null: if not sweeping: picks = []
+		if x == null: picks = picks if sweeping else [] # a miss lets go, but not while picking many
 		elif x in picks: picks.erase(x)
 		else: picks.append(x)
 		if kind == "point" and picks.size() < 2: tool = "move" # one point can't turn or grow

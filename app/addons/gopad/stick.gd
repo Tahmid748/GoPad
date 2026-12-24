@@ -13,7 +13,7 @@ static func stick(ahead := true) -> Control:
 	var j := VirtualJoystick.new(); j.name = "Stick"; j.anchor_top = 1; j.anchor_bottom = 1; j.offset_left = 16; j.offset_top = -246; j.offset_right = 246; j.offset_bottom = -16; j.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	for s in ["normal_joystick", "pressed_joystick"]: j.add_theme_stylebox_override(s, style(Color("131a3373"), 200))
 	for s in ["normal_tip", "pressed_tip"]: j.add_theme_stylebox_override(s, style(Color.WHITE))
-	for p in [["joystick_mode", 1], ["joystick_size", 170.0], ["tip_size", 76.0], ["action_left", &"left"], ["action_right", &"right"], ["action_up", &"forward" if ahead else &""], ["action_down", &"back" if ahead else &""]]: j.set(p[0], p[1])
+	for p in [["joystick_mode", 1], ["joystick_size", 170.0], ["tip_size", 76.0], ["action_left", &"left"], ["action_right", &"right"], ["action_up", &"forward" if ahead else &"ui_up"], ["action_down", &"back" if ahead else &"ui_down"]]: j.set(p[0], p[1])
 	return j
 static func jump(script: Script) -> Button:
 	var b := Button.new(); b.name = "Jump"; b.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT); b.offset_left = -154; b.offset_top = -164; b.offset_right = -34; b.offset_bottom = -44; b.grow_horizontal = Control.GROW_DIRECTION_BEGIN; b.grow_vertical = Control.GROW_DIRECTION_BEGIN

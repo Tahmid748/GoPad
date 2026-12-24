@@ -13,7 +13,7 @@ func run_ipad() -> void:
 	if ProjectSettings.get_setting("application/config/name") == KID: await second(); return
 	g.frame.index = 3; g.frame.arrange(); await wait(6)
 	var home: String = Pro.home(); ok("test uses its own folder", Pro.arg("--gopad-home") != "" and home == Pro.arg("--gopad-home"), home)
-	await tap(g.pill); await wait(3); await shot("p_menu"); await tap(find("Projects", g.tray)); await wait(6); await shot("p_empty"); ok("this project is listed", g.sheet.visible and Pro.list().size() == 1 and Pro.list()[0][0] == Pro.here(), Pro.list())
+	await tap(g.pill); await wait(3); await shot("p_menu"); await tap(find("Projects", g.tray)); await wait(6); await shot("p_ask"); ok("asks before closing", not g.choosing and card("New project") == null); await b_in("Save and close"); await wait(6); await shot("p_empty"); ok("nothing behind it", g.choosing and g.sheet.color.a == 1.0); ok("this project is listed", g.sheet.visible and Pro.list().size() == 1 and Pro.list()[0][0] == Pro.here(), Pro.list())
 	for k in Pro.KINDS:
 		var d: String = Pro.create(k[0], "Try " + k[0]); var c: ConfigFile = Pro.read(d); var main: String = c.get_value("application", "run/main_scene", "")
 		ok("make " + k[0], d != "" and Pro.trouble(d) == "" and (main == "" or FileAccess.file_exists(d + "/" + main.trim_prefix("res://"))) and FileAccess.file_exists(d + "/addons/gopad/plugin.gd") and "res://addons/gopad/plugin.cfg" in c.get_value("editor_plugins", "enabled", []), main)
@@ -39,6 +39,6 @@ func second() -> void: # in the new project
 		if g.live.linked: break
 		await g.get_tree().create_timer(.5).timeout
 	await g.get_tree().create_timer(1.0).timeout; ok("game runs in it", g.live.linked and g.in_game); snap("k_game"); EditorInterface.stop_playing_scene(); await wait(20)
-	g.open_projects(); await wait(10); await shot("k_projects"); ok("both projects listed", card(KID) != null and Pro.list().size() >= 6 and Pro.list()[0][0] == Pro.here(), Pro.list().size())
+	g.open_projects(); await wait(4); await b_in("Save and close"); await wait(10); await shot("k_projects"); ok("both projects listed", card(KID) != null and Pro.list().size() >= 6 and Pro.list()[0][0] == Pro.here(), Pro.list().size())
 	ok("has a picture", FileAccess.file_exists("res://.godot/gopad.png")); g.projects_ui.project_menu(Pro.here()); await wait(3); ok("no Delete for the open one", find("Delete", g.sheet) == null)
 	say("DONE fails=%d" % fails); g.get_tree().quit()

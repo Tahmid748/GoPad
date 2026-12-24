@@ -29,6 +29,7 @@ extern void (*gopad_progress)(const char *p_label, float p_part); // in editor_n
 static NSString *const KINDS[] = { @"3D game", @"2D game", @"Island sample", @"Empty" };
 static NSString *const PICTURES[] = { @"3d", @"2d", @"island", @"" };
 static NSString *const ABOUT[] = { @"Physics, animation, lights and more", @"Tiles, coins, slimes and springs", @"A small finished game to take apart", @"Nothing in it yet" };
+static const int TEMPLATES = 3; // the ones with a picture. They are also on the first screen, after New project
 static NSString *const PLUGIN = @"\"res://addons/gopad/plugin.cfg\"";
 static NSString *chosen = nil; // the project to open
 static NSArray<NSString *> *extra = nil; // only for tests
@@ -382,6 +383,10 @@ static void on_progress(const char *p_label, float p_part) {
 
 @end
 
+static UIImage *kind_picture(int p_i) {
+	return PICTURES[p_i].length > 0 ? [UIImage imageWithContentsOfFile:in_app([NSString stringWithFormat:@"sample/addons/gopad/pictures/%@.webp", PICTURES[p_i]])] : nil;
+}
+
 // What a new project can start from, each with its picture.
 @interface GoPadKinds : UIViewController
 @property(copy, nonatomic) void (^then)(NSString *kind);
@@ -445,7 +450,7 @@ static void on_progress(const char *p_label, float p_part) {
 	row.layer.cornerCurve = kCACornerCurveContinuous;
 	row.accessibilityLabel = KINDS[p_i];
 	UIImageView *picture = [[UIImageView alloc] init];
-	UIImage *seen = PICTURES[p_i].length > 0 ? [UIImage imageWithContentsOfFile:in_app([NSString stringWithFormat:@"sample/addons/gopad/pictures/%@.webp", PICTURES[p_i]])] : nil;
+	UIImage *seen = kind_picture(p_i);
 	picture.image = seen ?: [UIImage systemImageNamed:@"square.dashed"];
 	picture.contentMode = seen ? UIViewContentModeScaleAspectFill : UIViewContentModeCenter;
 	picture.tintColor = SUB;
@@ -596,7 +601,7 @@ static void on_progress(const char *p_label, float p_part) {
 }
 
 - (NSInteger)collectionView:(UICollectionView *)p_grid numberOfItemsInSection:(NSInteger)p_section {
-	return (NSInteger)self.list.count + 1;
+	return (NSInteger)self.list.count + 1 + TEMPLATES;
 }
 
 - (UICollectionViewCell *)collectionView:(UICollectionView *)p_grid cellForItemAtIndexPath:(NSIndexPath *)p_at {
@@ -612,7 +617,18 @@ static void on_progress(const char *p_label, float p_part) {
 		card.picture.contentMode = UIViewContentModeCenter;
 		return card;
 	}
-	NSString *path = self.list[p_at.item - 1];
+	if (p_at.item <= TEMPLATES) {
+		int kind = (int)p_at.item - 1;
+		UIImage *look = kind_picture(kind);
+		card.name.text = KINDS[kind];
+		card.when.text = @"Template";
+		card.more.hidden = YES;
+		card.picture.image = look ?: [UIImage systemImageNamed:@"cube" withConfiguration:big];
+		card.picture.tintColor = SUB;
+		card.picture.contentMode = look ? UIViewContentModeScaleAspectFill : UIViewContentModeCenter;
+		return card;
+	}
+	NSString *path = self.list[p_at.item - 1 - TEMPLATES];
 	card.name.text = name_of(path);
 	card.when.text = days_ago(when_opened(path));
 	UIImage *seen = [UIImage imageWithContentsOfFile:[path stringByAppendingPathComponent:@".godot/gopad.png"]];
@@ -651,7 +667,11 @@ static void on_progress(const char *p_label, float p_part) {
 		[self make];
 		return;
 	}
-	NSString *path = self.list[p_at.item - 1];
+	if (p_at.item <= TEMPLATES) {
+		[self make:KINDS[p_at.item - 1]];
+		return;
+	}
+	NSString *path = self.list[p_at.item - 1 - TEMPLATES];
 	NSString *why = trouble(path);
 	if (why) {
 		[self say:@"GoPad Engine can't open this project" more:why];
@@ -666,18 +686,23 @@ static void on_progress(const char *p_label, float p_part) {
 	GoPadKinds *c = [[GoPadKinds alloc] init];
 	__weak GoPadRoot *me = self;
 	c.then = ^(NSString *kind) {
-		[me ask:@"Name your project" text:@"" go:@"Make project" then:^(NSString *name) {
-			[me busy:[@"Making " stringByAppendingString:name] work:^id { return make_project(kind, name); } then:^(id to) {
-				if (to) {
-					[me open:to];
-				} else {
-					[me say:@"Couldn't make it" more:@"There may not be enough room left on this device."];
-				}
-			}];
-		}];
+		[me make:kind];
 	};
 	c.modalPresentationStyle = UIModalPresentationFormSheet;
 	[self presentViewController:c animated:YES completion:nil];
+}
+
+- (void)make:(NSString *)p_kind {
+	__weak GoPadRoot *me = self;
+	[self ask:@"Name your project" text:@"" go:@"Make project" then:^(NSString *name) {
+		[me busy:[@"Making " stringByAppendingString:name] work:^id { return make_project(p_kind, name); } then:^(id to) {
+			if (to) {
+				[me open:to];
+			} else {
+				[me say:@"Couldn't make it" more:@"There may not be enough room left on this device."];
+			}
+		}];
+	}];
 }
 
 - (void)bring:(NSString *)p_path { // made elsewhere

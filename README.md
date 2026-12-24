@@ -32,7 +32,7 @@ GoPad Engine is free to build and sideload. A paid App Store version is planned 
 
 ## Your projects
 
-The app opens on your projects. **New project** starts from a robot world in 3D, a robot jump-and-run in 2D, a small island, or nothing. Signs in the first two show what to try, and every script is short and explains itself.
+The app opens on your projects, with three templates ahead of them: a robot world in 3D, a robot jump-and-run in 2D, and a small island. Tap one and give it a name. **New project** has them too, and an empty one. Signs in the two robot games show what to try, and every script is short and explains itself.
 
 | | Android | iPhone, iPad |
 |---|---|---|

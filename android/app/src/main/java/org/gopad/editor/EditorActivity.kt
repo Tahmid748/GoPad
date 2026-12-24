@@ -75,13 +75,13 @@ class EditorActivity : GodotActivity() {
 		godot?.enableImmersiveMode(true, true)
 	}
 
-	private fun leave() { // the start screen opens whatever .gopad_next names
+	private fun leave() { // the start screen opens whatever .gopad_next names, or shows every project
 		startActivity(Intent(this, StartActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
 		Process.killProcess(Process.myPid())
 	}
 
 	private fun watch() {
-		if (Os.getenv("GOPAD_CLOSE") != null) { // another project was picked
+		if (Os.getenv("GOPAD_CLOSE") != null) { // this project was left
 			leave()
 			return
 		}
