@@ -27,6 +27,8 @@ static func tools(v: Control, done: Callable) -> Array:
 			var k := UI.button("" if tight else "Cut", "cut", v.set_cutting.bind(true) if face else v.cut_picked); k.tooltip_text = "Cut"; kids.append(k)
 		if v.kind == "edge":
 			var p := UI.button("" if tight else "Add point", "plus", v.add_points); p.tooltip_text = "Add point"; kids.append(p)
+		if face and n > 1:
+			var j := UI.button("" if tight else "Connect", "link", v.connect_faces); j.tooltip_text = "Connect"; kids.append(j)
 		if face and n == 1:
 			var m := UI.button("" if tight else "Mirror", "mirror", v.mirror); m.tooltip_text = "Mirror"; kids.append(m)
 		if face:

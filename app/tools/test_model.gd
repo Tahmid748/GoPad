@@ -122,7 +122,15 @@ func cuts(tag: String) -> void:
 	await hit_b(tool_b("Cut")); ok("an edge cuts on from its middle", v.shape.points.size() > n + 1 and v.kind == "point" and v.picks.size() == v.shape.points.size() - n and v.shape.is_closed(), [n, v.shape.points.size(), v.picks]); await settle(); await shot(tag + "cut_6_ring")
 	g.undo(); await wait(); await hit_b(find("Edges", v.kinds)); await only2([edge]); await hit_b(tool_b("Add point")); ok("Add point adds just one", v.shape.points.size() == n + 1 and v.picks.size() == 1 and v.kind == "point"); await settle(); var y: float = v.shape.points[v.picks[0]].y; await pull("up", .2); ok("and it can be moved", v.shape.points[v.picks[0]].y > y + .1)
 	var f: PackedInt32Array = v.shape.faces[face_to(Vector3.UP)]; await only2([f[0], f[2]]); n = v.shape.faces.size(); await hit_b(tool_b("Cut")); ok("two points are joined", v.shape.faces.size() == n + 1 and v.shape.is_closed()); await shot(tag + "cut_7_points")
-	await only2([f[0], f[1]]); await hit_b(tool_b("Cut")); ok("neighbours are refused", v.shape.faces.size() == n + 1 and g.toast_l.visible)
+	await connects(tag)
+	f = v.shape.faces[face_to(Vector3.UP)]; n = v.shape.faces.size() - 1; await only2([f[0], f[1]]); await hit_b(tool_b("Cut")); ok("neighbours are refused", v.shape.faces.size() == n + 1 and g.toast_l.visible)
+func connects(tag: String) -> void:
+	await hit_b(find("Done", g.bar)); await wait(4); g.select(null); g.add_at = g.v3.cam.unproject_position(Vector3(4, 0, 3)); g.add_object("res://objects/cube.tscn"); await wait(); g.sel.position = Vector3(1, 2, 4); g.reshape(); await settle(); var v: Control = g.vm
+	for d in [Vector3.BACK, Vector3.FORWARD]: await only(face_to(d)); await use("Shrink"); await pull("in", .2)
+	await only2([face_to(Vector3.BACK), face_to(Vector3.FORWARD)]); await shot(tag + "join_1_picked"); await hit_b(tool_b("Connect")); ok("Connect makes a tunnel", v.shape.faces.size() == 16 and v.shape.is_closed() and v.picks.is_empty(), v.shape.faces.size()); v.yaw = .3; v.tilt = .3; v.dist = 9; v.aim(); await wait(4); await shot(tag + "join_2_tunnel")
+	g.undo(); await wait(); ok("one undo", v.shape.faces.size() == 14); g.redo(); await wait()
+	g.v3.target = g.sel.position; g.v3.dist = .5; g.v3.aim(); await hit_b(find("Done", g.bar)); await wait(4); ok("Done never leaves you inside the object", not g.v3.bad_view(g.sel) and is_equal_approx(g.v3.yaw, .3), [g.v3.dist, g.v3.yaw]); await shot(tag + "join_3_done")
+	g.v3.dist = 14; g.v3.yaw = 1.0; g.v3.aim(); g.reshape(); await wait(4); await hit_b(find("Done", g.bar)); await wait(4); ok("a good view of the level is kept", is_equal_approx(g.v3.dist, 14.0)); g.reshape(); await wait(4); await hit_b(find("Points", v.kinds)); await settle()
 func only2(p: Array) -> void: g.vm.picks = p; g.vm.redraw(); g.vm.changed.emit(); await settle()
 
 # A ramp becomes a house: walls pulled down from below, ridge moved to the middle.

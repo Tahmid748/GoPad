@@ -102,6 +102,10 @@ func lost() -> bool:
 	was_lost = b.size.length() * px_at(b.get_center()) < size.y * .1 or cam.get_frustum().any(func(p): return range(8).all(func(i): return p.is_point_over(b.get_endpoint(i))))
 	return was_lost
 func px_at(p: Vector3) -> float: return size.y / (2 * tan(deg_to_rad(cam.fov) / 2) * maxf(p.distance_to(cam.global_position), .05)) # screen distance for one metre there
+# Too close to see what it is, inside it, or looking somewhere else.
+func bad_view(n: Node) -> bool:
+	var b := bounds(n); if b.size == Vector3.ZERO: return false
+	return b.grow(b.size.length() * .1).has_point(cam.global_position) or b.size.length() * px_at(b.get_center()) > size.length() * 1.6 or cam.get_frustum().any(func(p): return p.is_point_over(b.get_center()))
 func find() -> void:
 	seen_from = Transform3D()
 	if making: focus_on(root)

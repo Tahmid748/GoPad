@@ -316,3 +316,68 @@ static func cut_edges(s: Shape, picked: Array) -> Array:
 		for i in (1 if row.size() == 2 else row.size()): for g: int in parts:
 			if split(out, g, row[i], row[(i + 1) % row.size()]): parts.append(out.faces.size() - 1); break
 	return [out, new]
+
+# ---- Connecting faces ----
+
+# Two separate faces (or patches of faces): opens both and joins them with walls. That is a bridge between two parts,
+# or a tunnel when they are on opposite sides. Neighbours that lie flat become one face. Gives back [shape or null, why not].
+static func connect_faces(s: Shape, picked: Array) -> Array:
+	var g := groups(s, picked)
+	if g.size() == 1: return flatten(s, g[0])
+	if g.size() != 2: return [null, "Pick two faces to connect"]
+	var a := ring(s, g[0]); var b := ring(s, g[1])
+	if a.is_empty() or b.is_empty(): return [null, "These faces have a hole in them"]
+	for p: Array in a: if b.any(func(q): return q[0] == p[0]): return [null, "These faces already touch at a corner"]
+	b.reverse(); var n := a.size(); var m := b.size() # walking both the same way round
+	var best := INF; var off := 0
+	for o in m:
+		var sum := 0.0
+		for i in n: sum += s.points[a[i][0]].distance_squared_to(s.points[b[(o + roundi(float(i) * m / n)) % m][0]])
+		if sum < best - .000001: best = sum; off = o
+	b = b.slice(off) + b.slice(0, off)
+	var out := s.copy(); var gone := picked.duplicate(); gone.sort(); gone.reverse()
+	for f: int in gone: out.faces.remove_at(f); out.uvs.remove_at(f); out.mats.remove_at(f)
+	var use: Dictionary = out.edge_uses(); var mat: int = s.mats[g[0][0]]; var paint := painted(s.materials[mat]); var i := 0; var j := 0; var along := 0.0
+	while i < n or j < m:
+		var p: Array = a[i % n]; var p2: Array = a[(i + 1) % n]; var q: Array = b[j % m]; var q2: Array = b[(j + 1) % m]
+		if use.has(Vector2i(p[0], q[0])) or use.has(Vector2i(q[0], p[0])): return [null, "No room for walls. Shrink the faces first"]
+		var wall := [p, p2, q2, q] # one step on both sides, or on just one when they have different numbers of corners
+		if n != m:
+			var step_a: bool = j == m or (i < n and s.points[p2[0]].distance_squared_to(s.points[q[0]]) <= s.points[p[0]].distance_squared_to(s.points[q2[0]]))
+			wall = [p, p2, q] if step_a else [p, q2, q]
+			if step_a: i += 1
+			else: j += 1
+		else: i += 1; j += 1
+		var wide := s.points[wall[0][0]].distance_to(s.points[wall[1][0]]); var c := PackedInt32Array(); var u := PackedVector2Array()
+		for x: Array in wall:
+			c.append(x[0]); var far_side := x == q or x == q2
+			u.append(p[1] if paint else Vector2(along + (wide if x == p2 or x == q2 else 0.0), s.points[p[0]].distance_to(s.points[q[0]]) if far_side else 0.0))
+		along += wide
+		if c.size() == 3 and (c[0] == c[1] or c[1] == c[2]): continue
+		out.faces.append(c); out.uvs.append(u); out.mats.append(mat)
+	out.tidy(); return [out, ""]
+
+# The outline of a patch in order, as [point, uv]. Empty if it isn't one simple loop.
+static func ring(s: Shape, group: Array) -> Array:
+	var next := {}
+	for e: Array in rim(s, group):
+		if next.has(e[0]): return []
+		next[e[0]] = [e[1], s.uvs[e[2]][s.faces[e[2]].find(e[0])]]
+	if next.is_empty(): return []
+	var out := []; var first: int = next.keys()[0]; var at := first
+	while next.has(at) and out.size() < next.size():
+		out.append([at, next[at][1]]); at = next[at][0]
+		if at == first: break
+	return out if out.size() == next.size() and at == first else []
+
+static func flatten(s: Shape, group: Array) -> Array:
+	if group.size() < 2: return [null, "Pick two faces to connect"]
+	for f: int in group: if s.normal(f).dot(s.normal(group[0])) < .9999: return [null, "These faces already meet at an edge"]
+	var loop := ring(s, group)
+	if loop.is_empty(): return [null, "These faces have a hole in them"]
+	var out := s.copy(); var c := PackedInt32Array(); var u := PackedVector2Array()
+	for x: Array in loop: c.append(x[0]); u.append(x[1])
+	out.faces[group[0]] = c; out.uvs[group[0]] = u
+	var gone := group.slice(1); gone.sort(); gone.reverse()
+	for f: int in gone: out.faces.remove_at(f); out.uvs.remove_at(f); out.mats.remove_at(f)
+	out.tidy(); return [out, ""]

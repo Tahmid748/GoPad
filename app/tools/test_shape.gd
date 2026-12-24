@@ -50,7 +50,7 @@ func corners(s: RefCounted) -> Dictionary:
 	return out
 
 func _init() -> void:
-	basics(); samples(); odd_ones(); damage(); pulls(); reshapes(); cuts(); small_parts(); mirrors(); wild(); speed(); await solids()
+	basics(); samples(); odd_ones(); damage(); pulls(); reshapes(); cuts(); connects(); small_parts(); mirrors(); wild(); speed(); await solids()
 	print("SHAPE TESTS: %d passed, %d failed" % [passes, fails])
 	quit(1 if fails else 0)
 
@@ -137,6 +137,22 @@ func pulls() -> void:
 func same_solid(what: String, s: RefCounted, a: RefCounted) -> void:
 	sound(what, a); var p := measure(s.bake()); var q := measure(a.bake()); ok(what + " changes nothing you can see", is_equal_approx(p.area, q.area) and is_equal_approx(p.volume, q.volume), [p, q])
 	ok(what + " edges add up", a.points.size() - a.edges().size() + a.faces.size() == s.points.size() - s.edges().size() + s.faces.size())
+func connects() -> void:
+	var s: RefCounted = Shape.from_mesh(BoxMesh.new()); var top := facing(s, Vector3.UP); var low := facing(s, Vector3.DOWN)
+	var thin: Array = Ops.connect_faces(s, [top, low]); ok("no paper-thin walls", thin[0] == null and "Shrink" in thin[1], thin[1])
+	var framed: RefCounted = Ops.shrink(Ops.shrink(s, [top], .2), [low], .2); var hole: RefCounted = Ops.connect_faces(framed, [top, low])[0]; sound("tunnel", hole)
+	ok("tunnel goes right through", is_equal_approx(measure(hole.bake()).volume, 1 - .36) and hole.points.size() - hole.edges().size() + hole.faces.size() == 0, measure(hole.bake()))
+	# A U: two towers on a slab, joined across the gap
+	var slab := BoxMesh.new(); slab.size = Vector3(3, .5, 1); var u: RefCounted = Shape.from_mesh(slab); u = Ops.slice(Ops.slice(u, Plane(Vector3.RIGHT, .5)).shape, Plane(Vector3.RIGHT, -.5)).shape
+	var tops := range(u.faces.size()).filter(func(f): return u.normal(f).y > .9 and absf(u.center(f).x) > .6); u = Ops.pull(u, tops, 1.0); u = Ops.slice(u, Plane(Vector3.UP, .75)).shape
+	var inner := range(u.faces.size()).filter(func(f): return absf(u.normal(f).x) > .9 and absf(absf(u.center(f).x) - .5) < .01 and u.center(f).y > .8); var v0: float = measure(u.bake()).volume
+	var arch: RefCounted = Ops.connect_faces(u, inner)[0]; sound("bridge", arch); ok("bridge fills the gap", inner.size() == 2 and is_equal_approx(measure(arch.bake()).volume, v0 + .5) and arch.is_closed(), [inner.size(), measure(arch.bake()), v0])
+	# Different numbers of corners
+	var odd: RefCounted = Ops.shrink(Ops.shrink(s, [top], .2), [low], .2); var e: PackedInt32Array = odd.faces[low]; odd = Ops.add_points(odd, [Ops.key(e[0], e[1]), Ops.key(e[1], e[2])])[0]
+	var mixed: RefCounted = Ops.connect_faces(odd, [top, low])[0]; sound("four to six corners", mixed); ok("still a clean tunnel", is_equal_approx(measure(mixed.bake()).volume, 1 - .36), measure(mixed.bake()))
+	var cyl := CylinderMesh.new(); cyl.radial_segments = 16; cyl.rings = 0; var c: RefCounted = Shape.from_mesh(cyl); var t2 := facing(c, Vector3.UP); var l2 := facing(c, Vector3.DOWN); var pipe: RefCounted = Ops.connect_faces(Ops.shrink(Ops.shrink(c, [t2], .1), [l2], .1), [t2, l2])[0]; sound("pipe", pipe); ok("pipe is hollow", measure(pipe.bake()).volume < measure(c.bake()).volume * .5)
+	var cut: Dictionary = Ops.slice(s, Plane(Vector3.RIGHT, 0), [top]); var one: RefCounted = Ops.connect_faces(cut.shape, [top, 6])[0]; same_solid("joining halves", s, one); ok("halves become one face", one.faces.size() == 6)
+	ok("a bent pair is refused", Ops.connect_faces(s, [top, facing(s, Vector3.RIGHT)])[0] == null); ok("three apart are refused", Ops.connect_faces(framed, [top, low, facing(framed, Vector3.RIGHT)])[0] == null)
 func cuts() -> void:
 	var s: RefCounted = Shape.from_mesh(BoxMesh.new()); var keep: RefCounted = s.copy(); var top := facing(s, Vector3.UP); var right := facing(s, Vector3.RIGHT)
 	var a: Dictionary = Ops.slice(s, Plane(Vector3.UP, .2)); same_solid("cut around", s, a.shape); ok("cut around splits the walls", a.shape.faces.size() == 10 and a.shape.points.size() == 12 and a.cuts.size() == 4, corners(a.shape)); ok("cutting leaves the original alone", s.same_as(keep))

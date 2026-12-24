@@ -135,7 +135,7 @@ func line_mesh() -> ArrayMesh:
 
 # ---- Camera ----
 func aim() -> void:
-	super(); front_cam.global_transform = cam.global_transform
+	super(); front_cam.global_transform = cam.global_transform; front_cam.near = maxf(dist * .05, .001) # keeps the nudge on the outlines small, or hidden ones show through
 func zoom(f: float, _at: Vector2) -> void: dist = clampf(dist / f, .3, farthest()); aim()
 func what() -> Node: return sel if has_sel() else object
 func find() -> void: look_at_it()
@@ -414,6 +414,11 @@ func cut_picked() -> void:
 		if next == null: refused.emit("Pick two points on the same face, not next to each other"); return
 		apply("Cut", next); return
 	new_points(Ops.cut_edges(shape, picks), "Cut")
+func connect_faces() -> void:
+	var got: Array = Ops.connect_faces(shape, picks)
+	if got[0] == null: refused.emit(got[1]); return
+	var was := picks; picks = []; apply("Connect", got[0])
+	if shape != got[0]: picks = was; redraw(); changed.emit()
 func add_points() -> void: new_points(Ops.add_points(shape, picks), "Add points to")
 func new_points(got: Array, word: String) -> void: # got: the shape, its new points
 	apply(word, got[0])

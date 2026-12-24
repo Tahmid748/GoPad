@@ -44,6 +44,10 @@ Cuts give you more points to work with.
 - **From an edge:** pick one and tap **Cut** to cut around from its middle, or **Add point** for a single point. With several edges, their middles are joined.
 - **Between points:** pick two on the same face and tap **Cut**.
 
+### Connecting faces
+
+Pick two faces that do not touch and tap **Connect**. It opens both and joins them with walls: a bridge between two parts, or a tunnel through the shape. For a tunnel, **Shrink** both faces first so walls remain. Flat neighbours, such as the two halves of a cut, become one face again.
+
 The new points are picked for you, ready to move. Deleting a cut's edges takes the cut out again.
 
 Reshape and Make have their own soft light, so no side is dark and the light stays the same from every angle.

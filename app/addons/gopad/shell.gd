@@ -136,6 +136,7 @@ func on_scene_changed(r: Node) -> void:
 		if cams.has(now): var c: Array = cams[now]; v3.target = c[0]; v3.dist = c[1]; v3.yaw = c[2]; v3.tilt = c[3]
 		elif last_scene != "?": v3.target = Vector3.ZERO; v3.dist = 26 if r and Ops.scene_kind(now)[1] else 14; v3.yaw = .5; v3.tilt = .5
 		v3.aim(); last_scene = now
+		if r is Node3D and not Ops.scene_kind(now)[1] and v3.bad_view(r): v3.find() # one object: start where you can see it
 		if r: var was := in_game; set_flat(r is CanvasItem); if was: show_game(true)
 	if made != "" and r and now != made: made = "" # opened something else
 	refresh()
@@ -286,7 +287,7 @@ func reshape(what: Node = null) -> void:
 	close_side(); tray.hide(); show_reshape(true)
 func end_reshape() -> void:
 	if vm.visible:
-		if made != "": v3.yaw = vm.yaw; v3.tilt = vm.tilt; v3.target = vm.target; v3.dist = vm.dist; v3.aim() # keep looking from the same side
+		if made != "" or (is_instance_valid(vm.object) and vm.object.is_inside_tree() and v3.bad_view(vm.object)): v3.yaw = vm.yaw; v3.tilt = vm.tilt; v3.target = vm.target; v3.dist = vm.dist; v3.aim() # keep looking from the same side
 		vm.stop(); show_reshape(false)
 # A new shape and the collision that goes with it are one step in the history.
 func commit_shape(what: String, n: Node, before: Dictionary) -> void:
