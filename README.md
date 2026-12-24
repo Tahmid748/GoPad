@@ -13,12 +13,10 @@ Unofficial: not affiliated with or endorsed by the Godot Foundation.
 
 ## Install
 
-There is no release to download yet. When there is, it will be on the [Releases](https://github.com/Tahmid748/GoPad/releases) page. Until then you can [build the app yourself](DEVELOPING.md#build-the-app).
-
-| | File | You need | How |
-|---|---|---|---|
-| **Android** | `GoPad.apk` | Android 7 or newer, 64-bit ARM | Open the file on your device and allow the install |
-| **iPhone, iPad** | `GoPad.ipa` | iOS or iPadOS 15 or newer, and a computer | The file is not signed. Sideloadly or a similar app puts it on your device with your Apple ID. With a free Apple ID it normally stops opening after 7 days, until you install it again |
+| | You need | How |
+|---|---|---|
+| **Android** | Android 7 or newer, 64-bit ARM, and a computer | [Build the APK yourself](DEVELOPING.md#android) with one command. There is no APK to download |
+| **iPhone, iPad** | iOS or iPadOS 15 or newer, and a computer | Download `GoPad.ipa` from [Releases](https://github.com/Tahmid748/GoPad/releases) and put it on your device with Sideloadly or a similar app, using your Apple ID. With a free Apple ID it normally stops opening after 7 days, until you install it again. If there is no release yet, [build it yourself](DEVELOPING.md#iphone-and-ipad) |
 
 GoPad Engine is free to build and sideload. A paid App Store version is planned for people who want easy installation and automatic updates. It will have the same features.
 

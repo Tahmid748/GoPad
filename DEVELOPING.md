@@ -13,11 +13,40 @@ The apps are Godot 4.8, compiled from source with small patches, with GoPad Engi
 
 ### Android
 
-`bash android/build.sh` makes `android/out/GoPad.apk` on a Windows, Linux or Mac computer. What it needs is listed at the top of that file. Copy the APK to the device and tap it, or run `adb install -r android/out/GoPad.apk`.
+Works on Windows, Linux and Mac. The first build compiles all of Godot, so it takes a while.
 
-`bash android/build.sh app` packs the app again without building Godot, for changes to the interface.
+1. Install these:
+   - Git. On Windows, run every command below in Git Bash, which comes with it.
+   - Python 3, then `python -m pip install scons`.
+   - JDK 17.
+   - The Android SDK. The easiest way is [Android Studio](https://developer.android.com/studio): in its SDK Manager, under **SDK Tools**, tick **Android SDK Command-line Tools (latest)**.
+2. Tell the build where the SDK is, for example:
 
-The APK is signed with that computer's own debug key, which is fine for testing but not for a release: Android only updates an app when the key is the same.
+   ```sh
+   export ANDROID_HOME="$HOME/AppData/Local/Android/Sdk"   # Windows
+   export ANDROID_HOME="$HOME/Android/Sdk"                 # Linux
+   export ANDROID_HOME="$HOME/Library/Android/sdk"         # Mac
+   ```
+3. Accept Google's licenses, so the build can fetch the other parts it needs: run `sdkmanager --licenses`, which is in `$ANDROID_HOME/cmdline-tools/latest/bin` (`sdkmanager.bat` on Windows).
+4. Get the code with Git, not as a ZIP, because the build takes its version number from Git:
+
+   ```sh
+   git clone https://github.com/Tahmid748/GoPad.git
+   cd GoPad
+   ```
+5. Build it:
+
+   ```sh
+   export GODOT_SRC=C:/gopad-godot   # Windows only: Godot's code needs a short path there
+   bash android/build.sh
+   ```
+
+   If your Python is called `python3`, put `PYTHON=python3` before `bash`.
+6. Copy `android/out/GoPad.apk` to your device and tap it, or run `adb install -r android/out/GoPad.apk`.
+
+**To update:** `git pull`, then `bash android/build.sh app`, which packs the app again without building Godot. If `ios/engine.patch` or anything in `android/` other than `android/app` changed, delete Godot's folder (`GODOT_SRC`, or `android/out/godot`) and do step 5 again.
+
+The APK is signed with your computer's own debug key. Android only updates an app when the key is the same, so keep building on the same computer. An APK from another one won't install over yours, and **removing the app first can remove your projects**.
 
 ### iPhone and iPad
 
