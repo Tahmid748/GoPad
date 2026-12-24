@@ -8,7 +8,7 @@ const Line := preload("res://addons/gopad/editors/anim_line.gd")
 const Watch := preload("res://addons/gopad/editors/anim_watch.gd")
 const Panel_ := preload("res://addons/gopad/editors/anim_panel.gd")
 const EASES := [["Smooth", -2.0], ["Straight", 1.0], ["Jump", 100000.0], ["Ease in", 2.0], ["Ease out", .5]]
-const HIGH := 300.0
+static func high() -> float: return 224.0 if UI.wide else 300.0
 var pose := Pose.new()
 var line: Control = Line.new()
 var watch: Node
@@ -29,7 +29,7 @@ var shut := false
 var kb := 0.0
 var speaker := AudioStreamPlayer.new()
 
-func dock() -> float: return HIGH
+func dock() -> float: return high()
 func stays(_n: Node) -> bool: return true
 func both_views() -> bool: return true
 func rest() -> void: pose.rest()
@@ -49,7 +49,7 @@ func stop() -> void:
 func layout() -> void:
 	var b := UI.box(UI.PANEL, 20, 12, 8); b.corner_radius_bottom_left = 0; b.corner_radius_bottom_right = 0; b.content_margin_bottom = maxf(8 * UI.S, UI.safe_bottom(shell)); dock_p.add_theme_stylebox_override("panel", b)
 	kb = UI.keyboard_height(shell); looks = ""; fill(); settle(); settle.call_deferred()
-func settle() -> void: dock_p.size = Vector2(size.x, HIGH * UI.S); dock_p.position = Vector2(0, size.y - HIGH * UI.S)
+func settle() -> void: dock_p.size = Vector2(size.x, high() * UI.S); dock_p.position = Vector2(0, size.y - high() * UI.S)
 func fit() -> void: line.fit()
 
 # ---- The animation ----
@@ -373,6 +373,7 @@ func fill() -> void:
 		foot.add_child(words); words.text = "  " + ("Tap a dot to change it, or drag it to another time" if rows() else "Move the red marker, then move something in the level" if recording else "Tap Record, then move things in the level")
 	if clip and k < 0: foot.add_child(UI.button("Paste", "keep", paste_key, "fill"))
 	for z in [["minus", 1 / 1.5, "Show more time"], ["plus", 1.5, "Show less time"]]: var b := UI.button("", z[0], line.zoom.bind(z[1])); b.tooltip_text = z[2]; foot.add_child(b)
+	for x in [head, foot]: UI.squeeze(x, size.x - 24 * UI.S)
 
 static func same_ease(a: float, b: float) -> bool: return a > 1000 if b > 1000 else a < 0 if b < 0 else is_equal_approx(a, 1) if b == 1 else a > 1 and a <= 1000 if b > 1 else a >= 0 and a < 1
 func said_key(a: Animation, r: Dictionary, k: int) -> String:

@@ -12,7 +12,14 @@ func open_panel() -> void:
 	add_child(panel); panel.minimum_size_changed.connect(place.call_deferred); resized.connect(place.call_deferred)
 func fill(rows: Array) -> void:
 	for c in panel.get_children(): panel.remove_child(c); c.queue_free()
-	panel.add_child(UI.row(rows, true)); place.call_deferred()
+	var all := UI.row(rows, true)
+	if UI.phone: # short of height too: the rows scroll once they fill half the screen
+		for b in all.find_children("*", "BaseButton", true, false): b.mouse_filter = MOUSE_FILTER_PASS
+		var s := ScrollContainer.new(); s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; s.scroll_deadzone = int(10 * UI.S); all.size_flags_horizontal = SIZE_EXPAND_FILL; s.add_child(all); panel.add_child(s)
+		for r in all.get_children(): UI.squeeze(r, size.x - 44 * UI.S)
+		s.custom_minimum_size.y = minf(all.get_combined_minimum_size().y, size.y * (.56 if UI.wide else .46)); all.minimum_size_changed.connect(func(): s.custom_minimum_size.y = minf(all.get_combined_minimum_size().y, size.y * (.56 if UI.wide else .46)))
+	else: panel.add_child(all)
+	place.call_deferred()
 func place() -> void:
 	if not is_inside_tree(): return
 	keys = UI.keyboard_height(self); panel.size = Vector2(minf(size.x - 24 * UI.S, 1120 * UI.S), 0)

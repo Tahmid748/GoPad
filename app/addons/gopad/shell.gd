@@ -36,6 +36,9 @@ var level_view := [] # where you were looking in the level before Make
 var playing: Control
 var back_b: Button
 var stage: Control
+var hud: Control # the buttons and panels over the level, clear of a phone's island
+var layout := "" # which arrangement is up: "" for iPads and PCs, "tall" or "wide" for phones
+var add_page := [] # what Add last showed, to lay it out again when the phone turns
 var hidden_ui := []
 var flat := false
 var side_kind := ""
@@ -84,6 +87,7 @@ func _ready() -> void:
 		if v != vm: v.picked.connect(select); v.add_wanted.connect(func(p): add_at = p; open_add())
 		v.committed.connect(commit_shape if v == vm else commit); v.undo_wanted.connect(undo); v.redo_wanted.connect(redo)
 		v.touched.connect(func(): tray.hide(); toast_l.hide(); grab_focus())
+	hud = Control.new(); hud.set_anchors_preset(PRESET_FULL_RECT); hud.mouse_filter = MOUSE_FILTER_IGNORE; stage.add_child(hud)
 	vm.hide(); vm.changed.connect(refresh); vm.refused.connect(toast); vm.other_wanted.connect(func(n): select(v3.top_object(n)); reshape(n)); vm.paint_wanted.connect(func(): var n: Node = vm.sel if vm.sel else sel; end_reshape(); select(v3.top_object(n)); if load(PAINT).can(sel, root()): open_editor(PAINT, sel)); vm.snapped.connect(func(on): v3.snap = on; v2.snap = on)
 	focus_mode = FOCUS_ALL; add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	build(); set_flat(false)
@@ -143,23 +147,23 @@ func on_scene_changed(r: Node) -> void:
 func build() -> void:
 	pill = UI.button("", "down", func(): tray.visible = not tray.visible; if tray.visible: fill_tray())
 	pill.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT; pill.add_theme_font_override("font", UI.font(true))
-	stage.add_child(place(card([pill]), PRESET_CENTER_TOP, Vector2(0, 12)))
-	play_b = UI.button("Play", "play", func(): if made != "": finish_making() elif EditorInterface.is_playing_scene(): EditorInterface.stop_playing_scene() else: play(), "main"); stage.add_child(place(card([play_b]), PRESET_TOP_RIGHT, Vector2(-12, 12)))
+	hud.add_child(place(card([pill]), PRESET_CENTER_TOP, Vector2(0, 12)))
+	play_b = UI.button("Play", "play", func(): if made != "": finish_making() elif EditorInterface.is_playing_scene(): EditorInterface.stop_playing_scene() else: play(), "main"); hud.add_child(place(card([play_b]), PRESET_TOP_RIGHT, Vector2(-12, 12)))
 	undo_b = UI.button("", "undo", undo); undo_b.tooltip_text = "Undo"; redo_b = UI.button("", "redo", redo); redo_b.tooltip_text = "Redo"
 	for b in [undo_b, redo_b]: b.custom_minimum_size = Vector2(46, 44) * UI.S
-	undo_card = place(card([undo_b, redo_b]), PRESET_TOP_LEFT, Vector2(12, 12)); stage.add_child(undo_card)
+	undo_card = place(card([undo_b, redo_b]), PRESET_TOP_LEFT, Vector2(12, 12)); hud.add_child(undo_card)
 	add_b = UI.button("", "plus", func(): add_at = Vector2(-1, -1); open_add(), "main"); add_b.custom_minimum_size = Vector2(56, 56) * UI.S
-	stage.add_child(place(card([add_b]), PRESET_BOTTOM_RIGHT, Vector2(-12, -12)))
-	bar = place(PanelContainer.new(), PRESET_CENTER_BOTTOM, Vector2(0, -12)); stage.add_child(bar)
-	side = PanelContainer.new(); stage.add_child(side); side.hide()
-	side_tab = UI.button("", "nodes", func(): if side_open: close_side() else: open_side("nodes")); side_tab.tooltip_text = "Nodes"; stage.add_child(side_tab)
+	hud.add_child(place(card([add_b]), PRESET_BOTTOM_RIGHT, Vector2(-12, -12)))
+	bar = place(PanelContainer.new(), PRESET_CENTER_BOTTOM, Vector2(0, -12)); hud.add_child(bar)
+	side = PanelContainer.new(); hud.add_child(side); side.hide()
+	side_tab = UI.button("", "nodes", func(): if side_open: close_side() else: open_side("nodes")); side_tab.tooltip_text = "Nodes"; hud.add_child(side_tab)
 	var edge := UI.box(UI.PANEL, 16, 4, 4); edge.corner_radius_top_left = 0; edge.corner_radius_bottom_left = 0
 	for s in ["normal", "hover", "pressed"]: side_tab.add_theme_stylebox_override(s, edge)
 	side_tab.size = Vector2(46, 76) * UI.S
-	settings = preload("res://addons/gopad/settings_panel.gd").new(); settings.shell = self; stage.add_child(settings); settings.hide()
+	settings = preload("res://addons/gopad/settings_panel.gd").new(); settings.shell = self; hud.add_child(settings); settings.hide()
 	settings.closed.connect(func(): settings.hide(); settings.full = false; settings.give_back(); refresh())
-	find_b = place(card([UI.button("Back to the object", "fit", func(): sight().find(); find_b.hide(), "main")]), PRESET_CENTER_TOP, Vector2(0, 200)); stage.add_child(find_b); find_b.hide()
-	tray = place(PanelContainer.new(), PRESET_CENTER_TOP, Vector2(0, 80)); stage.add_child(tray); tray.hide()
+	find_b = place(card([UI.button("Back to the object", "fit", func(): sight().find(); find_b.hide(), "main")]), PRESET_CENTER_TOP, Vector2(0, 200)); hud.add_child(find_b); find_b.hide()
+	tray = place(PanelContainer.new(), PRESET_CENTER_TOP, Vector2(0, 80)); hud.add_child(tray); tray.hide()
 	code = preload("res://addons/gopad/script_view.gd").new(); stage.add_child(code); code.hide()
 	code.closed.connect(func(): code.hide(); refresh()); code.play_wanted.connect(play); code.saved.connect(live.script)
 	sheet = ColorRect.new(); sheet.color = Color(0, 0, 0, .5); sheet.set_anchors_preset(PRESET_FULL_RECT); stage.add_child(sheet); sheet.hide()
@@ -172,7 +176,7 @@ func build() -> void:
 	playing = ColorRect.new(); playing.color = UI.PANEL; playing.set_anchors_preset(PRESET_FULL_RECT); stage.add_child(playing); stage.move_child(playing, v2.get_index() + 1); playing.hide()
 	var c := CenterContainer.new(); c.set_anchors_preset(PRESET_FULL_RECT); playing.add_child(c)
 	c.add_child(UI.label("Starting your game...", 22, UI.SUB))
-	toast_l = place(card([UI.label("")]), PRESET_CENTER_TOP, Vector2(0, 82)); toast_l.mouse_filter = MOUSE_FILTER_IGNORE; toast_l.get_child(0).mouse_filter = MOUSE_FILTER_IGNORE; stage.add_child(toast_l); toast_l.hide()
+	toast_l = place(card([UI.label("")]), PRESET_CENTER_TOP, Vector2(0, 82)); toast_l.mouse_filter = MOUSE_FILTER_IGNORE; toast_l.get_child(0).mouse_filter = MOUSE_FILTER_IGNORE; hud.add_child(toast_l); toast_l.hide()
 	back_b = UI.button("GoPad", "back", func(): cover(true); on_scene_changed(root()), "main"); add_child(place(back_b, PRESET_BOTTOM_RIGHT, Vector2(-16, -40))); back_b.hide()
 	resized.connect(arrange); arrange()
 
@@ -181,26 +185,62 @@ func card(kids: Array) -> PanelContainer:
 func place(c: Control, preset: int, off: Vector2) -> Control:
 	c.set_anchors_preset(preset); off *= UI.S
 	c.grow_horizontal = {PRESET_CENTER_TOP: GROW_DIRECTION_BOTH, PRESET_CENTER_BOTTOM: GROW_DIRECTION_BOTH, PRESET_TOP_RIGHT: GROW_DIRECTION_BEGIN, PRESET_BOTTOM_RIGHT: GROW_DIRECTION_BEGIN}.get(preset, GROW_DIRECTION_END)
-	c.grow_vertical = GROW_DIRECTION_BEGIN if preset in [PRESET_CENTER_BOTTOM, PRESET_BOTTOM_RIGHT] else GROW_DIRECTION_END
+	c.grow_vertical = GROW_DIRECTION_BEGIN if preset in [PRESET_CENTER_BOTTOM, PRESET_BOTTOM_RIGHT, PRESET_BOTTOM_LEFT] else GROW_DIRECTION_END
 	c.offset_left = off.x; c.offset_right = off.x; c.offset_top = off.y; c.offset_bottom = off.y
 	return c
+# The screen without a phone's island, in the same points as everything on it.
+func area() -> Vector2: return Vector2(size.x - (hud.offset_left - hud.offset_right), size.y - hud.offset_top)
+# How tall a pop-up page's content may be. gap is what stays free on iPads and PCs, less on a phone.
+func room_y(gap: float, tight := 84.0) -> float: return area().y - maxf(UI.keyboard_height(self), UI.safe_bottom(self)) - tight * UI.S if UI.phone else size.y - UI.keyboard_height(self) - gap * UI.S
+
+# Phones are told apart by the space there is, so an iPhone, a narrow window and iPhone Mode all get the same layout.
+func look_at_screen() -> void:
+	UI.phone = minf(size.x, size.y) < 600 * UI.S; UI.wide = UI.phone and size.x > size.y; var e := UI.safe_edges(self)
+	hud.offset_left = e[0]; hud.offset_top = e[1]; hud.offset_right = -e[2]
+	var now := "wide" if UI.wide else "tall" if UI.phone else ""
+	if now == layout: return
+	layout = now; var tall := now == "tall"; tray.hide()
+	for c in [pill.get_parent().get_parent(), undo_card, tray]: c.set_anchors_and_offsets_preset(PRESET_TOP_LEFT)
+	place(pill.get_parent().get_parent(), PRESET_TOP_LEFT if tall else PRESET_CENTER_TOP, Vector2(12 if tall else 0, 12))
+	place(undo_card, PRESET_BOTTOM_LEFT if tall else PRESET_TOP_LEFT, Vector2(12, -12 if tall else 12))
+	place(tray, PRESET_CENTER_TOP, Vector2(0, 72 if UI.phone else 80))
+	pill.clip_text = tall; pill.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS if tall else TextServer.OVERRUN_NO_TRIMMING; pill.custom_minimum_size.x = (200 if tall else 46) * UI.S
+	for c in [pill.get_parent().get_parent(), undo_card]: c.reset_size()
+	var edge := UI.box(UI.PANEL, 16, 4, 4)
+	if not UI.wide: edge.corner_radius_top_left = 0; edge.corner_radius_bottom_left = 0
+	for s in ["normal", "hover", "pressed"]: side_tab.add_theme_stylebox_override(s, edge)
+	if code: code.fit_bar()
+	refresh.call_deferred()
+	if sheet.visible and add_page: open_add.callv.call_deferred(add_page)
+
 func arrange() -> void:
+	if tray == null or sheet == null: return
+	look_at_screen()
 	var held: float = editor.dock() * UI.S if editor else 0.0; var low := maxf(12 * UI.S, UI.safe_bottom(self)) + held
-	for c in [bar, add_b.get_parent().get_parent()]: c.offset_bottom = -low; c.offset_top = -low
+	for c in [bar, add_b.get_parent().get_parent()] + ([undo_card] if layout == "tall" else []): c.offset_bottom = -low; c.offset_top = -low
 	fit_bar()
+	place_side(side_t)
 	var m := 12 * UI.S; var narrow := size.x < 700 * UI.S
 	var h := minf(size.y - 180 * UI.S - held, size.y - 92 * UI.S - UI.keyboard_height(self))
+	if UI.phone: h = area().y - (8 if UI.wide else 150) * UI.S - maxf(UI.safe_bottom(self), UI.keyboard_height(self))
 	side.size = Vector2(310 * UI.S, h); place_side(side_t)
 	var w := 360 * UI.S
 	settings.size = Vector2(minf(w, size.x - m * 2), h if not narrow else size.y * .5); settings.position = Vector2(size.x - settings.size.x - m, 80 * UI.S if not narrow else size.y * .5 - 84 * UI.S)
+	if UI.phone: # Settings: a sheet from below, or a panel on the right when the phone lies sideways
+		var all := area(); var gap := 8 * UI.S; var kb := UI.keyboard_height(self); var floor_y := all.y - (kb + gap if kb > 0 else maxf(gap, UI.safe_bottom(self)))
+		settings.size = Vector2(340 * UI.S, floor_y - gap) if UI.wide else Vector2(all.x - gap * 2, minf(all.y * .48, floor_y - 76 * UI.S))
+		settings.position = Vector2(all.x - settings.size.x - gap, floor_y - settings.size.y)
 	if v2 and not v2.fitted: v2.fit()
 	if sheet and sheet.get_child_count():
-		sheet.get_child(0).offset_bottom = -UI.keyboard_height(self)
+		var in_c: Control = sheet.get_child(0); in_c.offset_bottom = -UI.keyboard_height(self)
+		if UI.phone: in_c.offset_bottom = -maxf(UI.keyboard_height(self), UI.safe_bottom(self)); in_c.offset_left = hud.offset_left; in_c.offset_top = hud.offset_top; in_c.offset_right = hud.offset_right
 		for c in sheet.get_child(0).get_children(): if c.has_method("fit"): c.fit()
 
 func toast(t: String) -> void:
-	var low := (142 if vm.visible and made != "" else 82) * UI.S; toast_l.offset_bottom += low - toast_l.offset_top; toast_l.offset_top = low # clear of the switch in Make
-	toast_l.get_child(0).get_child(0).text = t; toast_l.show(); toast_t = Time.get_ticks_msec() + 1700
+	var low := (142 if vm.visible and (made != "" or layout == "tall") else 82) * UI.S; toast_l.offset_bottom += low - toast_l.offset_top; toast_l.offset_top = low # clear of the switch in Make
+	var l: Label = toast_l.get_child(0).get_child(0); l.autowrap_mode = TextServer.AUTOWRAP_OFF; l.custom_minimum_size.x = 0; l.text = t
+	if UI.phone and l.get_combined_minimum_size().x > area().x - 40 * UI.S: l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size.x = area().x - 40 * UI.S
+	toast_l.reset_size(); toast_l.show(); toast_t = Time.get_ticks_msec() + 1700
 
 func sight() -> Control: return vm if vm.visible else v3
 func _process(_d: float) -> void:
@@ -236,6 +276,7 @@ func send_shape() -> void:
 	var k: float = frame.k if frame else 1.0; var spots := []
 	for c in [pill.get_parent().get_parent(), play_b.get_parent().get_parent(), tray, toast_l]:
 		if c.is_visible_in_tree(): var r: Rect2 = c.get_global_rect(); spots.append([r.position.x * k, r.position.y * k, r.size.x * k, r.size.y * k, (22 if c == tray else 18) * UI.S * k])
+	if frame and frame.island().size.x > 0: var i: Rect2 = frame.island(); spots.append([i.position.x * k, i.position.y * k, i.size.x * k, i.size.y * k, minf(i.size.x, i.size.y) / 2 * k])
 	var now := [frame.list[frame.index].corner * k if frame else 0.0, spots]
 	if now != sent_shape: sent_shape = now; live.send("shape", now)
 
@@ -249,8 +290,10 @@ func fill_tray() -> void:
 	if EditorInterface.is_playing_scene():
 		tabs.push_front(UI.button("Game", "play", show_game.bind(true), "on" if in_game else "fill"))
 		if in_game: UI.style(a, "fill"); UI.style(b, "fill"); UI.style(m, "fill")
-	for x in tabs: x.size_flags_horizontal = SIZE_EXPAND_FILL
-	var g := GridContainer.new(); g.columns = 4
+	for x in tabs:
+		x.size_flags_horizontal = SIZE_EXPAND_FILL
+		if UI.phone and tabs.size() > 3: x.icon = null # four with pictures are too wide
+	var g := GridContainer.new(); g.columns = 5 if UI.wide else 4
 	for t in [["New scene", "plus", open_files.bind(true)], ["Files", "folder", open_files], ["Scripts", "code", open_side.bind("scripts")],
 			["Save", "save", func(): save(); toast("Saved")], ["Full Godot", "godot", func(): tray.hide(); cover(false)]]:
 		if frame and t[0] == "Full Godot": continue
@@ -308,13 +351,13 @@ func show_reshape(on: bool) -> void:
 func open_editor(path: String, n: Node) -> void:
 	close_editor(); end_reshape(); tray.hide()
 	if settings.visible: settings.closed.emit()
-	var e: Control = load(path).new(); e.shell = self; e.node = n; e.set_anchors_preset(PRESET_FULL_RECT); e.mouse_filter = MOUSE_FILTER_IGNORE; stage.add_child(e); stage.move_child(e, bar.get_index())
+	var e: Control = load(path).new(); e.shell = self; e.node = n; e.set_anchors_preset(PRESET_FULL_RECT); e.mouse_filter = MOUSE_FILTER_IGNORE; hud.add_child(e); hud.move_child(e, bar.get_index())
 	var why: String = e.start()
 	if why != "": e.queue_free(); toast(why); return
 	close_side(); editor = e; v3.guest = e; v2.guest = e; arrange(); refresh()
 func close_editor() -> void:
 	if editor == null: return
-	var e := editor; editor = null; v3.guest = null; v2.guest = null; e.stop(); stage.remove_child(e); e.queue_free(); arrange(); refresh()
+	var e := editor; editor = null; v3.guest = null; v2.guest = null; e.stop(); hud.remove_child(e); e.queue_free(); arrange(); refresh()
 
 # ---- Making a 3D object ----
 func open_make() -> void: show_sheet(make_ui); make_ui.home()
@@ -364,7 +407,7 @@ func add_shape(shape: String) -> void: # another part, on top of what is there
 	else: var b: AABB = v3.bounds(root()); n.position = Vector3(b.get_center().x, b.end.y + half, b.get_center().z) if b.size != Vector3.ZERO else n.position
 	insert("Add " + shape, n, root(), [])
 func look_play() -> void:
-	var p := was_playing; play_b.text = "Save" if made != "" else "Stop" if p else "Play"; play_b.icon = UI.icon("keep" if made != "" else "stop" if p else "play")
+	var p := was_playing; play_b.text = "Save" if made != "" else "Stop" if p else "Play"; play_b.icon = UI.icon("keep" if made != "" else "stop" if p else "play"); play_b.get_parent().get_parent().reset_size()
 
 # ---- Selecting and changing ----
 func select(n: Node) -> void:
@@ -378,15 +421,45 @@ func select(n: Node) -> void:
 # Keeps the bar on the screen and off the + button: icons only when it is too wide, and + moves up when they would touch.
 func fit_bar() -> void:
 	var plus: Control = add_b.get_parent().get_parent(); var room := size.x - 24 * UI.S; var w := bar.get_combined_minimum_size().x
-	if bar.visible and not vm.visible:
+	if UI.phone: bar.reset_size()
+	elif bar.visible and not vm.visible:
 		var all := bar.find_children("*", "Button", true, false); all.reverse()
 		for b: Button in all:
 			if w <= room: break
 			if b.text != "" and b.icon: var had := b.get_minimum_size().x; b.tooltip_text = b.text; b.text = ""; w -= had - b.get_minimum_size().x # the bar itself only knows next frame
 		bar.reset_size()
-	var touching: bool = bar.visible and size.x / 2 + w / 2 > size.x - plus.get_combined_minimum_size().x - 24 * UI.S
+	var touching: bool = bar.visible and area().x / 2 + w / 2 > area().x - plus.get_combined_minimum_size().x - 24 * UI.S
 	var low: float = -bar.offset_bottom + (bar.get_combined_minimum_size().y + 10 * UI.S if touching else 0.0)
 	plus.offset_bottom = -low; plus.offset_top = -low
+	if layout == "tall": undo_card.offset_bottom = -low; undo_card.offset_top = -low
+
+# A phone's bar: a small word under every picture. It slides when there are more than fit, and Done stays put.
+func phone_bar(kids: Array) -> Control:
+	if kids.size() == 1 and kids[0] is BoxContainer and kids[0].vertical: # rows of colors above the tools
+		var rows: Array = kids[0].get_children(); for r in rows: kids[0].remove_child(r)
+		kids[0].queue_free(); var colors := UI.slide(rows[0]); for b in rows[0].get_children(): b.custom_minimum_size = Vector2(44, 40) * UI.S; if b.text != "": b.text = ""; b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var under: Array = rows[1].get_children(); for k in under: rows[1].remove_child(k)
+		rows[1].queue_free(); return UI.row([colors, phone_bar(under)], true)
+	var title: Label = null; var tools := HBoxContainer.new(); var last: Button = null; tools.add_theme_constant_override("separation", int(2 * UI.S)); tools.alignment = BoxContainer.ALIGNMENT_CENTER
+	for k in kids:
+		if k is Label: title = k; continue
+		if k == kids[-1] and vm.visible: last = k; continue
+		tools.add_child(UI.small(k))
+	var line := UI.row([UI.slide(tools)]); line.get_child(0).visible = tools.get_child_count() > 0; line.alignment = BoxContainer.ALIGNMENT_CENTER; if last: UI.small(last).custom_minimum_size.x = 58 * UI.S; line.add_child(last)
+	if title: line.set_meta("title", title.get_combined_minimum_size().x if UI.wide else UI.font(true).get_string_size(title.text.strip_edges(), HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * UI.S)).x + 8 * UI.S)
+	var out: Control = line
+	if title and UI.wide: line.add_child(title); line.move_child(title, 0)
+	elif title: title.text = title.text.strip_edges(); title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; title.add_theme_font_size_override("font_size", int(14 * UI.S)); title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; out = UI.row([title, line], true); out.add_theme_constant_override("separation", 0)
+	line.set_meta("tools", tools); line.ready.connect(func(): fit_phone_bar(line)); return out
+func fit_phone_bar(line: Control) -> void: # as wide as its tools, up to the screen
+	if not is_instance_valid(line) or not line.is_inside_tree(): return
+	var rest := 0.0
+	for c in line.get_children(): if not c is ScrollContainer: rest += c.get_combined_minimum_size().x + 6 * UI.S
+	# All of them side by side if there is room. If not, one is cut in half at the edge, so it shows that there is more.
+	var tools: Control = line.get_meta("tools"); var room := area().x - 40 * UI.S - rest; var n := tools.get_child_count(); var least := 42 * UI.S; tools.add_theme_constant_override("separation", 0)
+	var each := clampf(room / maxi(n, 1), least, 60 * UI.S) if n * least <= room else room / (floorf(room / (50 * UI.S) - .5) + .5)
+	for b in tools.get_children(): b.custom_minimum_size.x = floorf(each)
+	line.custom_minimum_size.x = minf(maxf(tools.get_combined_minimum_size().x + rest, line.get_meta("title", 0.0)), area().x - 32 * UI.S); bar.reset_size(); fit_bar()
 
 func refresh() -> void:
 	if bar == null: return
@@ -395,7 +468,7 @@ func refresh() -> void:
 	pill.text = "Make" if made != "" else String(r.name) if r else "No level open"; look_play()
 	if editor: editor.refresh()
 	for c in bar.get_children(): bar.remove_child(c); c.queue_free()
-	if vm.visible: bar.show(); bar.add_child(UI.row(preload("res://addons/gopad/model/model_bar.gd").tools(vm, end_reshape))); bar.reset_size(); vm.overlay.queue_redraw(); fit_bar(); return
+	if vm.visible: bar.show(); var tools: Array = preload("res://addons/gopad/model/model_bar.gd").tools(vm, end_reshape); bar.add_child(phone_bar(tools) if UI.phone else UI.row(tools)); bar.reset_size(); vm.overlay.queue_redraw(); fit_bar(); return
 	bar.visible = is_instance_valid(sel) and sel.is_inside_tree() and r != null and not in_game and editor == null
 	if bar.visible:
 		var kids: Array = [UI.label("  " + String(sel.name) + "  ", 16, UI.INK, true)]
@@ -408,11 +481,14 @@ func refresh() -> void:
 				if COLLIDE.can(sel, r): kids.append(UI.button("Collision", "wrap", open_editor.bind("res://addons/gopad/editors/collide.gd", sel)))
 				if ResourceLoader.exists(PAINT) and load(PAINT).can(sel, r): kids.append(UI.button("Paint", "brush", open_editor.bind(PAINT, sel)))
 			if made == "": kids.append(UI.button("Script", "code", edit_script))
-			if sel != r: kids.append_array([UI.button("Copy", "copy", copy), UI.button("", "lock", lock), UI.button("", "trash", remove)])
-		bar.add_child(UI.row(kids)); bar.reset_size()
+			if sel != r: kids.append_array([UI.button("Copy", "copy", copy), UI.button("Lock" if UI.phone else "", "lock", lock), UI.button("Delete" if UI.phone else "", "trash", remove)])
+		bar.add_child(phone_bar(kids) if UI.phone else UI.row(kids)); bar.reset_size()
 		fit_bar()
 		if settings.visible and settings.node != sel: settings.show_node(sel)
 		else: settings.refresh()
+	if UI.phone: # a panel beside the level needs the room of what it would half cover
+		var beside: bool = UI.wide and settings.visible; pill.get_parent().get_parent().visible = not beside
+		if beside or (UI.wide and side_open): bar.hide()
 	if not bar.visible: fit_bar()
 	if side.visible and side_kind == "nodes": fill_nodes()
 	v3.overlay.queue_redraw(); v2.overlay.queue_redraw()
@@ -512,7 +588,17 @@ func open_settings() -> void:
 	tray.hide()
 	if sel == null: toast("Select something first"); return
 	if settings.visible: settings.closed.emit(); return
+	if UI.phone: close_side()
 	settings.show(); arrange(); settings.show_node(sel); refresh()
+	if UI.phone: bring_in()
+# Settings covers part of a phone, so slide the object into the part you can still see.
+func bring_in() -> void:
+	var v := view(); var p: Vector2; var top := hud.offset_top + 70 * UI.S
+	var free := Rect2(hud.offset_left, top, settings.position.x, area().y - 90 * UI.S) if UI.wide else Rect2(0, top, size.x, settings.position.y - 70 * UI.S)
+	if flat and sel is CanvasItem: p = v2.rect_of(sel).get_center()
+	elif not flat and sel is Node3D and not v3.cam.is_position_behind(v3.bounds(sel).get_center()): p = v3.cam.unproject_position(v3.bounds(sel).get_center())
+	else: return
+	if not free.grow(-24 * UI.S).has_point(p): v.pan(free.get_center() - p)
 
 func open_side(kind: String) -> void:
 	tray.hide()
@@ -540,12 +626,15 @@ func slide_side(out: bool) -> void:
 	if side_move: side_move.kill()
 	side_move = create_tween(); side_move.tween_method(place_side, side_t, 1.0 if out else 0.0, .18).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	if not out: side_move.tween_callback(side.hide)
+	if UI.wide: refresh.call_deferred()
 func close_side() -> void:
 	if side_open: slide_side(false)
 func place_side(t: float) -> void:
 	side_t = t; var m := 12 * UI.S
-	side.position = Vector2(lerpf(-side.size.x - m, m, t), 80 * UI.S)
-	side_tab.position = Vector2(maxf(0, side.position.x + side.size.x), minf(size.y * .5, side.position.y + side.size.y * .5) - side_tab.size.y / 2)
+	side.position = Vector2(lerpf(-side.size.x - m - hud.offset_left, m, t), (8 if UI.wide else 72 if UI.phone else 80) * UI.S)
+	side_tab.position = Vector2(maxf(0, side.position.x + side.size.x), minf(area().y * .5, side.position.y + side.size.y * .5) - side_tab.size.y / 2)
+	if layout == "tall" and editor: side_tab.position.y = minf(side_tab.position.y, area().y + undo_card.offset_top - 160 * UI.S) # clear of Undo, which moves up for the editor
+	if UI.phone: side_tab.visible = not in_game and not vm.visible and not (UI.wide and editor)
 
 # A tap picks a node. Scrolling the list or opening a branch does not.
 var press := {}
@@ -628,8 +717,8 @@ func open_project(d: String) -> void:
 	if good:
 		var args := ["--editor", "--path", d, "--screen", str(get_window().current_screen)]
 		if "--gopad-test" in OS.get_cmdline_user_args(): args.append_array(["--audio-driver", "Dummy"])
-		var own := Array(OS.get_cmdline_user_args()).filter(func(a): return not ["--gopad-window=", "--gopad-ipad", "--gopad-setup=", "--gopad-screen=", "--gopad-projects"].any(func(x): return a.begins_with(x)))
-		if frame: own.append_array(["--gopad-ipad", "--gopad-setup=%d,%d,%d" % [frame.index, frame.scale_pick, int(frame.upright)], "--gopad-screen=%d" % frame.screen])
+		var own := Array(OS.get_cmdline_user_args()).filter(func(a): return not ["--gopad-window=", "--gopad-ipad", "--gopad-iphone", "--gopad-setup=", "--gopad-screen=", "--gopad-projects"].any(func(x): return a.begins_with(x)))
+		if frame: own.append_array(["--gopad-iphone" if frame.phones else "--gopad-ipad", "--gopad-setup=%d,%d,%d" % [frame.index, frame.scale_pick, int(frame.upright)], "--gopad-screen=%d" % frame.screen])
 		pid = OS.create_process(OS.get_executable_path(), args + ["--"] + own)
 	var until := Time.get_ticks_msec() + 180000
 	while pid > 0 and OS.is_process_running(pid) and Time.get_ticks_msec() < until:
@@ -660,8 +749,8 @@ func clear_sheet() -> void:
 		for p in [files_ui, projects_ui, make_ui]: if p.get_parent() == c: c.remove_child(p)
 		sheet.remove_child(c); c.queue_free()
 func show_sheet(p: Control) -> void:
-	tray.hide(); toast_l.hide(); clear_sheet()
-	var c := CenterContainer.new(); c.set_anchors_preset(PRESET_FULL_RECT); c.mouse_filter = MOUSE_FILTER_IGNORE; sheet.add_child(c); c.add_child(p); sheet.show()
+	tray.hide(); toast_l.hide(); clear_sheet(); add_page = []
+	var c := CenterContainer.new(); c.set_anchors_preset(PRESET_FULL_RECT); c.mouse_filter = MOUSE_FILTER_IGNORE; sheet.add_child(c); c.add_child(p); sheet.show(); arrange()
 
 # ---- Adding ----
 func open_nodes() -> void:
@@ -670,14 +759,14 @@ func open_add(tab := "", into: Node = null) -> void:
 	if tab == "": tab = "shapes" if made != "" else "nodes"
 	if root() == null: open_files(true); return
 	var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", UI.box(UI.PANEL, 24, 16, 14))
-	var g := GridContainer.new(); g.columns = clampi(int((size.x - 90 * UI.S) / (126 * UI.S)), 2, 5); var wide := g.columns * 126 * UI.S + 14 * UI.S
+	var g := GridContainer.new(); g.columns = UI.columns(area().x - 48 * UI.S, 2, 6) if UI.phone else clampi(int((size.x - 90 * UI.S) / (126 * UI.S)), 2, 5); var wide := area().x - 48 * UI.S if UI.phone else g.columns * 126 * UI.S + 14 * UI.S
 	var tabs := []
 	for t in ([["Shapes", "shapes"]] if made != "" else []) + [["Nodes", "nodes"], ["Ready-made", "ready"]]: tabs.append(UI.button(t[0], "", open_add.bind(t[1], into), "on" if tab == t[1] else "fill"))
-	var top := UI.row([UI.label("Add", 22, UI.INK, true), UI.gap()] + tabs + [UI.gap(), UI.button("", "x", sheet.hide)])
+	var top := UI.row(([] if UI.phone else [UI.label("Add", 22, UI.INK, true), UI.gap()]) + tabs + [UI.gap(), UI.button("", "x", sheet.hide)])
 	var body: Control
 	if tab == "nodes":
 		body = NodeList.new(); body.setup(self, into if into else root())
-		body.custom_minimum_size = Vector2(wide, minf(size.y - 190 * UI.S, 620 * UI.S))
+		body.custom_minimum_size = Vector2(wide, minf(room_y(190), 620 * UI.S))
 		p.set_script(preload("res://addons/gopad/sheet_fit.gd")); p.body = body; p.shell = self
 	else:
 		if tab == "shapes":
@@ -688,11 +777,11 @@ func open_add(tab := "", into: Node = null) -> void:
 			for f in files("res://", "tscn"):
 				var k := Ops.scene_kind(f)
 				if ClassDB.is_parent_class(k[0], "Node3D") and not k[1] and can_place(f): g.add_child(tile(f.get_file().get_basename().capitalize(), picture(f), add_object.bind(f)))
-		body = UI.scroll(g); body.custom_minimum_size = Vector2(wide, minf(size.y - 190 * UI.S, ceilf(g.get_child_count() / float(g.columns)) * 130 * UI.S))
-	p.add_child(UI.row([top, body], true)); show_sheet(p)
+		body = UI.scroll(g); body.custom_minimum_size = Vector2(wide, minf(room_y(190), ceilf(g.get_child_count() / float(g.columns)) * 130 * UI.S))
+	p.add_child(UI.row([top, body], true)); show_sheet(p); add_page = [tab, into]
 
 func tile(text: String, tex: Texture2D, cb: Callable) -> Button:
-	var b := UI.button("", "", func(): sheet.hide(); cb.call(), "tile"); b.custom_minimum_size = Vector2(120, 122) * UI.S
+	var b := UI.button("", "", func(): sheet.hide(); cb.call(), "tile"); b.custom_minimum_size = UI.tile_size() * UI.S; b.size_flags_horizontal = SIZE_EXPAND_FILL if UI.phone else SIZE_FILL
 	var t := TextureRect.new(); t.texture = tex; t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.set_anchors_preset(PRESET_FULL_RECT); t.offset_bottom = -30 * UI.S; t.offset_top = 6 * UI.S; t.mouse_filter = MOUSE_FILTER_IGNORE; b.add_child(t)
 	var l := UI.label(text, 14); l.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE); l.offset_top = -30 * UI.S; l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; b.add_child(l)
 	return b

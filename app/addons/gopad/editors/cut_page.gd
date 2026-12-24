@@ -37,7 +37,7 @@ func open(s: Control, text: String) -> void:
 	var t := UI.label(text, 22, UI.INK, true); t.size_flags_horizontal = SIZE_EXPAND_FILL; t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	add_child(UI.row([UI.row([t, UI.button("", "x", shell.sheet.hide)]), view, foot], true)); fit(); shell.show_sheet(self); update()
 func fit() -> void:
-	custom_minimum_size = Vector2(minf(shell.size.x - 40 * UI.S, 1000 * UI.S), maxf(260 * UI.S, minf(shell.size.y - 70 * UI.S - UI.keyboard_height(shell), 760 * UI.S))); reset_size.call_deferred()
+	custom_minimum_size = Vector2(minf(shell.area().x - (16 if UI.phone else 40) * UI.S, 1000 * UI.S), maxf(260 * UI.S, minf(shell.room_y(70, 12), 760 * UI.S))); reset_size.call_deferred()
 
 func update(rebuild := true) -> void:
 	if tiles: grid = ((Vector2i(tex.get_size()) + Vector2i(gap, gap)) / (tile + Vector2i(gap, gap))).max(Vector2i.ZERO); view.show_picture(tex, tile, grid, Vector2.ZERO, Vector2(gap, gap))

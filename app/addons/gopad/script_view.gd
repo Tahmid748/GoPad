@@ -63,8 +63,18 @@ func _init() -> void:
 	wait = Timer.new(); wait.one_shot = true; wait.wait_time = .5; wait.timeout.connect(func(): check(); if in_blocks: save()); add_child(wait)
 	draw_keys(); set_typing(false); resized.connect(fit_bar)
 
+var kind := "" # which screen the keys were laid out for
+func shell_kind() -> String: return "wide" if UI.wide else "tall" if UI.phone else ""
 func fit_bar() -> void: # phones have no room for every word
 	var kids := bar.get_child(0).get_children(); var w := size.x / UI.S
+	if (UI.phone and code) and kind != shell_kind(): kind = shell_kind(); code.add_theme_font_size_override("font_size", int((19 if kind == "" else 15) * UI.S)); code.add_theme_constant_override("line_spacing", int((9 if kind == "" else 6) * UI.S)); draw_keys()
+	var up := shell_kind() == "tall"; var home: Control = column if up else bar.get_child(0) # upright, what is wrong gets a line of its own
+	if code and status.get_parent() != home:
+		status.get_parent().remove_child(status); home.add_child(status); home.move_child(status, 1 if up else 3)
+		if up: var pad := StyleBoxEmpty.new(); pad.content_margin_left = 20 * UI.S; pad.content_margin_right = 20 * UI.S; pad.content_margin_bottom = 6 * UI.S; status.add_theme_stylebox_override("normal", pad); var room := UI.gap(); room.name = "Room"; bar.get_child(0).add_child(room); bar.get_child(0).move_child(room, 3)
+		else: status.remove_theme_stylebox_override("normal"); var room := bar.get_child(0).get_node_or_null("Room"); if room: bar.get_child(0).remove_child(room); room.queue_free()
+		bar.get_theme_stylebox("panel").content_margin_left = (8 if up else 14) * UI.S; bar.get_theme_stylebox("panel").content_margin_right = (8 if up else 14) * UI.S; kids = bar.get_child(0).get_children()
+	status.visible = not (up and typing)
 	kids[0].text = "Done" if w > 480 else ""; kids[-1].text = "Play" if w > 600 else ""; title.visible = w > 640
 
 func card(c: Control) -> PanelContainer:
@@ -137,7 +147,7 @@ func from_blocks(t: String) -> void:
 
 func set_typing(on: bool) -> void:
 	typing = on
-	bar.visible = not on; foot.visible = not on
+	bar.visible = not on; foot.visible = not on; status.visible = not (on and UI.phone and not UI.wide)
 	keys.visible = on
 	if on and not predict.on: predict.start(facts())
 	elif not on: predict.stop()
@@ -200,6 +210,8 @@ func play_now() -> void:
 func put(s: String) -> void: code.insert_text_at_caret(s)
 
 func _process(_d: float) -> void:
+	if visible and UI.phone: var e := UI.safe_edges(self); column.offset_left = e[0]; column.offset_top = e[1]; column.offset_right = -e[2]
+	if visible and typing and predict.row: predict.row.visible = not UI.wide or predict.chips.get_child_count() > 0
 	if visible: column.offset_bottom = -maxf(UI.keyboard_height(self), 0.0 if typing else UI.safe_bottom(self) * .6)
 
 func key(text: String, cb: Callable, wide := 1.0, ic := "") -> Button:
@@ -211,10 +223,18 @@ func key(text: String, cb: Callable, wide := 1.0, ic := "") -> Button:
 	return b
 
 func draw_keys() -> void:
-	for c in rows.get_children(): rows.remove_child(c); if c != predict.row: c.queue_free()
-	rows.add_child(predict.row)
+	if predict.row.get_parent(): predict.row.get_parent().remove_child(predict.row)
+	for c in rows.get_children(): rows.remove_child(c); c.queue_free()
+	predict.row.size_flags_horizontal = SIZE_EXPAND_FILL
+	if not UI.wide: rows.add_child(predict.row)
 	var sym := UI.row([])
 	sym.add_child(key("Tab", func(): if predict.best: predict.take(predict.best) else: code.indent_lines(), 1.3))
 	for s in ["(", ")", "\"", ":", "=", ".", "_", ",", "+", "-", "*"]: sym.add_child(key(s, put.bind(s)))
 	for s in ["func", "var", "if", "return"]: sym.add_child(key(s, put.bind(s + " "), 1.7))
-	sym.add_child(key("", close_keyboard, 1.3, "keyboard_down")); rows.add_child(sym)
+	var shut := key("", close_keyboard, 1.3, "keyboard_down")
+	if not UI.phone: sym.add_child(shut); rows.add_child(sym); return
+	# Phones: keys as wide as a finger that slide sideways. On its side, everything shares one row to leave room for code.
+	for b in sym.get_children(): b.custom_minimum_size = Vector2(38 if b.text.length() < 3 else 62, 42) * UI.S
+	shut.custom_minimum_size = Vector2(46, 42) * UI.S; shut.size_flags_horizontal = SIZE_FILL
+	var line := UI.row([UI.slide(sym), shut]); if UI.wide: line.add_child(predict.row); line.move_child(predict.row, 0)
+	rows.add_child(line)

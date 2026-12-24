@@ -5,19 +5,23 @@ extends "res://addons/gopad/files_panel.gd"
 const Pro := preload("res://addons/gopad/project_ops.gd")
 var big := false # the list fills the screen, its other pages don't
 
-func wide() -> float: return shell.size.x - 48 * UI.S if big else super()
+func wide() -> float: return shell.area().x - (16 if UI.phone else 48) * UI.S if big else super()
 func fit() -> void:
 	super()
-	if big and is_instance_valid(body): body.custom_minimum_size.y = shell.size.y - 120 * UI.S - UI.safe_bottom(shell)
+	if big and is_instance_valid(body): body.custom_minimum_size.y = shell.room_y(0, 90) if UI.phone else shell.size.y - 120 * UI.S - UI.safe_bottom(shell)
 func page(title: String, back: Callable, tools: Array, content: Control, foot: Control = null) -> void:
 	big = title == "Projects"; super(title, back, tools, content, foot)
 
+func columns() -> int: return maxi(2, int((shell.area().x - (36 if UI.phone else 90) * UI.S) / ((CARD.x + 12 if not UI.phone else 166.0) * UI.S)))
+const CARD := Vector2(226, 206)
+func card_size() -> Vector2: return Vector2(154, 158) if UI.phone else CARD
+
 func home() -> void:
-	var g := GridContainer.new(); g.columns = maxi(2, int((shell.size.x - 90 * UI.S) / (238 * UI.S)))
+	var g := GridContainer.new(); g.columns = columns(); g.set_meta("cell", true)
 	for x in ["h_separation", "v_separation"]: g.add_theme_constant_override(x, int(12 * UI.S))
 	g.add_child(card("New project", "", UI.icon("plus", 54), kinds, true))
 	for p in Pro.list(): g.add_child(project(p[0], p[1]))
-	page("Projects", Callable(), [UI.button("Open from this PC" if OS.get_name() == "Windows" else "Open from Files", "folder", pick_folder, "fill")], UI.scroll(g))
+	page("Projects", Callable(), [UI.button("Open" if UI.phone else "Open from this PC" if OS.get_name() == "Windows" else "Open from Files", "folder", pick_folder, "fill")], UI.scroll(g))
 
 func project(d: String, at: int) -> Button:
 	var here := d == Pro.here(); var now: bool = here and not shell.choosing; var pic: Texture2D = null; var f := d.path_join(".godot/gopad.png")
@@ -25,7 +29,7 @@ func project(d: String, at: int) -> Button:
 	var b := card(Pro.name_of(d), "Open now" if now else when(at), pic if pic else UI.icon("cube", 54), shell.open_project.bind(d), pic == null)
 	b.set_meta("path", d)
 	if now: b.add_theme_stylebox_override("normal", UI.box(UI.TINT))
-	var m := UI.button("", "more", project_menu.bind(d), "fill"); m.size = Vector2(46, 42) * UI.S; m.position = Vector2(226 - 52, 6) * UI.S; b.add_child(m); return b
+	var m := UI.button("", "more", project_menu.bind(d), "fill"); m.size = Vector2(46, 42) * UI.S; m.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT); m.offset_left = -52 * UI.S; m.offset_right = -6 * UI.S; m.offset_top = 6 * UI.S; m.offset_bottom = 48 * UI.S; b.add_child(m); return b
 
 static func when(t: int) -> String:
 	if t == 0: return "Not opened yet"
@@ -33,7 +37,7 @@ static func when(t: int) -> String:
 	return "Today" if days <= 0 else "Yesterday" if days == 1 else "%d days ago" % days if days < 30 else Time.get_date_string_from_unix_time(t)
 
 func card(text: String, note: String, tex: Texture2D, cb: Callable, small: bool) -> Button:
-	var b := UI.button("", "", cb, "fill"); b.custom_minimum_size = Vector2(226, 206) * UI.S; b.set_meta("name", text)
+	var b := UI.button("", "", cb, "fill"); b.custom_minimum_size = card_size() * UI.S; b.size_flags_horizontal = SIZE_EXPAND_FILL if UI.phone else SIZE_FILL; b.set_meta("name", text)
 	var t := TextureRect.new(); t.texture = tex; t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED if small else TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	t.clip_contents = true; t.set_anchors_and_offsets_preset(PRESET_FULL_RECT); t.offset_left = 8 * UI.S; t.offset_top = 8 * UI.S; t.offset_right = -8 * UI.S; t.offset_bottom = -64 * UI.S; t.mouse_filter = MOUSE_FILTER_IGNORE; b.add_child(t)
 	for l in [[text, 17, UI.INK, true, -60, -34], [note, 14, UI.SUB, false, -35, -12]]:

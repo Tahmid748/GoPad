@@ -67,7 +67,7 @@ func stop() -> void:
 	var v: Control = shell.v3; set_alone(false)
 	if was_at: v.target = was_at[0]; v.dist = was_at[1]; v.yaw = was_at[2]; v.tilt = was_at[3]; v.aim()
 	v.sel = shell.sel if is_instance_valid(shell.sel) else null
-func dock() -> float: return 118
+func dock() -> float: return panel.size.y / UI.S + 8 if UI.phone else 118.0
 func on_saved(_f: String) -> void: for d in docs: d.frozen = d.mesh != null # what is saved stays as it is; go on in a new picture
 
 func refresh() -> void: # undo may have changed what is on the object
@@ -84,6 +84,7 @@ func look() -> void:
 	if not is_inside_tree(): return
 	for c in panel.get_children(): panel.remove_child(c); c.queue_free()
 	panel.add_child(Bar.build(self)); panel.reset_size(); var low := -maxf(12 * UI.S, UI.safe_bottom(shell)); panel.offset_bottom = low; panel.offset_top = low; look_wheel()
+	if UI.phone and shell.editor == self: shell.arrange.call_deferred()
 func toggle(what: String) -> void: open = "" if open == what else what; look()
 func use_tool(t: String) -> void:
 	tool = t; tip.kind = "erase" if t == "erase" else brush
@@ -128,7 +129,7 @@ func look_wheel() -> void: # the same picker as everywhere else
 	wheel_box.get_child(0).get_child(0).show_value(tip.color); fit_wheel()
 func try_color(c: Color) -> void: use_color(c)
 func fit_wheel() -> void:
-	var s: Control = wheel_box.get_child(0); s.custom_minimum_size.y = minf(s.get_child(0).get_combined_minimum_size().y, size.y - 250 * UI.S); wheel_box.reset_size()
+	var s: Control = wheel_box.get_child(0); s.custom_minimum_size.y = minf(s.get_child(0).get_combined_minimum_size().y, size.y - (250 if not UI.wide else 190) * UI.S); wheel_box.offset_top = (12 if UI.wide else 76) * UI.S; wheel_box.reset_size()
 
 func choose_picture() -> void: load("res://addons/gopad/pick_file.gd").pick(shell, "Picture", func(paths: Array): use_picture(paths[0]))
 func use_picture(f: String) -> void:

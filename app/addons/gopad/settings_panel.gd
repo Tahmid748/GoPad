@@ -47,7 +47,9 @@ func show_node(n: Node) -> void:
 	else:
 		give_back()
 		simple(n); var s := UI.scroll(body); s.scroll_deadzone = int(10 * UI.S); s.follow_focus = true; v.add_child(s); soften(body)
-	v.add_child(UI.button("Simple settings" if full else "All settings", "sliders", func(): full = not full; show_node(node), "fill"))
+	var swap := UI.button("Simple settings" if full else "All settings", "sliders", func(): full = not full; show_node(node), "fill")
+	if UI.phone and not full: body.add_child(swap); swap.mouse_filter = MOUSE_FILTER_PASS # below the rest, because a phone has little height
+	else: v.add_child(swap)
 	add_child(v)
 
 # Fingers that start on a button may still scroll the page.

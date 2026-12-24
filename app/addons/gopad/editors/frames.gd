@@ -41,11 +41,11 @@ func edited(n: Node, _p: Array) -> void: if n == node: dress(); if strip: strip.
 
 func build() -> void:
 	var add := [choice("Pictures", "One picture for each frame", "image", add_pictures), choice("Sprite sheet", "One picture with all the frames in it", "grid", add_sheet)]
-	if bare(): strip = null; face = null; fill([UI.row([title(node.name), UI.label("Add the pictures to animate", 16, UI.SUB), UI.gap(), done_button()]), UI.row(add)]); return
+	if bare(): strip = null; face = null; fill([UI.row([title(node.name), UI.label("Add the pictures to animate", 16, UI.SUB), UI.gap(), done_button()]), UI.row(add, UI.phone and not UI.wide)]); return
 	var which := UI.button(String(anim), "down", animations, "fill"); which.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT; which.tooltip_text = "Animations"
 	var rows := [UI.row([title(node.name), UI.label("Animation", 15, UI.SUB), which, UI.button("New", "plus", new_animation), UI.gap(), done_button()])]
 	rows.append_array(file_note(frames()))
-	if count() == 0: strip = null; face = null; rows.append(UI.row(add))
+	if count() == 0: strip = null; face = null; rows.append(UI.row(add, UI.phone and not UI.wide))
 	else:
 		var keep := strip.off if strip else 0.0
 		strip = Strip.new(); strip.ed = self; strip.off = keep; strip.size_flags_horizontal = SIZE_EXPAND_FILL

@@ -2,14 +2,18 @@
 # This file can run inside games, so it is MIT, unlike the rest of GoPad. See LICENSING.md.
 @tool
 extends PanelContainer
-# A stand-in for the iPad's on-screen keyboard. It opens when a text field gets focus.
+# A stand-in for the on-screen keyboard of an iPad or iPhone. It opens when a text field gets focus.
 # Used by iPad Mode and by games playing inside it, so it must not depend on the editor.
 
 const LETTERS := ["qwertyuiop<", "asdfghjkl\n", "^zxcvbnm,.^"]
 const NUMBERS := ["1234567890<", "@#$&*()'\"\n", "~%-+=/;:,.~"]
 const SYMBOLS := ["1234567890<", "_^[]{}|\\\n", "~<>§!?€£¥~"]
+# An iPhone's has fewer keys in a row, and return at the bottom.
+const PHONE := {"abc": ["qwertyuiop", "asdfghjkl", "^zxcvbnm<"], "123": ["1234567890", "-/:;()$&@\"", "~.,?!'<"], "#+=": ["[]{}#%^*+=", "_\\|~<>€£¥·", "~.,?!'<"]}
 
 var enabled := true
+var phone := false
+var side := 0.0 # space for the island when a phone lies sideways
 var height := 0.0
 var layer := "abc"
 var shift := false
@@ -34,6 +38,7 @@ func field() -> Control:
 
 func full_height() -> float:
 	var s := get_viewport().get_visible_rect().size
+	if phone: return s.y * (.52 if s.x > s.y else .36)
 	return s.y * (.42 if s.x > s.y else .27)
 
 func _process(dt: float) -> void:
@@ -52,6 +57,7 @@ func _process(dt: float) -> void:
 
 func draw_rows() -> void:
 	for c in rows.get_children(): rows.remove_child(c); c.queue_free()
+	if phone: phone_rows(); return
 	var k := full_height(); rows.add_theme_constant_override("separation", int(k * .025))
 	for line in {"abc": LETTERS, "123": NUMBERS, "#+=": SYMBOLS}[layer]:
 		var r := HBoxContainer.new(); r.size_flags_vertical = SIZE_EXPAND_FILL; r.add_theme_constant_override("separation", int(k * .025)); rows.add_child(r)
@@ -73,6 +79,27 @@ func draw_rows() -> void:
 	key(last, name, 1.5, true).pressed.connect(flip)
 	key(last, "hide", 1.3, true).pressed.connect(dismiss)
 
+func phone_rows() -> void:
+	var s := get_viewport().get_visible_rect().size; var k := full_height(); var flat := s.x > s.y; var gap := int(s.x * (.007 if flat else .014)); rows.add_theme_constant_override("separation", int(k * (.025 if flat else .035)))
+	var edge := maxf(side, 4.0); var back := style(Color("2b2b2e"), 0, 6); back.content_margin_left = edge; back.content_margin_right = edge; back.content_margin_bottom = k * (.09 if flat else .12); add_theme_stylebox_override("panel", back)
+	for line: String in PHONE[layer]:
+		var r := HBoxContainer.new(); r.size_flags_vertical = SIZE_EXPAND_FILL; r.add_theme_constant_override("separation", gap); rows.add_child(r)
+		var last: bool = line == PHONE[layer][2]; var short: bool = not last and line.length() < 10
+		if short: spacer(r, .5)
+		for i in line.length():
+			var c := line[i]
+			if last and i == line.length() - 1: var b := key(r, "delete", 1.4, true); b.button_down.connect(func(): send(KEY_BACKSPACE); held = .01); b.button_up.connect(func(): held = 0.0)
+			elif last and i == 0 and layer == "abc": key(r, "shift", 1.4, not shift).pressed.connect(func(): shift = not shift; draw_rows())
+			elif last and i == 0: key(r, "#+=" if layer == "123" else "123", 1.4, true).pressed.connect(func(): layer = "#+=" if layer == "123" else "123"; draw_rows())
+			else: var t := c.to_upper() if shift else c; key(r, t).pressed.connect(func(): send(KEY_NONE, t); if shift: shift = false; draw_rows())
+		if short: spacer(r, .5)
+	var foot := HBoxContainer.new(); foot.size_flags_vertical = SIZE_EXPAND_FILL; foot.add_theme_constant_override("separation", gap); rows.add_child(foot)
+	key(foot, "123" if layer == "abc" else "ABC", 1.4, true).pressed.connect(func(): layer = "123" if layer == "abc" else "abc"; draw_rows())
+	key(foot, "hide", 1.4, true).pressed.connect(dismiss) # a real iPhone has none; tap elsewhere there
+	key(foot, "space", 5).pressed.connect(send.bind(KEY_NONE, " "))
+	key(foot, "return", 2.4, true).pressed.connect(send.bind(KEY_ENTER))
+func spacer(r: Control, wide: float) -> void: var c := Control.new(); c.size_flags_horizontal = SIZE_EXPAND_FILL; c.size_flags_stretch_ratio = wide; c.mouse_filter = MOUSE_FILTER_IGNORE; r.add_child(c)
+
 func dismiss() -> void:
 	var f := field()
 	if f is LineEdit: f.unedit()
@@ -83,9 +110,10 @@ func key(r: Control, t: String, wide := 1.0, dark := false) -> Button:
 	b.size_flags_horizontal = SIZE_EXPAND_FILL; b.size_flags_stretch_ratio = wide; b.custom_minimum_size = Vector2(8, 8)
 	var c := Color("464649") if dark else Color("6d6d70")
 	for s in [["normal", c], ["hover", c], ["pressed", Color("a5a5a8")], ["hover_pressed", Color("a5a5a8")]]: b.add_theme_stylebox_override(s[0], style(s[1], 7, 2))
-	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	for s in ["disabled", "focus"]: b.add_theme_stylebox_override(s, style(Color(0, 0, 0, 0), 7, 2)) # Godot leaves room for the widest of all of these
 	for s in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]: b.add_theme_color_override(s, Color.WHITE)
-	b.add_theme_font_size_override("font_size", int(full_height() * (.075 if t.length() == 1 else .046)))
+	var tall := full_height(); if phone: tall = minf(tall * 1.05, get_viewport().get_visible_rect().size.x * .8)
+	b.add_theme_font_size_override("font_size", int(tall * (.075 if t.length() == 1 else .046)))
 	r.add_child(b); return b
 
 func send(k: Key, text := "") -> void:

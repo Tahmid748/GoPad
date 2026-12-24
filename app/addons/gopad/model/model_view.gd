@@ -75,10 +75,10 @@ func start(n: Node, from: Control) -> String:
 
 func show_kinds() -> void:
 	if kinds == null:
-		kinds = PanelContainer.new(); kinds.set_anchors_preset(PRESET_CENTER_TOP); kinds.grow_horizontal = GROW_DIRECTION_BOTH; kinds.offset_top = 12 * UI.S; add_child(kinds)
+		kinds = PanelContainer.new(); kinds.set_anchors_preset(PRESET_CENTER_TOP); kinds.grow_horizontal = GROW_DIRECTION_BOTH; kinds.offset_top = 12 * UI.S; resized.connect(func(): kinds.offset_top = (76 if making or (UI.phone and not UI.wide) else 12) * UI.S + UI.safe_edges(self)[1]); add_child(kinds)
 		kinds.add_theme_stylebox_override("panel", UI.box(UI.PANEL, 18, 6, 6))
 	for c in kinds.get_children(): kinds.remove_child(c); c.queue_free()
-	kinds.visible = shape != null; kinds.offset_top = (76 if making else 12) * UI.S # below the drop-down, which stays while making
+	kinds.visible = shape != null; kinds.offset_top = (76 if making or (UI.phone and not UI.wide) else 12) * UI.S + UI.safe_edges(self)[1] # below the drop-down, which stays while making
 	kinds.add_child(UI.row([["Faces", "face"], ["Edges", "edge"], ["Points", "point"]].map(func(t): return UI.button(t[0], t[1], use_kind.bind(t[1]), "on" if kind == t[1] else "")))); kinds.reset_size()
 func use_kind(k: String) -> void:
 	if k == kind: return
@@ -376,7 +376,7 @@ func show_wheel_box() -> void:
 	elif trying.is_empty(): wheel_box.get_child(0).get_child(0).show_value(c)
 	fit_wheel()
 func fit_wheel() -> void: # it scrolls when the screen is short
-	var s: Control = wheel_box.get_child(0); s.custom_minimum_size.y = minf(s.get_child(0).get_combined_minimum_size().y, size.y - 230 * UI.S); wheel_box.reset_size()
+	var s: Control = wheel_box.get_child(0); s.custom_minimum_size.y = minf(s.get_child(0).get_combined_minimum_size().y, size.y - (230 if not UI.wide else 190) * UI.S); wheel_box.offset_right = -12 * UI.S - UI.safe_edges(self)[2]; wheel_box.offset_top = (12 if UI.wide else 76) * UI.S + UI.safe_edges(self)[1]; wheel_box.reset_size()
 func try_color(c: Color) -> void: # shows at once, while the finger is still moving
 	if shape == null or picks.is_empty(): return
 	if trying.is_empty(): trying = {"before": state(sel), "base": shape}

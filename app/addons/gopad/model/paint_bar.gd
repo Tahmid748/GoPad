@@ -26,26 +26,27 @@ static func framed(b: Button, tex: Texture2D) -> Button: # a button filled with 
 	var t := TextureRect.new(); t.texture = tex; t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; t.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, int(5 * UI.S)); t.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(t); return b
 
 static func build(e: Control) -> Control:
-	var wide: float = minf(e.shell.size.x - 24 * UI.S, 880 * UI.S); var text: bool = wide > 840 * UI.S; var rows := []
+	var wide: float = minf(e.shell.area().x - 24 * UI.S, 880 * UI.S); var text: bool = wide > 840 * UI.S; var rows := []
 	if e.open == "patterns":
 		var r := []
 		for w in Tips.PATTERNS:
 			var b := UI.button("", "", e.use_pattern.bind(w), "on" if e.tip.kind == "pattern" and e.tip.pattern == w else "fill"); b.custom_minimum_size = Vector2(62, 62) * UI.S; b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			r.append(framed(named(b, w), e.swatch(w)))
-		rows.append(UI.row(r))
+		rows.append(UI.slide(UI.row(r)))
 	if e.open == "more":
 		var sharp := UI.button("Sharp pixels", "grid", e.set_sharp.bind(not e.sharp), "on" if e.sharp else "fill"); var pic := UI.button("Picture", "image", e.choose_picture, "fill"); var clear := UI.button("Remove all paint", "trash", e.clear, "fill")
 		for b in [pic, sharp, clear]: b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		rows.append(UI.row([pic, sharp, clear]))
+		rows.append(UI.slide(UI.row([pic, sharp, clear])))
 	var row := []; var now: Color = e.tip.color; var listed := false
 	for s in COLORS:
-		var c := Color(s); var on: bool = c.is_equal_approx(now); listed = listed or on; var b := named(UI.button("", "", e.use_color.bind(c)), "#" + s); b.custom_minimum_size.x = 30 * UI.S; b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var c := Color(s); var on: bool = c.is_equal_approx(now); listed = listed or on; var b := named(UI.button("", "", e.use_color.bind(c)), "#" + s); b.custom_minimum_size.x = (40 if UI.phone else 30) * UI.S; b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var x := UI.box(c, 12); if on: x.set_border_width_all(int(3 * UI.S)); x.border_color = UI.ACCENT if c.get_luminance() > .7 else UI.INK
 		for st in ["normal", "hover", "pressed"]: b.add_theme_stylebox_override(st, x)
 		row.append(b)
 	var any := UI.button("Any color", "color", e.show_wheel, "on" if e.wheel else "fill"); any.tooltip_text = "Any color"
 	if not listed: for st in ["icon_normal_color", "icon_hover_color", "icon_pressed_color"]: any.add_theme_color_override(st, now)
-	row.append(any); rows.append(UI.row(row))
+	row.append(any); if UI.phone: any.text = ""
+	rows.append(UI.slide(UI.row(row)))
 	var low := []
 	for t in [["Paint", "brush", "paint"], ["Eraser", "eraser", "erase"], ["Fill", "bucket", "fill"], ["Pick", "dropper", "pick"]]: low.append(named(UI.button(t[0] if text else "", t[1], e.use_tool.bind(t[2]), "on" if e.tool == t[2] or (t[2] == "paint" and e.tool == "picture") else ""), t[0]))
 	low.append(named(UI.button("", "pattern", e.toggle.bind("patterns"), "on" if e.open == "patterns" or e.tip.kind == "pattern" else ""), "Patterns"))
@@ -55,5 +56,9 @@ static func build(e: Control) -> Control:
 	else:
 		var s := Size.new(); s.value = e.big; s.moved.connect(e.set_big); low.append(s)
 		if e.tool != "picture": low.append(named(UI.button("Soft" if e.tip.soft else "Hard", "soft" if e.tip.soft else "round", e.set_soft.bind(not e.tip.soft), "fill"), "Soft or hard edge"))
-	low.append(named(UI.button("", "more", e.toggle.bind("more"), "on" if e.open == "more" else ""), "More")); low.append(UI.button("Done", "check", e.shell.close_editor, "main"))
+	low.append(named(UI.button("", "more", e.toggle.bind("more"), "on" if e.open == "more" else ""), "More")); low.append(UI.button("" if UI.phone and not UI.wide else "Done", "check", e.shell.close_editor, "main"))
+	if UI.phone and not UI.wide: # two rows: the choice that changes with the tool goes above the tools
+		var mine := low.slice(5, -2); low = low.slice(0, 5) + low.slice(-2)
+		if mine: rows.append(UI.row(mine))
+		for b in low: b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.custom_minimum_size.x = 40 * UI.S
 	rows.append(UI.row(low)); var out := UI.row(rows, true); out.custom_minimum_size.x = wide - 16 * UI.S; return out

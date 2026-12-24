@@ -11,16 +11,16 @@ var level := ""
 var scripts := {}
 
 func _enter_tree() -> void:
-	var on := false; var ipad := false
+	var on := false; var ipad := false; var phone := false
 	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--gopad-game="): on = true; ipad = a.get_slice("=", 1) == "ipad"
+		if a.begins_with("--gopad-game="): on = true; phone = a.get_slice("=", 1) == "iphone"; ipad = phone or a.get_slice("=", 1) == "ipad"
 		if a.begins_with("--gopad-level="): level = a.get_slice("=", 1)
 	if not on or not OS.has_feature("editor") or not EngineDebugger.is_active():
 		queue_free(); return
 	layer = 120; process_mode = PROCESS_MODE_ALWAYS; set_process_input(ipad)
 	if ipad:
 		Input.emulate_touch_from_mouse = true
-		add_child(load("res://addons/gopad/ipad/keyboard.gd").new())
+		var keys: Control = load("res://addons/gopad/ipad/keyboard.gd").new(); keys.phone = phone; add_child(keys)
 	EngineDebugger.register_message_capture("gopad", on_message)
 	get_window().size_changed.connect(cut)
 	hello()
