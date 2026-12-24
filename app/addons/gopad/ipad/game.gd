@@ -36,6 +36,7 @@ func at(path: NodePath) -> Node:
 func on_message(what: String, d: Array) -> bool:
 	match what:
 		"report": report()
+		"ask": EngineDebugger.send_message("gopad:answer", [d[0], find_out(d[0])])
 		"shape": corner = d[0]; holes = d[1]; cut()
 		"set":
 			var n := at(d[0]); var v: Variant = d[2]
@@ -57,6 +58,29 @@ func on_message(what: String, d: Array) -> bool:
 			var s := load(d[0]) as GDScript
 			if s: s.source_code = d[1]; s.reload(true)
 	return true
+
+# Work out what you typed in the console. Nodes go by their names: Player.speed, or Player.speed = 8 to change it.
+func find_out(t: String) -> String:
+	var set_it := RegEx.create_from_string("^\\s*(?:(.+)\\.)?(\\w+)\\s*=(?!=)\\s*(.+)$").search(t)
+	if set_it == null: return words(solve(t))
+	var who: Array = solve(set_it.get_string(1)) if set_it.get_string(1) != "" else [true, get_tree().current_scene]; var v := solve(set_it.get_string(3))
+	if not who[0] or not v[0]: return words(v if who[0] else who)
+	if not who[1] is Object or not set_it.get_string(2) in who[1]: return "There is no " + set_it.get_string(2)
+	who[1].set(set_it.get_string(2), v[1]); return words([true, who[1].get(set_it.get_string(2))])
+func solve(t: String) -> Array: # [did it work, value or what went wrong]
+	var s := get_tree().current_scene; var names := []; var vals := []
+	for m in RegEx.create_from_string("[A-Za-z_]\\w*").search_all(t):
+		var n := m.get_string(); if n in names: continue
+		var hit: Object = s.find_child(n, true, false) if s else null
+		if hit == null: hit = get_tree().root.get_node_or_null(n)
+		if hit == null and Engine.has_singleton(n): hit = Engine.get_singleton(n)
+		if hit: names.append(n); vals.append(hit)
+	var e := Expression.new()
+	if e.parse(t, names) != OK: return [false, e.get_error_text()]
+	var v: Variant = e.execute(vals, s, false); return [false, e.get_error_text()] if e.has_execute_failed() else [true, v]
+func words(r: Array) -> String:
+	if not r[0]: return "can't work that out. " + str(r[1])
+	return "\"%s\"" % r[1] if r[1] is String else "null (nothing)" if r[1] == null else str(r[1]).left(1000)
 
 # Everything outside this outline is cut away, so the iPad's buttons show and work through the openings.
 func cut() -> void:

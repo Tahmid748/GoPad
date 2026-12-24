@@ -55,6 +55,8 @@ var live := preload("res://addons/gopad/live.gd").new()
 var game_box: Control = preload("res://addons/gopad/game_box.gd").new()
 var in_game := false # looking at the running game, not the level
 var undo_card: Control
+var console: PanelContainer = preload("res://addons/gopad/console.gd").new()
+var console_b: Button # beside Stop while a game plays; counts its problems
 var sent_shape := []
 var shown_sel: Node # last node the list scrolled to
 var last_scene := "?"
@@ -154,7 +156,7 @@ func build() -> void:
 	pill = UI.button("", "down", func(): tray.visible = not tray.visible; if tray.visible: fill_tray())
 	pill.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT; pill.add_theme_font_override("font", UI.font(true))
 	hud.add_child(place(card([pill]), PRESET_CENTER_TOP, Vector2(0, 12)))
-	play_b = UI.button("Play", "play", func(): if made != "": finish_making() elif EditorInterface.is_playing_scene(): EditorInterface.stop_playing_scene() else: play(), "main"); hud.add_child(place(card([play_b]), PRESET_TOP_RIGHT, Vector2(-12, 12)))
+	play_b = UI.button("Play", "play", func(): if made != "": finish_making() elif EditorInterface.is_playing_scene(): EditorInterface.stop_playing_scene() else: play(), "main"); console_b = UI.button("", "console", open_console, "fill"); console_b.tooltip_text = "Console"; console_b.hide(); hud.add_child(place(card([console_b, play_b]), PRESET_TOP_RIGHT, Vector2(-12, 12)))
 	undo_b = UI.button("", "undo", undo); undo_b.tooltip_text = "Undo"; redo_b = UI.button("", "redo", redo); redo_b.tooltip_text = "Redo"
 	for b in [undo_b, redo_b]: b.custom_minimum_size = Vector2(46, 44) * UI.S
 	undo_card = place(card([undo_b, redo_b]), PRESET_TOP_LEFT, Vector2(12, 12)); hud.add_child(undo_card)
@@ -171,7 +173,8 @@ func build() -> void:
 	find_b = place(card([UI.button("Back to the object", "fit", func(): sight().find(); find_b.hide(), "main")]), PRESET_CENTER_TOP, Vector2(0, 200)); hud.add_child(find_b); find_b.hide()
 	tray = place(PanelContainer.new(), PRESET_CENTER_TOP, Vector2(0, 80)); hud.add_child(tray); tray.hide()
 	code = preload("res://addons/gopad/script_view.gd").new(); stage.add_child(code); code.hide()
-	code.closed.connect(func(): code.hide(); refresh()); code.play_wanted.connect(play); code.saved.connect(live.script)
+	code.closed.connect(func(): code.hide(); refresh()); code.play_wanted.connect(play); code.saved.connect(live.script); code.pause.shell = self; code.stops_changed.connect(live.set_stops); code.stops_of = func(p): return live.stops().get(p, [])
+	console.setup(self); stage.add_child(console)
 	sheet = ColorRect.new(); sheet.color = Color(0, 0, 0, .5); sheet.set_anchors_preset(PRESET_FULL_RECT); stage.add_child(sheet); sheet.hide()
 	sheet.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and not leaving and not choosing: sheet.hide())
 	sheet.visibility_changed.connect(func(): if choosing and not sheet.visible: choosing = false; sheet.color = Color(0, 0, 0, .5))
@@ -235,7 +238,7 @@ func share_top() -> void:
 	vm.kinds.offset_left = shift; vm.kinds.offset_right = shift; vm.kinds.reset_size()
 func arrange() -> void:
 	if tray == null or sheet == null: return
-	look_at_screen(); share_top.call_deferred()
+	look_at_screen(); share_top.call_deferred(); console.fit()
 	var held: float = editor.dock() * UI.S if editor else 0.0; var low := maxf(12 * UI.S, UI.safe_bottom(self)) + held
 	for c in [bar, add_b.get_parent().get_parent()] + ([undo_card] if layout == "tall" else []): c.offset_bottom = -low; c.offset_top = -low
 	fit_bar()
@@ -274,7 +277,7 @@ func _process(_d: float) -> void:
 		if redo_b.visible != (h and h.has_redo()): redo_b.visible = not redo_b.visible; redo_b.get_parent().get_parent().reset_size(); share_top.call_deferred()
 	var p := EditorInterface.is_playing_scene()
 	if p != was_playing:
-		was_playing = p; look_play()
+		was_playing = p; look_play(); fit_play.call_deferred()
 		if not p: live.finish(); game_box.after_play()
 		show_game(p)
 	if p and in_game: send_shape()
@@ -282,6 +285,7 @@ func _process(_d: float) -> void:
 
 # ---- The running game ----
 func show_game(on: bool) -> void:
+	if on and live.stuck: live.tell(live.steps); return # it waits at a line: show that
 	in_game = on; live.hold(not on); playing.visible = on; game_box.visible = on; tray.hide(); toast_l.hide()
 	if on:
 		end_reshape(); close_editor(); code.hide(); sheet.hide(); close_side()
@@ -290,12 +294,26 @@ func show_game(on: bool) -> void:
 	refresh()
 	if not on and EditorInterface.is_playing_scene(): toast("Game paused")
 
+func go_on() -> void: sheet.hide(); code.unmark(); live.go_on(); show_game(true)
+func open_console() -> void: tray.hide(); console.visible = not console.visible
+func show_trouble() -> void:
+	console_b.text = str(mini(console.trouble, 99)) if console.trouble else ""; console_b.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT if console.trouble else HORIZONTAL_ALIGNMENT_CENTER; UI.style(console_b, "on" if console.trouble else "fill"); fit_play.call_deferred()
+func fit_play() -> void:
+	var on := EditorInterface.is_playing_scene(); console_b.visible = on and made == ""; pill.custom_minimum_size.x = ((130 if on else 200) if layout == "tall" else 46) * UI.S
+	for c in [play_b, pill]: c.get_parent().get_parent().reset_size()
+	share_top()
+func go_to_line(f: String, line: int) -> void: # from the console
+	if not FileAccess.file_exists(f): return
+	if in_game: show_game(false)
+	console.hide(); open_script(f); code.show_line(line - 1)
+
 # Tell the game where GoPad's own buttons are, so it leaves openings for them.
 func send_shape() -> void:
 	if not live.linked: return
 	var k: float = frame.k if frame else 1.0; var spots := []
-	for c in [pill.get_parent().get_parent(), play_b.get_parent().get_parent(), tray, toast_l]:
+	for c in [pill.get_parent().get_parent(), play_b.get_parent().get_parent(), tray, toast_l, console]:
 		if c.is_visible_in_tree(): var r: Rect2 = c.get_global_rect(); spots.append([r.position.x * k, r.position.y * k, r.size.x * k, r.size.y * k, (22 if c == tray else 18) * UI.S * k])
+	if frame and console.visible and UI.keyboard_height(self) > 0: spots.append([0.0, (size.y - UI.keyboard_height(self)) * k, size.x * k, UI.keyboard_height(self) * k, 0.0])
 	if frame and frame.island().size.x > 0: var i: Rect2 = frame.island(); spots.append([i.position.x * k, i.position.y * k, i.size.x * k, i.size.y * k, minf(i.size.x, i.size.y) / 2 * k])
 	var now := [frame.list[frame.index].corner * k if frame else 0.0, spots]
 	if now != sent_shape: sent_shape = now; live.send("shape", now)
@@ -313,9 +331,9 @@ func fill_tray() -> void:
 	for x in tabs:
 		x.size_flags_horizontal = SIZE_EXPAND_FILL
 		if UI.phone and tabs.size() > 3: x.icon = null # four with pictures are too wide
-	var g := GridContainer.new(); g.columns = 5 if UI.wide else 4
+	var g := GridContainer.new(); g.columns = 3 if layout == "tall" else 6
 	for t in [["New scene", "plus", open_files.bind(true)], ["Files", "folder", open_files], ["Scripts", "code", open_side.bind("scripts")],
-			["Save", "save", save_now], ["Full Godot", "godot", func(): tray.hide(); cover(false)]]:
+			["Console", "console", open_console], ["Save", "save", save_now], ["Full Godot", "godot", func(): tray.hide(); cover(false)]]:
 		if frame and t[0] == "Full Godot": continue
 		g.add_child(UI.button(t[0], t[1], use_tool.bind(t[0], t[2]), "tile"))
 	var sn := CheckButton.new(); sn.text = "Snap to grid"; sn.button_pressed = v3.snap; sn.focus_mode = FOCUS_NONE; sn.toggled.connect(func(on): v3.snap = on; v2.snap = on)
@@ -325,7 +343,7 @@ func fill_tray() -> void:
 	tray.reset_size()
 
 func use_tool(name: String, what: Callable) -> void:
-	if in_game and name != "Save": show_game(false)
+	if in_game and not name in ["Save", "Console"]: show_game(false)
 	what.call()
 
 func set_flat(on: bool) -> void:

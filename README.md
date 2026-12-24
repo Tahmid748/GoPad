@@ -93,6 +93,12 @@ Every script opens as **Blocks** or **Code**, and you can switch at any time. Bo
 
 To add a block, add a line to `app/addons/gopad/block_list.gd`. That line puts it in the tray and recognises it in existing scripts.
 
+### Find problems
+
+- **Console:** in the top drop-down, and next to **Stop** while a game plays. It lists what the game prints, warnings and errors; tap an error to go to its line. Type `Player.speed` to look up a value, or `Player.speed = 8` to change it.
+- **Pause at a line:** tap a line number in the code. When the game gets there it waits, and you see every value. Go on with **Continue**, **Next line**, **Go inside** or **Go out**.
+- **Mistakes:** when the game hits one, GoPad says what went wrong and shows the line with its values.
+
 ## Where things are
 
 | Path in `app/addons/gopad` | What it does |
@@ -110,7 +116,8 @@ To add a block, add a line to `app/addons/gopad/block_list.gd`. That line puts i
 | `block_view.gd`, `blocks.gd`, `block_list.gd` | Blocks: the screen, turning code into blocks and back, and the list of blocks |
 | `settings_panel.gd`, `node_props.gd`, `prop_row.gd`, `color_box.gd` | Simple settings with Godot's color picker, and Godot's full inspector |
 | `model/` | Reshape, the built-in modeller. See [MODELLER.md](MODELLER.md) |
-| `game_box.gd`, `live.gd` | Embeds the running game; sends level and script changes to it |
+| `game_box.gd`, `live.gd` | Embeds the running game; sends level and script changes to it, and listens to its debugger |
+| `console.gd`, `pause_panel.gd`, `mistake.gd` | The console, the values while the game waits at a line, and what went wrong |
 | `ui.gd` | Colors, icons and shared controls |
 | `ipad/` | iPad and iPhone Mode: frame, keyboard, and the helper that runs inside the game |
 
@@ -126,7 +133,7 @@ AT=100,100 sh app/tools/run_test.sh --gopad-ipad --gopad-screen=0
 AT=100,100 sh app/tools/run_test.sh --gopad-ipad --gopad-screen=0 --files
 AT=100,100 sh app/tools/run_test.sh --gopad-ipad --gopad-screen=0 --projects
 AT=100,100 sh app/tools/run_test.sh --gopad-ipad --gopad-screen=0 --blocks
-# also: --model --make --paint --paint2 --animation --animation2 --frames --tiles --points --collision --collide --start --settings --settings_all --predict --mistake --device "--model --cuts"
+# also: --model --make --paint --paint2 --animation --animation2 --frames --tiles --points --collision --collide --start --settings --settings_all --predict --mistake --console --device "--model --cuts"
 # random taps, drags and typing for 42 seconds, on iPad or iPhone: "--monkey --seed=1" (the same number picks the same device and taps)
 AT=100,100 sh app/tools/run_test.sh --gopad-iphone --gopad-screen=0 --iphone # also: --iphone2 "--iphone --play"
 "$GODOT" --headless --path app -s res://tools/test_blocks.gd

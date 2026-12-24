@@ -7,6 +7,7 @@ const UI := preload("res://addons/gopad/ui.gd")
 signal closed
 signal play_wanted
 signal saved(path: String, text: String)
+signal stops_changed(path: String, lines: Array)
 
 class Watcher extends Logger:
 	var first := []
@@ -31,6 +32,9 @@ var blocks: Control
 var in_blocks := false
 var tabs: HBoxContainer
 var predict: Control
+var pause: PanelContainer # shows while the game waits at a line
+var split := BoxContainer.new() # the code with that beside or below it
+var held := -1 # the line it waits at
 
 func _init() -> void:
 	set_anchors_preset(PRESET_FULL_RECT)
@@ -53,7 +57,9 @@ func _init() -> void:
 	code.add_theme_color_override("current_line_color", Color(1, 1, 1, .04)); code.add_theme_color_override("background_color", UI.PANEL); code.add_theme_color_override("selection_color", UI.TINT.lightened(.15))
 	code.syntax_highlighter = colors()
 	code.gui_input.connect(on_code_input); code.focus_exited.connect(func(): save(); set_typing(false)); code.text_changed.connect(func(): dirty = true; wait.start())
-	v.add_child(code)
+	code.gutters_draw_breakpoints_gutter = true; code.gutters_draw_executing_lines = true; code.add_theme_color_override("breakpoint_color", UI.ACCENT); code.add_theme_color_override("executing_line_color", HERE); code.add_theme_icon_override("breakpoint", dot())
+	code.size_flags_horizontal = SIZE_EXPAND_FILL; split.size_flags_vertical = SIZE_EXPAND_FILL; split.add_theme_constant_override("separation", 0); v.add_child(split); split.add_child(code)
+	pause = preload("res://addons/gopad/pause_panel.gd").new(); split.add_child(pause); pause.visibility_changed.connect(fit_pause)
 	blocks = preload("res://addons/gopad/block_view.gd").new(); blocks.changed.connect(from_blocks); v.add_child(blocks); blocks.hide()
 	jumps = HBoxContainer.new()
 	var slide := ScrollContainer.new(); slide.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; slide.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER; slide.size_flags_horizontal = SIZE_EXPAND_FILL; slide.add_child(jumps)
@@ -63,6 +69,41 @@ func _init() -> void:
 	wait = Timer.new(); wait.one_shot = true; wait.wait_time = .5; wait.timeout.connect(func(): check(); if in_blocks: save()); add_child(wait)
 	draw_keys(); set_typing(false); resized.connect(fit_bar)
 
+# ---- Pausing the game at a line ----
+const HERE := Color("f2c14e")
+static func dot() -> Texture2D:
+	var i := Image.new(); i.load_svg_from_string('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><circle cx="12" cy="12" r="8" fill="#fff"/></svg>', UI.S); return ImageTexture.create_from_image(i)
+func fit_pause() -> void:
+	split.vertical = size.x < 760 * UI.S; pause.custom_minimum_size = Vector2(0, size.y * .42) if split.vertical else Vector2(340 * UI.S, 0)
+	check(); if held >= 0: await get_tree().process_frame; await get_tree().process_frame; code.center_viewport_to_caret()
+func mark(file: String, line: int) -> void: # the game waits here
+	unmark(false)
+	if path != file or not visible: save(); show(); open(file)
+	if typing: close_keyboard()
+	show_line(line); held = code.get_caret_line(); code.set_line_as_executing(held, true); code.set_line_background_color(held, Color(HERE, .16))
+func unmark(done := true) -> void:
+	if held >= 0 and held < code.get_line_count(): code.set_line_as_executing(held, false); code.set_line_background_color(held, Color(0, 0, 0, 0))
+	held = -1; if done: pause.hide()
+func toggle_stop(line: int) -> void: # only a line that does something can be paused at, so take the next one that does
+	if not code.is_line_breakpointed(line):
+		while line < code.get_line_count() - 1 and (code.get_line(line).strip_edges() == "" or code.get_line(line).strip_edges()[0] in ["#", "@"] or ["func ", "static func ", "class ", "class_name ", "extends ", "signal "].any(func(k): return code.get_line(line).strip_edges().begins_with(k))): line += 1
+		if code.get_line(line).strip_edges() == "" : return
+	code.set_line_as_breakpoint(line, not code.is_line_breakpointed(line)); keep_stops()
+func keep_stops() -> void: stops_changed.emit(path, Array(code.get_breakpointed_lines()))
+var number_done := false
+var on_number := false # the finger came down on the line numbers
+func tap_number(e: InputEvent) -> bool:
+	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+		if e.pressed: on_number = e.position.x < code.get_total_gutter_width() + 20 * UI.S; number_done = false; landed = e.position; return on_number
+		if on_number and number_done: return true
+		if on_number:
+			number_done = true
+			if e.position.distance_to(landed) < 10 * UI.S: toggle_stop(code.get_line_column_at_pos(Vector2i(e.position)).y)
+			if not typing: code.release_focus()
+			return true
+	if e is InputEventScreenTouch and not e.pressed and on_number: return e.position.distance_to(landed) < 10 * UI.S # Godot answers the touch as well as the pointer, and would undo it
+	return on_number and not number_done and e is InputEventMouseMotion
+
 var kind := "" # which screen the keys were laid out for
 func shell_kind() -> String: return "wide" if UI.wide else "tall" if UI.phone else ""
 func wrap_lines() -> void: # a phone is narrow: long lines carry on below, lined up with where they start
@@ -70,6 +111,7 @@ func wrap_lines() -> void: # a phone is narrow: long lines carry on below, lined
 	if UI.phone: code.scroll_horizontal = 0
 func fit_bar() -> void: # phones have no room for every word
 	if code: wrap_lines()
+	if pause and split.vertical != (size.x < 760 * UI.S) or pause and pause.visible: fit_pause()
 	var kids := bar.get_child(0).get_children(); var w := size.x / UI.S
 	if (UI.phone and code) and kind != shell_kind(): kind = shell_kind(); code.add_theme_font_size_override("font_size", int((19 if kind == "" else 15) * UI.S)); code.add_theme_constant_override("line_spacing", int((9 if kind == "" else 6) * UI.S)); draw_keys()
 	var up := shell_kind() == "tall"; var home: Control = column if up else bar.get_child(0) # upright, what is wrong gets a line of its own
@@ -91,16 +133,18 @@ func colors() -> CodeHighlighter:
 	h.add_color_region('"', '"', Color("e6c477")); h.add_color_region("#", "", UI.SUB, true)
 	return h
 
+var stops_of := func(_p): return []
 func open(p: String) -> void:
 	path = p; dirty = false; wrap_lines()
 	title.text = p.get_file().get_basename().capitalize()
-	code.text = FileAccess.get_file_as_string(p); code.clear_undo_history()
+	code.text = FileAccess.get_file_as_string(p); code.clear_undo_history(); held = -1
+	for l in stops_of.call(p): if l < code.get_line_count(): code.set_line_as_breakpoint(l, true)
 	code.release_focus(); set_typing(false); show_blocks(EditorInterface.get_editor_settings().get_project_metadata("gopad", "blocks", false))
 
 func show_blocks(on: bool) -> void:
 	in_blocks = on; EditorInterface.get_editor_settings().set_project_metadata("gopad", "blocks", on)
 	UI.style(tabs.get_child(0), "on" if on else "fill"); UI.style(tabs.get_child(1), "fill" if on else "on")
-	code.release_focus(); code.visible = not on; blocks.visible = on
+	code.release_focus(); split.visible = not on; blocks.visible = on
 	if on:
 		var s := ResourceLoader.load(path) as GDScript; var base := String(s.get_instance_base_type()) if s else ""
 		blocks.open(code.text, base if base != "" else "Node", nodes_inside())
@@ -151,7 +195,7 @@ func from_blocks(t: String) -> void:
 
 func set_typing(on: bool) -> void:
 	typing = on
-	bar.visible = not on; foot.visible = not on; status.visible = not (on and UI.phone and not UI.wide)
+	bar.visible = not on; foot.visible = not on and not (UI.phone and pause.visible); status.visible = not (on and UI.phone and not UI.wide)
 	keys.visible = on
 	if on and not predict.on: predict.start(facts())
 	elif not on: predict.stop()
@@ -161,6 +205,7 @@ func set_typing(on: bool) -> void:
 var landed := Vector2.ZERO # where the finger came down
 var sliding := false
 func on_code_input(e: InputEvent) -> void:
+	if tap_number(e): code.accept_event(); return
 	# No finger holds perfectly still. Godot takes the smallest move for a scroll and then doesn't put the cursor there.
 	if e is InputEventScreenTouch and e.index == 0 and e.pressed: landed = e.position; sliding = false
 	elif e is InputEventScreenDrag and e.index == 0 and not sliding:
@@ -185,7 +230,7 @@ func save() -> void:
 	if not dirty or path == "": return
 	var s := ResourceLoader.load(path) as GDScript
 	s.source_code = code.text
-	if ResourceSaver.save(s, path) == OK: dirty = false
+	if ResourceSaver.save(s, path) == OK: dirty = false; keep_stops()
 	if bad < 0: s.reload(true); saved.emit(path, code.text)
 	EditorInterface.get_resource_filesystem().update_file(path)
 
@@ -208,7 +253,7 @@ func check() -> void:
 		if l.begins_with("func ") and n < 7:
 			n += 1; var fn := l.substr(5).get_slice("(", 0)
 			jumps.add_child(UI.button(blocks.name_of(l) if in_blocks else fn, "", jump.bind(i, fn), "fill"))
-	foot.visible = n > 0 and not typing
+	foot.visible = n > 0 and not typing and not (UI.phone and pause.visible)
 
 func show_line(line: int) -> void: # where the game stopped
 	if in_blocks: show_blocks(false)

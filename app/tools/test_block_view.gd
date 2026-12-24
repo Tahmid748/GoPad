@@ -54,8 +54,8 @@ func run(shell: Control) -> void:
 	for i in DisplayServer.get_screen_count(): say("monitor %d %s" % [i, DisplayServer.screen_get_usable_rect(i)])
 	say("screen %d of %d, window %s" % [w.current_screen, DisplayServer.get_screen_count(), Rect2i(w.position, w.size)])
 	g.open_script("res://scripts/player.gd"); await wait(8); var player := src()
-	await click(pt(find("Blocks", g.code.bar).get_global_rect().get_center())); await wait(5); ok("blocks open", v.visible and not g.code.code.visible); await shot("blocks_player"); v.go_to("place_camera"); await shot("blocks_camera")
-	await click(pt(find("Code", g.code.bar).get_global_rect().get_center())); ok("looking changes nothing", src() == player and g.code.code.visible); g.code.leave()
+	await click(pt(find("Blocks", g.code.bar).get_global_rect().get_center())); await wait(5); ok("blocks open", v.visible and not g.code.code.is_visible_in_tree()); await shot("blocks_player"); v.go_to("place_camera"); await shot("blocks_camera")
+	await click(pt(find("Code", g.code.bar).get_global_rect().get_center())); ok("looking changes nothing", src() == player and g.code.code.is_visible_in_tree()); g.code.leave()
 
 	var path := "res://scripts/block_test.gd"; var start := "extends Area3D\n\n@export var speed = 2.0 # how fast\n\nfunc _process(delta):\n\tpass\n"
 	var f := FileAccess.open(path, FileAccess.WRITE); f.store_string(start); f.close(); EditorInterface.get_resource_filesystem().update_file(path)

@@ -36,6 +36,8 @@ static func keyboard_height(c: Control) -> float:
 	return DisplayServer.virtual_keyboard_get_height() / c.get_viewport().get_final_transform().get_scale().y
 
 const ICONS := {
+	"over": "M4 14a8 8 0 0 1 15-2M20 6v6h-6M12 18.500v.500", "into": "M12 3v11M7 9l5 5 5-5M12 19.500v.500", "out": "M12 14V3M7 8l5-5 5 5M12 19.500v.500",
+	"console": "M3 5h18v14H3zM7 9.500l3 2.500-3 2.500M12.500 15h4.500",
 	"play": "M8 5v14l11-7z", "stop": "M6 6h12v12H6z", "plus": "M12 5v14M5 12h14", "x": "M6 6l12 12M18 6L6 18",
 	"down": "M6 9l6 6 6-6", "up": "M6 15l6-6 6 6", "right": "M9 6l6 6-6 6", "undo": "M9 14l-4-4 4-4M5 10h9a5 5 0 0 1 0 10h-3", "redo": "M15 14l4-4-4-4M19 10h-9a5 5 0 0 0 0 10h3",
 	"nodes": "M5 5h6M8 5v13h4M8 12h4M14 12h6M14 18h6", "folder": "M4 6h5l2 3h9v10H4z", "code": "M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16",

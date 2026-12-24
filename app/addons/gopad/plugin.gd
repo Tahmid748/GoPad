@@ -31,6 +31,8 @@ func _run_scene(_scene: String, args: PackedStringArray) -> PackedStringArray:
 	if "--gopad-test" in OS.get_cmdline_user_args(): args.append("--gopad-test")
 	return args
 
+func _get_breakpoints() -> PackedStringArray: return shell.live.stop_list() if is_instance_valid(shell) else PackedStringArray()
+
 func _exit_tree() -> void:
 	if is_instance_valid(shell):
 		remove_debugger_plugin(shell.live)
