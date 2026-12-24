@@ -30,9 +30,14 @@ jobs:
           key: ios-${{ matrix.what }}-${{ github.run_id }}
           restore-keys: ios-${{ matrix.what }}-
       - name: Tools
-        run: |
-          brew install ccache
+        timeout-minutes: 10
+        run: | # ccache comes ready made: on an Intel Mac, brew builds it and all it needs, which takes hours
+          curl -sSfL --retry 3 -o ccache.tar.gz https://github.com/ccache/ccache/releases/download/v4.14.4/ccache-4.14.4-darwin.tar.gz
+          echo "de1429cbcd37d761c5b01153aa99f6f7df7b9a6796d0bd6661bea72782954c72  ccache.tar.gz" | shasum -a 256 -c
+          mkdir "$RUNNER_TEMP/ccache"; tar -xzf ccache.tar.gz -C "$RUNNER_TEMP/ccache"; rm ccache.tar.gz
+          dirname "$(find "$RUNNER_TEMP/ccache" -name ccache -type f -perm -u+x | head -1)" >> "$GITHUB_PATH"
           pipx install scons
+      - run: ccache --version && scons --version
       - name: Build
         run: bash ios/build.sh ${{ matrix.what == 'sim' && 'sim' || '' }}
       - name: What went wrong
@@ -52,6 +57,18 @@ jobs:
       - name: Open it in the simulator
         if: matrix.what == 'sim'
         run: bash ios/try.sh
+      - name: iPad start
+        if: always() && matrix.what == 'sim'
+        run: python3 ios/pictures.py iPad-projects iPad-loading
+      - name: iPad running
+        if: always() && matrix.what == 'sim'
+        run: python3 ios/pictures.py iPad-2 iPad-4
+      - name: iPhone start
+        if: always() && matrix.what == 'sim'
+        run: python3 ios/pictures.py iPhone-projects iPhone-loading
+      - name: iPhone running
+        if: always() && matrix.what == 'sim'
+        run: python3 ios/pictures.py iPhone-2 iPhone-4
       - uses: actions/upload-artifact@v7
         if: always() && matrix.what == 'sim'
         with:

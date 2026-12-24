@@ -14,12 +14,10 @@ for kind in "iPad Pro 11" "iPhone 17 Pro ("; do
 	log="$(xcrun simctl get_app_container "$id" org.gopad.editor data)/Documents/logs/gopad.log"
 	cp "$log" "shots/$name.log" || echo "no log" > "shots/$name.log"
 	xcrun simctl spawn "$id" launchctl list | grep -q org.gopad.editor && state="still open" || { state="CLOSED"; bad=1; }
-	{ echo "$name: $state"; find ~/Library/Logs/DiagnosticReports -name 'GoPad*' -newer "$log" 2>/dev/null | head -1 | xargs -I{} head -c 6000 {}; } > "shots/$name.state"
-	python3 ../errors.py "$name" "^(?=.)" "shots/$name.state" "shots/$name.log"
-	for t in projects loading 2 4; do
-		sips -s format jpeg -s formatOptions 40 -Z 760 "shots/$name-$t.png" --out small.jpg >/dev/null
-		echo "::notice title=$name picture $t::$(base64 < small.jpg | tr -d '\n')"
-	done
+	crash="$(find ~/Library/Logs/DiagnosticReports -name 'GoPad*' -newer "shots/$name-projects.png" 2>/dev/null | head -1)"
+	{ echo "$name: $state"; [ -n "$crash" ] && python3 ../crash.py "$crash"; } > "shots/$name.state"
+	grep -vE '^ *[0-9]+: ' "shots/$name.log" > "shots/$name.short" # not the drawing code Godot lists when it can't use it
+	MOST=4 python3 ../errors.py "$name" "^(?=.)" "shots/$name.state" "shots/$name.short"
 	xcrun simctl shutdown "$id"
 done
 exit $bad

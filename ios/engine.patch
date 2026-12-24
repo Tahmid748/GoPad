@@ -372,6 +372,30 @@ index a1352e6..9840e6b 100644
  	}
  	{
  		window_vsync_mode = DisplayServerEnums::VSyncMode(int(GLOBAL_DEF_BASIC("display/window/vsync/vsync_mode", DisplayServerEnums::VSyncMode::VSYNC_ENABLED)));
+diff --git a/platform/ios/display_layer_ios.mm b/platform/ios/display_layer_ios.mm
+index 554c159..10c93aa 100644
+--- a/platform/ios/display_layer_ios.mm
++++ b/platform/ios/display_layer_ios.mm
+@@ -93,13 +93,12 @@
+ 			nil];
+ 
+ 	// Create GL ES 3 context
+-	if (GLOBAL_GET("rendering/renderer/rendering_method") == "gl_compatibility") {
+-		context = [[EAGLContext alloc] initWithAPI:kEAGLRenderingAPIOpenGLES3];
+-		NSLog(@"Setting up an OpenGL ES 3.0 context.");
+-		if (!context) {
+-			NSLog(@"Failed to create OpenGL ES 3.0 context!");
+-			return;
+-		}
++	// GoPad: always. This layer is only made for OpenGL, and the project setting can name another method than the one in use.
++	context = [[EAGLContext alloc] initWithAPI:kEAGLRenderingAPIOpenGLES3];
++	NSLog(@"Setting up an OpenGL ES 3.0 context.");
++	if (!context) {
++		NSLog(@"Failed to create OpenGL ES 3.0 context!");
++		return;
+ 	}
+ 
+ 	if (![EAGLContext setCurrentContext:context]) {
 diff --git a/platform/ios/main_ios.mm b/platform/ios/main_ios.mm
 index db53b27..e23db7a 100644
 --- a/platform/ios/main_ios.mm
