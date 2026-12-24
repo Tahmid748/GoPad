@@ -10,7 +10,8 @@ static func arg(name: String) -> String:
 	for a in OS.get_cmdline_user_args(): if a.begins_with(name + "="): return a.substr(name.length() + 1)
 	return ""
 static func home() -> String: # where new projects go
-	var h := arg("--gopad-home"); return h if h != "" else OS.get_user_data_dir() if Ops.on_device else OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS).replace("\\", "/").path_join("GoPad")
+	var h := arg("--gopad-home"); if h == "": h = OS.get_environment("GOPAD_HOME") # the Android app sets it
+	return h if h != "" else OS.get_user_data_dir() if Ops.on_device else OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS).replace("\\", "/").path_join("GoPad")
 static func cfg_path() -> String: return home().path_join("gopad.cfg") if arg("--gopad-home") != "" else EditorInterface.get_editor_paths().get_config_dir().path_join("gopad.cfg")
 static func cfg() -> ConfigFile: var c := ConfigFile.new(); c.load(cfg_path()); return c
 static func here() -> String: return ProjectSettings.globalize_path("res://").trim_suffix("/")

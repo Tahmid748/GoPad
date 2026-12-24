@@ -1,0 +1,37 @@
+diff --git a/main/main.cpp b/main/main.cpp
+index 9840e6b..28ad1a7 100644
+--- a/main/main.cpp
++++ b/main/main.cpp
+@@ -2851,7 +2851,7 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
+ 
+ 	{
+ 		window_orientation = DisplayServerEnums::ScreenOrientation(int(GLOBAL_DEF_BASIC("display/window/handheld/orientation", DisplayServerEnums::ScreenOrientation::SCREEN_LANDSCAPE)));
+-#if defined(TOOLS_ENABLED) && defined(APPLE_EMBEDDED_ENABLED)
++#if defined(TOOLS_ENABLED) && (defined(APPLE_EMBEDDED_ENABLED) || defined(ANDROID_ENABLED))
+ 		if (editor || project_manager) {
+ 			window_orientation = DisplayServerEnums::SCREEN_SENSOR; // GoPad: a project's own setting is for its game, not the editor.
+ 		}
+diff --git a/platform/android/SCsub b/platform/android/SCsub
+index 68521fa..44cf2c5 100644
+--- a/platform/android/SCsub
++++ b/platform/android/SCsub
+@@ -34,6 +34,7 @@ android_files = [
+     "dialog_utils_jni.cpp",
+     "editor/game_menu_utils_jni.cpp",
+     "editor/editor_utils_jni.cpp",
++    "gopad_android.cpp",
+ ]
+ 
+ env_android = env.Clone()
+diff --git a/platform/android/java/settings.gradle b/platform/android/java/settings.gradle
+index 0639706..ddc6737 100644
+--- a/platform/android/java/settings.gradle
++++ b/platform/android/java/settings.gradle
+@@ -33,6 +33,7 @@ project(':fusedDepsLib').projectDir = file("app/fusedDepsLib")
+ 
+ // Editor modules
+ include ':editor'
++include ':gopad'
+ include ':editor:macrobenchmark'
+ 
+ // Godot Android library modules

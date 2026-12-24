@@ -1,0 +1,41 @@
+// The GoPad app for Android. The build puts this folder into Godot's own Gradle project, as platform/android/java/gopad.
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+
+android {
+    namespace = "org.gopad.editor"
+    compileSdkVersion versions.compileSdk
+    buildToolsVersion versions.buildTools
+    ndkVersion = versions.ndkVersion
+
+    defaultConfig {
+        applicationId "org.gopad.editor"
+        versionCode((System.getenv("GOPAD_BUILD") ?: "1").toInteger())
+        versionName "0.1"
+        minSdkVersion versions.minSdk
+        targetSdkVersion versions.targetSdk
+        missingDimensionStrategy 'products', 'editor'
+        ndk { abiFilters((System.getenv("GOPAD_ABIS") ?: "arm64-v8a").split(",")) }
+    }
+
+    compileOptions {
+        sourceCompatibility versions.javaVersion
+        targetCompatibility versions.javaVersion
+    }
+
+    kotlinOptions { jvmTarget = versions.javaVersion }
+
+    buildTypes {
+        // For testing: signed with this computer's own debug key. A store needs a real one.
+        release { signingConfig = signingConfigs.debug }
+    }
+
+    lint { checkReleaseBuilds = false }
+}
+
+dependencies {
+    implementation project(":lib")
+    implementation "androidx.fragment:fragment:$versions.fragmentVersion"
+}

@@ -1,0 +1,137 @@
+package org.gopad.editor
+
+import android.app.Activity
+import android.content.ClipData
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.Process
+import android.provider.OpenableColumns
+import android.system.Os
+import android.util.Log
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.Toast
+import org.godotengine.godot.GodotActivity
+import java.io.File
+import kotlin.concurrent.thread
+
+/** Godot with GoPad in it, for one project. It runs in a program of its own. */
+class EditorActivity : GodotActivity() {
+	companion object {
+		private const val PROJECT = "project"
+		private var used = false // this program has had its one Godot
+		private const val FILE_PICKER = 1000 // the number Godot's own FilePicker uses
+
+		fun open(from: Context, project: File) = Intent(from, EditorActivity::class.java).putExtra(PROJECT, project.path)
+			.putExtra(EXTRA_COMMAND_LINE_PARAMS, arrayOf("--editor", "--path", project.path, "--fullscreen", "--edge_to_edge",
+				"--log-file", File(Projects.home(from), "logs/gopad.log").path))
+	}
+
+	private external fun progress(): Float // in android/gopad_android.cpp
+
+	private val clock = Handler(Looper.getMainLooper())
+	private var over: Loading? = null
+	private var running = false // Godot draws by now
+	private var waited = 0
+
+	override fun onCreate(state: Bundle?) {
+		val project = File(intent.getStringExtra(PROJECT) ?: "")
+		if (used) { // Android made this screen anew, as it does for a new system look. Godot can't, so open the project again
+			Projects.next(this).writeText(project.name)
+			leave()
+		}
+		used = true
+		Os.setenv("GOPAD_HOME", Projects.home(this).path, true)
+		Os.setenv("GOPAD_NEW", Projects.fresh(this).path, true)
+		super.onCreate(state)
+		over = Loading(this, Projects.name(project)).also {
+			addContentView(it, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+		}
+		watch()
+	}
+
+	override fun onGodotMainLoopStarted() {
+		super.onGodotMainLoopStarted()
+		runOnUiThread { running = true; whole() }
+	}
+
+	override fun onResume() {
+		super.onResume()
+		whole()
+	}
+
+	override fun onWindowFocusChanged(on: Boolean) {
+		super.onWindowFocusChanged(on)
+		if (on) whole()
+	}
+
+	// The whole screen. GoPad itself stays clear of the camera and round corners.
+	private fun whole() {
+		godot?.enableEdgeToEdge(true, true)
+		godot?.enableImmersiveMode(true, true)
+	}
+
+	private fun leave() { // the start screen opens whatever .gopad_next names
+		startActivity(Intent(this, StartActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+		Process.killProcess(Process.myPid())
+	}
+
+	private fun watch() {
+		if (Os.getenv("GOPAD_CLOSE") != null) { // another project was picked
+			leave()
+			return
+		}
+		over?.let {
+			if (running) {
+				waited++
+				val part = progress()
+				it.to(part, if (part < 0) "" else "Getting pictures, models and sounds ready")
+			}
+			if (Os.getenv("GOPAD_READY") != null || waited > 240) { // a minute of Godot running without a word from GoPad: show what there is
+				over = null
+				it.animate().alpha(0f).setDuration(250).withEndAction { (it.parent as? ViewGroup)?.removeView(it) }
+			}
+		}
+		clock.postDelayed(::watch, 250)
+	}
+
+	override fun onDestroy() {
+		clock.removeCallbacksAndMessages(null)
+		super.onDestroy()
+	}
+
+	// Android's picker gives links that only this app can read, without a file name. GoPad wants real files, so copy them first.
+	override fun onActivityResult(asked: Int, how: Int, data: Intent?) {
+		if (asked != FILE_PICKER || how != Activity.RESULT_OK || data == null) { super.onActivityResult(asked, how, data); return }
+		val links = data.clipData?.let { c -> (0 until c.itemCount).mapNotNull { c.getItemAt(it).uri } } ?: listOfNotNull(data.data)
+		thread {
+			val got = try {
+				if (links.size == 1 && android.provider.DocumentsContract.isTreeUri(links[0])) listOf(Projects.bring(this, links[0])) else fetch(links)
+			} catch (e: Exception) {
+				Log.e("GoPad", "Couldn't bring it in", e)
+				runOnUiThread { Toast.makeText(this, (e as? Projects.Refused)?.message ?: "Couldn't copy it. Is this device full?", Toast.LENGTH_LONG).show() }
+				emptyList()
+			}
+			runOnUiThread {
+				if (got.isEmpty()) { super.onActivityResult(asked, Activity.RESULT_CANCELED, null); return@runOnUiThread }
+				val clip = ClipData.newRawUri("", Uri.parse(got[0].path))
+				for (f in got.drop(1)) clip.addItem(ClipData.Item(Uri.parse(f.path)))
+				super.onActivityResult(asked, how, Intent().apply { clipData = clip })
+			}
+		}
+	}
+
+	private fun fetch(links: List<Uri>): List<File> {
+		val into = File(cacheDir.canonicalFile, "picked").apply { deleteRecursively(); mkdirs() }
+		return links.mapIndexed { i, link ->
+			val name = contentResolver.query(link, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
+			val to = File(File(into, "$i").apply { mkdirs() }, (name ?: "file").replace(Regex("[/\\\\]"), "_").trimStart('.').ifEmpty { "file" })
+			contentResolver.openInputStream(link)!!.use { from -> to.outputStream().use { from.copyTo(it) } }
+			to
+		}
+	}
+}

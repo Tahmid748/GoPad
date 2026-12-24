@@ -14,7 +14,9 @@ func take() -> bool:
 	var base := EditorInterface.get_base_control()
 	if panel: return true
 	var views := base.find_children("*", "GameView", true, false); var found := base.find_children("*", "EmbeddedProcess", true, false)
-	if views.is_empty() or found.is_empty(): push_warning("GoPad: this Godot can't embed games, so they open in their own window."); return false
+	if views.is_empty() or found.is_empty():
+		if not OS.has_feature("ios") and not OS.has_feature("android"): push_warning("GoPad: this Godot can't embed games, so they open in their own window.") # on a phone they run in GoPad itself
+		return false
 	for b: Button in views[0].find_children("*", "Button", true, false): # 4.8 has a toggle button for this, older versions a menu item
 		if b.toggle_mode and b.tooltip_text.begins_with("Run the game embedded") and not b.button_pressed:
 			b.set_pressed_no_signal(true)
