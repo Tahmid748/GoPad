@@ -10,13 +10,13 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
-    name: ${{ matrix.what == 'sim' && 'Try it in the simulator' || 'App to install' }}
-    runs-on: macos-26
-    timeout-minutes: 180
+    name: ${{ matrix.what == 'sim' && 'Try it in the simulator' || matrix.what == 'intel' && 'App to install, from an Intel Mac' || 'App to install' }}
+    runs-on: ${{ matrix.what == 'intel' && 'macos-26-intel' || 'macos-26' }} # GitHub sometimes has no newer Mac free, so an Intel one makes the app too
+    timeout-minutes: 330
     strategy:
       fail-fast: false
       matrix:
-        what: [device, sim]
+        what: [device, intel, sim]
     env:
       CCACHE: ccache
       CCACHE_DIR: ${{ github.workspace }}/.ccache
@@ -45,9 +45,9 @@ jobs:
           path: .ccache
           key: ios-${{ matrix.what }}-${{ github.run_id }}
       - uses: actions/upload-artifact@v7
-        if: matrix.what == 'device'
+        if: matrix.what != 'sim'
         with:
-          name: GoPad
+          name: ${{ matrix.what == 'intel' && 'GoPad from an Intel Mac' || 'GoPad' }}
           path: ios/out/GoPad.ipa
       - name: Open it in the simulator
         if: matrix.what == 'sim'
