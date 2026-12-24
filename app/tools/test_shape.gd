@@ -4,6 +4,7 @@ extends SceneTree
 
 const Shape := preload("res://addons/gopad/model/shape.gd")
 const Ops := preload("res://addons/gopad/model/ops.gd")
+const Knife := preload("res://addons/gopad/model/knife.gd")
 const Share := preload("res://addons/gopad/model/share.gd")
 var fails := 0
 var passes := 0
@@ -50,7 +51,7 @@ func corners(s: RefCounted) -> Dictionary:
 	return out
 
 func _init() -> void:
-	basics(); samples(); odd_ones(); damage(); pulls(); reshapes(); cuts(); connects(); small_parts(); mirrors(); wild(); speed(); await solids()
+	basics(); samples(); odd_ones(); damage(); pulls(); reshapes(); cuts(); connects(); drawn(); small_parts(); mirrors(); wild(); speed(); await solids()
 	print("SHAPE TESTS: %d passed, %d failed" % [passes, fails])
 	quit(1 if fails else 0)
 
@@ -137,6 +138,31 @@ func pulls() -> void:
 func same_solid(what: String, s: RefCounted, a: RefCounted) -> void:
 	sound(what, a); var p := measure(s.bake()); var q := measure(a.bake()); ok(what + " changes nothing you can see", is_equal_approx(p.area, q.area) and is_equal_approx(p.volume, q.volume), [p, q])
 	ok(what + " edges add up", a.points.size() - a.edges().size() + a.faces.size() == s.points.size() - s.edges().size() + s.faces.size())
+func drawn() -> void:
+	var s: RefCounted = Shape.from_mesh(BoxMesh.new()); var top := facing(s, Vector3.UP); var right := facing(s, Vector3.RIGHT); var front := facing(s, Vector3.BACK)
+	var on := func(f: int, x: float, y: float, z: float) -> Dictionary: return Knife.on_face(f, Vector3(x, y, z))
+	var a: Array = Knife.cut(s, [on.call(top, -.3, .5, .1), on.call(top, 0, .5, -.2), on.call(top, .3, .5, .1)]); ok("a bent line", a[0] != null, a[1]); if a[0]: same_solid("bent line", s, a[0]); ok("runs out to the edges", a[0].faces.size() == 7 and a[0].points.size() == 13, [a[0].faces.size(), a[0].points.size()])
+	var b: Array = Knife.cut(s, [on.call(top, -.3, .5, -.3), on.call(top, .3, .5, -.3), on.call(top, .3, .5, .3), on.call(top, 0, .5, 0), on.call(top, -.3, .5, .3)], true); ok("an outline on one face", b[0] != null, b[1])
+	if b[0]: same_solid("outline", s, b[0]); ok("the outline is one face", b[0].faces.size() == 8 and b[0].faces[top].size() == 5); var hill: RefCounted = Ops.pull(b[0], [top], .4); sound("pulled outline", hill); ok("and can be pulled", measure(hill.bake()).volume > 1.05)
+	var c: Array = Knife.cut(s, [on.call(top, 0, .5, 0), on.call(front, .1, 0, .5)]); ok("over an edge", c[0] != null, c[1]); if c[0]: same_solid("over an edge", s, c[0]); ok("cuts both faces", c[0].faces.size() == 8, c[0].faces.size())
+	var d: Array = Knife.cut(s, [on.call(top, .2, .5, .2), on.call(right, .5, .2, .2), on.call(front, .2, .2, .5)], true); ok("an outline round a corner", d[0] != null, d[1]); if d[0]: same_solid("round a corner", s, d[0]); ok("three faces cut", d[0].faces.size() == 9, d[0].faces.size())
+	var t: PackedInt32Array = s.faces[top]; var e: Array = Knife.cut(s, [Knife.corner(s, t[0]), Knife.corner(s, t[2])]); ok("corner to corner", e[0] != null and e[0].faces.size() == 7 and e[0].points.size() == 8, e[1])
+	ok("along an edge does nothing", Knife.cut(s, [Knife.corner(s, t[0]), Knife.corner(s, t[1])])[0] == null); ok("a knot is refused", Knife.cut(s, [on.call(top, -.3, .5, -.3), on.call(top, .3, .5, .3), on.call(top, .3, .5, -.3), on.call(top, -.3, .5, .3)], true)[0] == null)
+	var rng := RandomNumberGenerator.new(); rng.seed = 5; var good := 0; var tried := 0
+	for m: Mesh in [BoxMesh.new(), SphereMesh.new(), CylinderMesh.new(), TorusMesh.new(), PrismMesh.new()]:
+		if m is SphereMesh or m is CylinderMesh: m.radial_segments = 12
+		if m is TorusMesh: m.rings = 12; m.ring_segments = 8
+		if m is SphereMesh: m.rings = 6
+		var o: RefCounted = Shape.from_mesh(m)
+		for i in 60:
+			var spots := []; var f: int = rng.randi() % o.faces.size()
+			for k in rng.randi_range(2, 5):
+				var use: Dictionary = o.edge_uses(); var ring: PackedInt32Array = o.faces[f]; var w := Vector3.ZERO; var sum := 0.0
+				for p in ring: var g := rng.randf_range(.1, 1); w += o.points[p] * g; sum += g
+				spots.append(Knife.on_face(f, w / sum)); var step := rng.randi() % ring.size(); f = use[Vector2i(ring[(step + 1) % ring.size()], ring[step])][0]
+			tried += 1; var got: Array = Knife.cut(o, spots, rng.randf() < .4 and spots.size() > 2)
+			if got[0]: good += 1; ok("random line is sound", got[0].problems().is_empty() and got[0].is_closed() and absf(measure(got[0].bake()).volume - measure(o.bake()).volume) < .002 and absf(measure(got[0].bake()).area - measure(o.bake()).area) < .02, [m.get_class(), i, got[0].problems(), measure(got[0].bake()), measure(o.bake())])
+	ok("most random lines work", good > tried * .6, [good, tried]); print("  drawn cuts: %d of %d random lines" % [good, tried])
 func connects() -> void:
 	var s: RefCounted = Shape.from_mesh(BoxMesh.new()); var top := facing(s, Vector3.UP); var low := facing(s, Vector3.DOWN)
 	var thin: Array = Ops.connect_faces(s, [top, low]); ok("no paper-thin walls", thin[0] == null and "Shrink" in thin[1], thin[1])

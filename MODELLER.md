@@ -43,12 +43,13 @@ Cuts give you more points to work with.
 - **Swipe:** tap **Cut**, then swipe across the shape. It cuts all the way around. Pick faces first to cut only those. With Snap on, the cut lines up with the shape and the grid. Starting well away from the shape still looks around.
 - **From an edge:** pick one and tap **Cut** to cut around from its middle, or **Add point** for a single point. With several edges, their middles are joined.
 - **Between points:** pick two on the same face and tap **Cut**.
+- **Draw your own:** tap **Cut**, then **Draw**. Tap point by point, or draw freehand. The line may bend and go over edges. Tap **Cut** when it is done, and it runs on to the nearest edge by itself. To cut out an outline, come back to the first point: a new face appears there, ready to pull out or push in. **Take back** removes the last point. Swipe beside the shape, or use two fingers, to move the view while drawing.
+
+The new points are picked for you, ready to move. Deleting a cut's edges takes the cut out again.
 
 ### Connecting faces
 
 Pick two faces that do not touch and tap **Connect**. It opens both and joins them with walls: a bridge between two parts, or a tunnel through the shape. For a tunnel, **Shrink** both faces first so walls remain. Flat neighbours, such as the two halves of a cut, become one face again.
-
-The new points are picked for you, ready to move. Deleting a cut's edges takes the cut out again.
 
 Reshape and Make have their own soft light, so no side is dark and the light stays the same from every angle.
 

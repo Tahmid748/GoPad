@@ -459,6 +459,7 @@ func keep_tracks(n: Node, to: String) -> void:
 
 func undo() -> void:
 	if vm.visible: vm.keep_color()
+	if vm.visible and vm.take_back(): return # a line you are still drawing
 	var h := hist()
 	if h and h.has_undo():
 		if editor: editor.rest()

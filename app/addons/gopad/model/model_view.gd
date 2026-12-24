@@ -5,6 +5,7 @@ extends "res://addons/gopad/view3d.gd"
 
 const Shape := preload("res://addons/gopad/model/shape.gd")
 const Ops := preload("res://addons/gopad/model/ops.gd")
+const Knife := preload("res://addons/gopad/model/knife.gd")
 const Share := preload("res://addons/gopad/model/share.gd")
 const FRONT := 1 << 20 # a layer only this view's front camera sees
 signal changed
@@ -24,6 +25,9 @@ var picks := [] # face numbers, edges as Vector2i with the smaller point first, 
 var tool := "pull"
 var cutting := false # a swipe across the shape cuts it
 var slash := {} # the swipe so far: from, to, what it would cut
+var drawing := false # cutting along a line you draw, not with a swipe
+var trail := [] # its spots so far
+var stroke := {} # a freehand line under the finger: its places on screen, and the triangles to find them with
 var shade: ColorRect
 var coloring := false # the color row is open
 var wheel := false # and so is the full picker
@@ -82,15 +86,15 @@ func show_kinds() -> void:
 	kinds.add_child(UI.row([["Faces", "face"], ["Edges", "edge"], ["Points", "point"]].map(func(t): return UI.button(t[0], t[1], use_kind.bind(t[1]), "on" if kind == t[1] else "")))); kinds.reset_size()
 func use_kind(k: String) -> void:
 	if k == kind: return
-	keep_color(); kind = k; picks = []; tool = "pull" if k == "face" else "move"; coloring = false; cutting = false; show_kinds(); redraw(); changed.emit()
+	keep_color(); kind = k; picks = []; tool = "pull" if k == "face" else "move"; coloring = false; cutting = false; trail = []; show_kinds(); redraw(); changed.emit()
 
 func open(m: MeshInstance3D, fresh := true) -> void:
-	sel = m; picks = []; shape = Shape.from_node(m); shown = m.mesh
+	sel = m; picks = []; trail = []; shape = Shape.from_node(m); shown = m.mesh
 	if fresh and shape and shape.faces.size() > Shape.MANY: refused.emit.call_deferred("%d faces. Reshaping may feel slow" % shape.faces.size())
 	stand_in([m]); redraw()
 
 func stop() -> void:
-	keep_color(); wheel = false; cutting = false; slash = {}
+	keep_color(); wheel = false; cutting = false; slash = {}; trail = []; stroke = {}
 	if wheel_box: wheel_box.hide()
 	stop_one(true); pts.clear(); multi = {}; sel = null; shape = null; shown = null; picks = []; parts.clear(); object = null; collider = null; solids = []; stand_in([]); lines.mesh = null
 
@@ -157,12 +161,13 @@ func fits() -> bool:
 func down(id: int, p: Vector2, alt: bool) -> void:
 	if glide: glide.kill()
 	super(id, p, alt)
-	if cutting and pts.size() == 1 and not alt and one.get("kind") == "" and by_shape(p): one.cut = true
+	if cutting and pts.size() == 1 and not alt and one.get("kind") == "" and (place(p) != null if drawing else by_shape(p)): one.cut = true
 func moved(id: int, p: Vector2) -> void:
 	if one.get("cut", false) and one.id == id and multi.is_empty():
-		if one.kind == "" and p.distance_to(one.at) >= 7 * UI.S: one.kind = "cut"; begin_cut(one.at)
+		if one.kind == "" and p.distance_to(one.at) >= 7 * UI.S: one.kind = "draw" if drawing else "cut"; begin_cut(one.at)
 	super(id, p)
 	if one.get("kind") == "cut": slash.to = p; slash.moved = true
+	if one.get("kind") == "draw" and stroke.line[-1].distance_to(p) > 3 * UI.S: stroke.line.append(p); overlay.queue_redraw()
 
 # ---- Picking ----
 func pick(p: Vector2) -> Node: tapped = p; return null
@@ -178,6 +183,7 @@ func tap(p: Vector2) -> void:
 			var d := ray(p, m, m.mesh.get_faces())
 			if d.y < near: near = d.y; best = m
 		if best: open(best); look_at_it(); show_kinds()
+	elif cutting and drawing: add_spot(p); return
 	else:
 		var x: Variant = face_at(p) if kind == "face" else near_at(p)
 		if x == null and making: # another part of the object? work on that one
@@ -396,16 +402,20 @@ func put_back() -> void:
 	shape = ed.base; shown = sel.mesh; redraw()
 
 func stop_one(cancel: bool) -> void:
-	var editing: bool = one.get("kind") == "edit" and has_sel(); var swipe: bool = one.get("kind") == "cut" and has_sel()
+	var editing: bool = one.get("kind") == "edit" and has_sel(); var swipe: bool = one.get("kind") == "cut" and has_sel(); var drew: bool = one.get("kind") == "draw" and has_sel()
 	if editing and finger != null and not cancel: follow(finger)
 	finger = null
 	if editing and cancel: put_back()
 	super(cancel); ed = {}
 	if swipe: end_cut(cancel)
+	if drew: end_stroke(cancel)
 	if editing: make_room()
 
 # ---- Cutting ----
-func set_cutting(on: bool) -> void: keep_color(); cutting = on; coloring = false; slash = {}; make_room(); overlay.queue_redraw(); changed.emit()
+func set_cutting(on: bool) -> void:
+	keep_color(); cutting = on; coloring = false; slash = {}; trail = []
+	if on and drawing: picks = []; redraw()
+	make_room(); overlay.queue_redraw(); changed.emit()
 
 # Picked points are joined; picked edges are cut through their middles, and the new points are picked so they can be moved right away.
 func cut_picked() -> void:
@@ -437,6 +447,7 @@ func by_shape(p: Vector2) -> bool:
 	return false
 
 func begin_cut(p: Vector2) -> void:
+	if drawing: keep_color(); stroke = {"line": PackedVector2Array([p])}; return
 	keep_color(); slash = {"from": p, "to": p, "tris": PackedVector3Array(), "of": PackedInt32Array(), "got": {}}
 	for f in shape.faces.size(): for k in shape.triangles(f): slash.tris.append(shape.points[shape.faces[f][k]]); slash.of.append(f)
 func plan_cut() -> void:
@@ -469,8 +480,8 @@ func cut_plane() -> Variant:
 		var mid := shape.size_box().get_center().dot(axis); var one_step: float = step() / (sel.global_basis * axis).length()
 		away = axis; off = mid + snappedf(axis.dot((a + b) / 2) - mid, one_step); tip = "Middle" if is_equal_approx(off, mid) else ""; break
 	return Plane(away, off)
-func catch(p: Vector3, c: PackedInt32Array) -> int: # the corner within a finger's reach, or -1
-	var x: Transform3D = sel.global_transform; var at := cam.unproject_position(x * p); var best := -1; var near := 26 * UI.S
+func catch(p: Vector3, c: PackedInt32Array, reach := 26 * UI.S) -> int: # the corner within a finger's reach, or -1
+	var x: Transform3D = sel.global_transform; var at := cam.unproject_position(x * p); var best := -1; var near := reach
 	for i in c.size():
 		var d := cam.unproject_position(x * shape.points[c[i]]).distance_to(at)
 		if d < near: near = d; best = i
@@ -481,6 +492,111 @@ func end_cut(cancel: bool) -> void:
 	if got.is_empty(): refused.emit("Swipe right across %s" % ("the picked faces" if picks else "the shape")); return
 	var had := shape.faces.size(); var was := picks.duplicate(); apply("Cut", got.shape)
 	if shape == got.shape and was: picks = was + range(had, shape.faces.size()); redraw(); changed.emit() # both halves stay picked
+
+# ---- Cutting along a line you draw ----
+func set_drawing(on: bool) -> void:
+	drawing = on; trail = []
+	if on: picks = [] # a drawn line may go anywhere
+	redraw(); changed.emit()
+func take_back() -> bool:
+	if trail.is_empty(): return false
+	trail.pop_back(); overlay.queue_redraw(); changed.emit(); return true
+
+# Where a finger meets the shape: [face, place in the shape], or null.
+func place(p: Vector2) -> Variant:
+	if not has_sel() or shape == null: return null
+	var v := PackedVector3Array(); var of := PackedInt32Array()
+	for f in shape.faces.size(): for k in shape.triangles(f): v.append(shape.points[shape.faces[f][k]]); of.append(f)
+	return place_in(p, v, of)
+func place_in(p: Vector2, v: PackedVector3Array, of: PackedInt32Array) -> Variant:
+	var h := ray(p, sel, v)
+	return [of[int(h.x) * 3], sel.global_transform.affine_inverse() * (cam.project_ray_origin(p) + cam.project_ray_normal(p) * h.y)] if h.x >= 0 else null
+
+# The same as a spot for the cut. Corners and edges catch it; with Snap on, the grid does too.
+func spot_of(got: Array, reach: float, grid: bool) -> Dictionary:
+	var f: int = got[0]; var at: Vector3 = got[1]; var c := shape.faces[f]; var i := catch(at, c, reach)
+	if i >= 0: return Knife.corner(shape, c[i])
+	var x: Transform3D = sel.global_transform; var here := cam.unproject_position(x * at); var near := reach * .7; var e := Vector2i(-1, -1)
+	for k in c.size():
+		var a := shape.points[c[k]]; var b := shape.points[c[(k + 1) % c.size()]]; var d := cam.unproject_position(x * Geometry3D.get_closest_point_to_segment(at, a, b)).distance_to(here)
+		if d < near: near = d; e = Ops.key(c[k], c[(k + 1) % c.size()])
+	if e.x >= 0:
+		var way := shape.points[e.y] - shape.points[e.x]; var to := on_grid(at) if grid and way.abs()[way.abs().max_axis_index()] > way.length() * .999 else at
+		return Knife.on_edge(shape, e, clampf((to - shape.points[e.x]).dot(way) / way.length_squared(), 0, 1))
+	var n := shape.normal(f)
+	if grid and n.abs()[n.abs().max_axis_index()] > .999:
+		var to := on_grid(at); to -= n * n.dot(to - at)
+		for k in c.size(): # the grid may put it right on an edge
+			var a := shape.points[c[k]]; var b := shape.points[c[(k + 1) % c.size()]]; var q := Geometry3D.get_closest_point_to_segment(to, a, b)
+			if q.distance_to(to) < Knife.near_of(shape): var key := Ops.key(c[k], c[(k + 1) % c.size()]); var way := shape.points[key.y] - shape.points[key.x]; return Knife.on_edge(shape, key, (q - shape.points[key.x]).dot(way) / way.length_squared())
+		if Geometry2D.is_point_in_polygon(Knife.lay_flat(shape, f, [to])[0], Knife.outline(shape, f)): at = to
+	return Knife.on_face(f, at)
+func on_grid(p: Vector3) -> Vector3: # counted from the middle, like the swipe
+	var mid := shape.size_box().get_center(); var out := p
+	for i in 3: var s: float = step() / sel.global_basis[i].length(); out[i] = mid[i] + snappedf(p[i] - mid[i], s)
+	return out
+
+func add_spot(p: Vector2) -> void:
+	if closes(p): finish_cut(true); return
+	var got: Variant = place(p)
+	for i in 8: if got == null: got = place(p + Vector2.from_angle(i * PI / 4) * 14 * UI.S) # just beside it still counts
+	if got == null: return
+	var spot := spot_of(got, 26 * UI.S, snap)
+	if trail and Knife.same(trail[-1], spot, Knife.near_of(shape)): return
+	if trail.size() > 2 and Knife.same(trail[0], spot, Knife.near_of(shape)): finish_cut(true); return
+	if trail and Knife.route(shape, [trail[-1], spot]).is_empty(): refused.emit("Too far round. Tap somewhere closer"); return
+	trail.append(spot); overlay.queue_redraw(); changed.emit()
+func closes(p: Vector2) -> bool: return trail.size() > 2 and spot_on_screen(trail[0]).distance_to(p) < 26 * UI.S
+func spot_on_screen(s: Dictionary) -> Vector2: return cam.unproject_position(sel.global_transform * s.at)
+
+# A freehand line: only the places where it bends are kept. Coming back to where it began closes it.
+func end_stroke(cancel: bool) -> void:
+	var line: PackedVector2Array = stroke.line; stroke = {}; overlay.queue_redraw()
+	if cancel: return
+	var long := 0.0; var was := trail.duplicate(); var v := PackedVector3Array(); var of := PackedInt32Array()
+	for i in line.size() - 1: long += line[i].distance_to(line[i + 1])
+	var shut := closes(line[-1]) if trail else long > 90 * UI.S and line[0].distance_to(line[-1]) < 26 * UI.S
+	for f in shape.faces.size(): for k in shape.triangles(f): v.append(shape.points[shape.faces[f][k]]); of.append(f)
+	var some := bends(line, 5 * UI.S)
+	if shut: some.remove_at(some.size() - 1)
+	for i in some.size():
+		var got: Variant = place_in(some[i], v, of)
+		if got == null: continue
+		var spot := spot_of(got, (20 if i == 0 or i == some.size() - 1 else 8) * UI.S, false)
+		if trail and (Knife.same(trail[-1], spot, Knife.near_of(shape)) or Knife.route(shape, [trail[-1], spot]).is_empty()): continue
+		trail.append(spot)
+	if shut and trail.size() > 2: finish_cut(true, was); return
+	changed.emit()
+static func bends(line: PackedVector2Array, off: float) -> PackedVector2Array:
+	if line.size() < 3: return line
+	var far := 0.0; var at := 0
+	for i in range(1, line.size() - 1):
+		var d := line[i].distance_to(Geometry2D.get_closest_point_to_segment(line[i], line[0], line[-1]))
+		if d > far: far = d; at = i
+	if far < off: return PackedVector2Array([line[0], line[-1]])
+	var a := bends(line.slice(0, at + 1), off); a.remove_at(a.size() - 1); return a + bends(line.slice(at), off)
+
+func finish_cut(closed := false, was: Variant = null) -> void:
+	var got: Array = Knife.cut(shape, trail, closed)
+	if got[0] == null or not got[0].problems().is_empty():
+		refused.emit(got[1] if got[0] == null else "That would break the shape")
+		if was != null: trail = was # a freehand line goes as it came
+		overlay.queue_redraw(); changed.emit(); return
+	var f: int = trail[0].faces[0]; var alone := closed and trail.all(func(s): return Knife.inside(s) and s.faces[0] == f)
+	trail = []; picks = []
+	if alone: cutting = false; kind = "face"; tool = "pull"; show_kinds()
+	apply("Cut", got[0])
+	if alone and shape == got[0]: picks = [f]; redraw(); make_room(); changed.emit() # the new face is ready to pull
+
+func draw_trail() -> void:
+	if stroke: overlay.draw_polyline(stroke.line, UI.ACCENT, 4 * UI.S, true)
+	if trail.is_empty(): return
+	var way := Knife.route(shape, trail); var x: Transform3D = sel.global_transform; var eye := x.affine_inverse() * cam.global_position
+	if way: for i in way.faces.size():
+		var a: Vector3 = way.nodes[i].at; var b: Vector3 = way.nodes[i + 1].at; var f: int = way.faces[i]
+		if cam.is_position_behind(x * a) or cam.is_position_behind(x * b): continue
+		overlay.draw_line(cam.unproject_position(x * a), cam.unproject_position(x * b), UI.ACCENT if f < 0 or shape.normal(f).dot(eye - a) > 0 else Color(UI.ACCENT, .3), 4 * UI.S, true)
+	for i in trail.size(): dot(trail[i].at, 9 if i == 0 and trail.size() > 2 else 6, UI.INK if i == 0 else UI.ACCENT)
 
 # ---- Drawing ----
 func marks() -> Array: return []
@@ -495,6 +611,7 @@ func paint() -> void:
 		for e: Vector2i in picks:
 			var from: Vector3 = sel.global_transform * shape.points[e.x]; var to: Vector3 = sel.global_transform * shape.points[e.y]
 			if not cam.is_position_behind(from) and not cam.is_position_behind(to): overlay.draw_line(cam.unproject_position(from), cam.unproject_position(to), UI.ACCENT, 5 * UI.S, true)
+	if cutting and drawing: draw_trail(); return
 	if slash:
 		var eye2: Vector3 = sel.global_transform.affine_inverse() * cam.global_position; overlay.draw_line(slash.from, slash.to, Color(UI.INK, .55), 2 * UI.S, true)
 		if slash.got: for c: Array in slash.got.cuts:

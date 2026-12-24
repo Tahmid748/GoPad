@@ -9,8 +9,18 @@ static func tools(v: Control, done: Callable) -> Array:
 	var kids := []; var n: int = v.picks.size(); var tight: bool = v.size.x < 1080 * UI.S # icons only when there is little room
 	if v.shape == null: kids.append(UI.label("  Tap the part to reshape  ", 16, UI.INK, true))
 	elif v.cutting:
-		kids.append(UI.label("  Swipe across the %s  " % ("shape" if n == 0 else "picked face" if n == 1 else "%d picked faces" % n), 16, UI.INK, true))
-		var s := UI.button("Snap", "snap", v.set_snap.bind(not v.snap), "on" if v.snap else ""); s.tooltip_text = "Snap"; kids.append(s)
+		var small: bool = v.size.x < 800 * UI.S; var spots: int = v.trail.size()
+		if v.drawing: kids.append(UI.label("  Tap or draw a line  " if spots == 0 else "  %d point%s  " % [spots, "" if spots == 1 else "s"], 16, UI.INK, true))
+		else: kids.append(UI.label("  Swipe across the %s  " % ("shape" if n == 0 else "picked face" if n == 1 else "%d picked faces" % n), 16, UI.INK, true))
+		if spots == 0:
+			for t in [["Straight", "cut", false], ["Draw", "path", true]]:
+				var b := UI.button("" if small else t[0], t[1], v.set_drawing.bind(t[2]), "on" if v.drawing == t[2] else ""); b.tooltip_text = t[0]; kids.append(b)
+		var s := UI.button("" if small else "Snap", "snap", v.set_snap.bind(not v.snap), "on" if v.snap else ""); s.tooltip_text = "Snap"; kids.append(s)
+		if spots > 0:
+			var t := UI.button("" if small else "Take back", "undo", v.take_back); t.tooltip_text = "Take back"; kids.append(t)
+			if spots > 2: var c := UI.button("" if small else "Close outline", "loop", v.finish_cut.bind(true)); c.tooltip_text = "Close outline"; kids.append(c)
+			if spots > 1: var c := UI.button("Cut", "check", v.finish_cut, "main"); c.tooltip_text = "Cut"; kids.append(c)
+			return kids
 		kids.append(UI.button("Finish cutting", "check", v.set_cutting.bind(false), "main")); return kids
 	elif n == 0:
 		kids.append(UI.label("  Tap %s  " % {"face": "a face", "edge": "an edge", "point": "a point"}[v.kind], 16, UI.INK, true))

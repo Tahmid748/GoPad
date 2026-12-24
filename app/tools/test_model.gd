@@ -122,7 +122,8 @@ func cuts(tag: String) -> void:
 	await hit_b(tool_b("Cut")); ok("an edge cuts on from its middle", v.shape.points.size() > n + 1 and v.kind == "point" and v.picks.size() == v.shape.points.size() - n and v.shape.is_closed(), [n, v.shape.points.size(), v.picks]); await settle(); await shot(tag + "cut_6_ring")
 	g.undo(); await wait(); await hit_b(find("Edges", v.kinds)); await only2([edge]); await hit_b(tool_b("Add point")); ok("Add point adds just one", v.shape.points.size() == n + 1 and v.picks.size() == 1 and v.kind == "point"); await settle(); var y: float = v.shape.points[v.picks[0]].y; await pull("up", .2); ok("and it can be moved", v.shape.points[v.picks[0]].y > y + .1)
 	var f: PackedInt32Array = v.shape.faces[face_to(Vector3.UP)]; await only2([f[0], f[2]]); n = v.shape.faces.size(); await hit_b(tool_b("Cut")); ok("two points are joined", v.shape.faces.size() == n + 1 and v.shape.is_closed()); await shot(tag + "cut_7_points")
-	await connects(tag)
+	await connects(tag); await draws(tag)
+	f = v.shape.faces[face_to(Vector3.UP)]
 	f = v.shape.faces[face_to(Vector3.UP)]; n = v.shape.faces.size() - 1; await only2([f[0], f[1]]); await hit_b(tool_b("Cut")); ok("neighbours are refused", v.shape.faces.size() == n + 1 and g.toast_l.visible)
 func connects(tag: String) -> void:
 	await hit_b(find("Done", g.bar)); await wait(4); g.select(null); g.add_at = g.v3.cam.unproject_position(Vector3(4, 0, 3)); g.add_object("res://objects/cube.tscn"); await wait(); g.sel.position = Vector3(1, 2, 4); g.reshape(); await settle(); var v: Control = g.vm
@@ -131,6 +132,23 @@ func connects(tag: String) -> void:
 	g.undo(); await wait(); ok("one undo", v.shape.faces.size() == 14); g.redo(); await wait()
 	g.v3.target = g.sel.position; g.v3.dist = .5; g.v3.aim(); await hit_b(find("Done", g.bar)); await wait(4); ok("Done never leaves you inside the object", not g.v3.bad_view(g.sel) and is_equal_approx(g.v3.yaw, .3), [g.v3.dist, g.v3.yaw]); await shot(tag + "join_3_done")
 	g.v3.dist = 14; g.v3.yaw = 1.0; g.v3.aim(); g.reshape(); await wait(4); await hit_b(find("Done", g.bar)); await wait(4); ok("a good view of the level is kept", is_equal_approx(g.v3.dist, 14.0)); g.reshape(); await wait(4); await hit_b(find("Points", v.kinds)); await settle()
+func at3(x: float, y: float, z: float) -> Vector2: return p2(g.vm.cam.unproject_position(g.vm.sel.global_transform * Vector3(x, y, z)))
+func trace(line: Array) -> void: # a freehand line through these places
+	mouse(line[0], true); await wait(2)
+	for k in line.size() - 1: for i in range(1, 7): var e := InputEventMouseMotion.new(); e.position = line[k].lerp(line[k + 1], i / 6.0); e.button_mask = 1; w.push_input(e, true); await wait(1)
+func draws(tag: String) -> void:
+	await hit_b(find("Done", g.bar)); await wait(4); g.select(null); g.add_at = g.v3.cam.unproject_position(Vector3(4, 0, 3)); g.add_object("res://objects/cube.tscn"); await wait(); g.sel.position = Vector3(1, 2, 4); g.reshape(); await settle(); var v: Control = g.vm; v.yaw = .5; v.tilt = .6; v.aim(); await wait(4)
+	await hit_b(tool_b("Cut")); await hit_b(tool_b("Draw")); ok("Draw is one tap away", v.drawing and v.cutting); await shot(tag + "draw_0_empty")
+	for p in [[-.3, .5, -.3], [.3, .5, -.3], [.3, .5, .3]]: await click(at3(p[0], p[1], p[2])); await settle()
+	ok("taps lay a line on the grid", v.trail.size() == 3 and v.trail[1].at.is_equal_approx(Vector3(.3, .5, -.3)), v.trail.map(func(s): return s.at)); ok("nothing is cut yet", v.shape.faces.size() == 6); await shot(tag + "draw_1_taps")
+	g.undo(); await wait(); ok("undo takes back one point", v.trail.size() == 2 and v.shape.faces.size() == 6); await click(at3(.3, .5, .3)); await settle(); await click(at3(-.3, .5, -.3)); await settle()
+	ok("tapping the first point closes it", v.shape.faces.size() == 8 and v.shape.is_closed() and v.trail.is_empty(), v.shape.faces.size()); ok("the new face is picked", v.picks.size() == 1 and not v.cutting and v.shape.faces[v.picks[0]].size() == 3 and v.arrows().has("out"), v.picks); await pull("out", .3); ok("and can be pulled", is_equal_approx(tall(), 1.3), tall()); await shot(tag + "draw_2_pulled")
+	g.undo(); await wait(); g.undo(); await wait(); ok("undone in two steps", v.shape.faces.size() == 6); await only(face_to(Vector3.UP)); v.picks = []; v.changed.emit(); await wait(); await hit_b(tool_b("Cut")); ok("Draw is remembered", v.drawing)
+	await click(at3(0, .5, .1)); await settle(); await click(at3(.2, 0, .5)); await settle(); ok("a line may go over an edge", v.trail.size() == 2); await shot(tag + "draw_3_over"); await hit_b(tool_b("Cut")); ok("Cut cuts it", v.shape.faces.size() == 8 and v.cutting and v.shape.is_closed(), v.shape.faces.size()); g.undo(); await wait()
+	var ring := []; for i in 13: ring.append(at3(cos(i * TAU / 12) * .3, .5, sin(i * TAU / 12) * .3))
+	await trace(ring); await shot(tag + "draw_4_freehand"); mouse(ring[-1], false); await settle(); ok("a freehand loop cuts by itself", v.shape.faces.size() == 8 and v.shape.is_closed() and v.picks.size() == 1 and v.shape.faces[v.picks[0]].size() > 5, [v.shape.faces.size(), v.picks]); await pull("out", -.3); await shot(tag + "draw_5_hollow")
+	g.undo(); await wait(); g.undo(); await wait(); v.picks = []; v.changed.emit(); await wait(); await hit_b(tool_b("Cut")); await trace([at3(-.4, .3, .5), at3(-.1, -.2, .5), at3(.2, .2, .5), at3(.4, -.1, .5)]); mouse(at3(.4, -.1, .5), false); await settle(); ok("a freehand line waits for Cut", v.trail.size() >= 4 and v.shape.faces.size() == 6, v.trail.size()); await hit_b(tool_b("Cut")); ok("then cuts", v.shape.faces.size() == 7 and v.shape.is_closed(), v.shape.faces.size()); await shot(tag + "draw_6_line")
+	var yaw: float = v.yaw; await drag(p2(Vector2(60, v.size.y * .5)), p2(Vector2(160, v.size.y * .5))); ok("beside the shape looks around", v.yaw != yaw and v.trail.is_empty()); await hit_b(tool_b("Straight")); ok("back to swiping", not v.drawing); await hit_b(find("Finish cutting", g.bar)); await hit_b(find("Points", v.kinds)); await settle()
 func only2(p: Array) -> void: g.vm.picks = p; g.vm.redraw(); g.vm.changed.emit(); await settle()
 
 # A ramp becomes a house: walls pulled down from below, ridge moved to the middle.
