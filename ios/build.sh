@@ -14,7 +14,7 @@ if [ ! -d "$src" ]; then
 	git clone -q --depth 1 -b $GODOT https://github.com/godotengine/godot.git "$src"
 	git -C "$src" apply "$here/engine.patch"
 fi
-cp "$here/gopad_start.mm" "$src/platform/ios/"
+cp "$here/gopad_start.mm" "$here/gopad.h" "$src/platform/ios/"
 cd "$src"
 scons -k platform=ios target=editor arch=arm64 vulkan=no accesskit=no module_camera_enabled=no debug_symbols=no progress=no $more 2>&1 | tee "$out/build.log"
 ls -l bin
@@ -23,7 +23,8 @@ ls -l bin
 rm -rf "$app"; mkdir -p "$app"
 frameworks=""
 for f in AudioToolbox AVFAudio AVFoundation CoreAudio CoreFoundation CoreGraphics CoreHaptics CoreMedia CoreMotion CoreText CoreVideo Foundation GameController Metal OpenGLES QuartzCore Security SwiftUI UIKit; do frameworks="$frameworks -framework $f"; done
-xcrun -sdk $sdk swiftc -target $target "bin/$lib" -o "$app/GoPad" -lc++ $frameworks -Xlinker -weak_framework -Xlinker MetalFX -Xlinker -dead_strip 2>&1 | tee "$out/link.log"
+effects="-Xlinker -weak_framework -Xlinker MetalFX"; if [ "$1" = sim ]; then effects=""; fi # the simulator has none
+xcrun -sdk $sdk swiftc -target $target "bin/$lib" -o "$app/GoPad" -lc++ $frameworks $effects -Xlinker -dead_strip 2>&1 | tee "$out/link.log"
 xcrun strip -x "$app/GoPad"
 
 # Its settings, icon, licences and the sample project with GoPad in it
@@ -34,7 +35,8 @@ icon() { sips -z $1 $1 "$here/icon.png" --out "$app/$2.png" >/dev/null; }
 icon 120 Icon60x60@2x; icon 180 Icon60x60@3x; icon 152 Icon76x76@2x~ipad; icon 167 Icon83.5x83.5@2x~ipad
 printf 'APPL????' > "$app/PkgInfo"
 mkdir "$app/licences"; cp "$repo/LICENSE" "$app/licences/GoPad.txt"; cp "$repo/LICENSE-MIT" "$app/licences/GoPad parts under MIT.txt"; cp LICENSE.txt "$app/licences/Godot.txt"; cp COPYRIGHT.txt "$app/licences/Godot third parties.txt"
-mkdir "$app/sample"; git -C "$repo" archive HEAD:app | tar -x -C "$app/sample"; rm -rf "$app/sample/tools"
+mkdir "$app/sample"; git -C "$repo" archive HEAD:app | tar -x -C "$app/sample"; python3 "$here/new.py" "$app/sample" "$app/new"
+mv "$app/sample/addons" "$out/addons"; rm -rf "$app/sample"; mkdir "$app/sample"; mv "$out/addons" "$app/sample/addons"
 
 if [ "$1" != sim ]; then
 	cd "$out"; rm -rf Payload GoPad.ipa; mkdir Payload; mv GoPad.app Payload/; zip -qry GoPad.ipa Payload; ls -l GoPad.ipa

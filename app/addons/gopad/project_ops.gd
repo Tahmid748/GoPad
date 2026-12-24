@@ -99,6 +99,10 @@ static func free_folder(name: String) -> String:
 
 # Returns the new project's folder, or "" if it couldn't be made.
 static func create(kind: String, name: String) -> String:
+	var made := OS.get_environment("GOPAD_NEW") # an iPad has them ready in the app
+	if made != "":
+		var to := free_folder(name); if not copy_tree(made.path_join(kind), to): return ""
+		rename(to, name.strip_edges()); return to if prepare(to) else ""
 	var d := free_folder(name); var from := master(); var kit := DirAccess.dir_exists_absolute(from + "/objects") and FileAccess.file_exists(from + "/scripts/player.gd")
 	if DirAccess.make_dir_recursive_absolute(d) != OK: return ""
 	var main: String = {"3D game": "level", "2D game": "game", "Island sample": "island"}.get(kind, ""); var v := Engine.get_version_info()

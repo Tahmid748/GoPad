@@ -1,3 +1,178 @@
+diff --git a/core/config/engine.h b/core/config/engine.h
+index 9e5e2f7..55a5118 100644
+--- a/core/config/engine.h
++++ b/core/config/engine.h
+@@ -90,6 +90,8 @@ private:
+ 	HashMap<StringName, Object *> singleton_ptrs;
+ 
+ 	bool editor_hint = false;
++	bool game_inside = false; // GoPad: a game runs inside the editor's own program.
++	bool game_inside_quit = false;
+ 	bool project_manager_hint = false;
+ 	bool extension_reloading = false;
+ 	bool embedded_in_editor = false;
+@@ -169,6 +171,13 @@ public:
+ 
+ #ifdef TOOLS_ENABLED
+ 	_FORCE_INLINE_ void set_editor_hint(bool p_enabled) { editor_hint = p_enabled; }
++	void set_game_inside(bool p_enabled) {
++		game_inside = p_enabled;
++		game_inside_quit = false;
++	}
++	bool is_game_inside() const { return game_inside; }
++	void quit_game_inside() { game_inside_quit = true; }
++	bool is_game_inside_done() const { return game_inside_quit; }
+ 	_FORCE_INLINE_ bool is_editor_hint() const { return editor_hint; }
+ 
+ 	_FORCE_INLINE_ void set_project_manager_hint(bool p_enabled) { project_manager_hint = p_enabled; }
+diff --git a/drivers/apple_embedded/godot_app_delegate_service_apple_embedded.mm b/drivers/apple_embedded/godot_app_delegate_service_apple_embedded.mm
+index c326680..6baa1eb 100644
+--- a/drivers/apple_embedded/godot_app_delegate_service_apple_embedded.mm
++++ b/drivers/apple_embedded/godot_app_delegate_service_apple_embedded.mm
+@@ -48,6 +48,19 @@ char **gargv;
+ extern int apple_embedded_main(int, char **);
+ extern void apple_embedded_finish();
+ 
++#ifdef TOOLS_ENABLED
++static GDTAppDelegateService *gopad_service = nil;
++@interface GDTAppDelegateService ()
++- (BOOL)gopadBoot;
++@end
++void gopad_boot() {
++	[gopad_service gopadBoot];
++}
++void gopad_focus() {
++	OS_AppleEmbedded::get_singleton()->on_focus_in();
++}
++#endif
++
+ @implementation GDTAppDelegateService
+ 
+ enum {
+@@ -83,6 +96,13 @@ static __weak GDTViewController *_viewController = nil;
+ 		gargv[i] = strdup([arg UTF8String]);
+ 	}
+ 
++#ifdef TOOLS_ENABLED
++	gopad_service = self;
++	return YES; // GoPad: Godot starts once you have picked a project.
++}
++
++- (BOOL)gopadBoot {
++#endif
+ 	int err = apple_embedded_main(gargc, gargv);
+ 
+ 	if (err != 0) {
+@@ -140,13 +160,18 @@ static __weak GDTViewController *_viewController = nil;
+ }
+ 
+ - (void)applicationDidReceiveMemoryWarning:(UIApplication *)application {
++	if (!OS::get_singleton()) {
++		return;
++	}
+ 	if (OS::get_singleton()->get_main_loop()) {
+ 		OS::get_singleton()->get_main_loop()->notification(MainLoop::NOTIFICATION_OS_MEMORY_WARNING);
+ 	}
+ }
+ 
+ - (void)applicationWillTerminate:(UIApplication *)application {
+-	apple_embedded_finish();
++	if (OS::get_singleton()) {
++		apple_embedded_finish();
++	}
+ }
+ 
+ // When application goes to background (e.g. user switches to another app or presses Home),
+@@ -160,41 +185,59 @@ static __weak GDTViewController *_viewController = nil;
+ // notification panel by swiping from the upper part of the screen.
+ 
+ - (void)sceneDidDisconnect:(UIScene *)scene API_AVAILABLE(ios(13.0), tvos(13.0), visionos(1.0)) {
+-	OS_AppleEmbedded::get_singleton()->on_focus_out();
++	if (OS::get_singleton()) {
++		OS_AppleEmbedded::get_singleton()->on_focus_out();
++	}
+ }
+ 
+ - (void)sceneWillEnterForeground:(UIScene *)scene API_AVAILABLE(ios(13.0), tvos(13.0), visionos(1.0)) {
+ 	// This method is not called on visionOS Compositor Services Immersive Scenes due to a pre-existing issue.
+-	OS_AppleEmbedded::get_singleton()->on_exit_background();
++	if (OS::get_singleton()) {
++		OS_AppleEmbedded::get_singleton()->on_exit_background();
++	}
+ }
+ 
+ - (void)sceneDidBecomeActive:(UIScene *)scene API_AVAILABLE(ios(13.0), tvos(13.0), visionos(1.0)) {
+-	OS_AppleEmbedded::get_singleton()->on_focus_in();
++	if (OS::get_singleton()) {
++		OS_AppleEmbedded::get_singleton()->on_focus_in();
++	}
+ }
+ 
+ - (void)sceneWillResignActive:(UIScene *)scene API_AVAILABLE(ios(13.0), tvos(13.0), visionos(1.0)) {
+ 	// This method is not called on visionOS Compositor Services Immersive Scenes due to a pre-existing issue.
+-	OS_AppleEmbedded::get_singleton()->on_focus_out();
++	if (OS::get_singleton()) {
++		OS_AppleEmbedded::get_singleton()->on_focus_out();
++	}
+ }
+ 
+ - (void)sceneDidEnterBackground:(UIScene *)scene API_AVAILABLE(ios(13.0), tvos(13.0), visionos(1.0)) {
+-	OS_AppleEmbedded::get_singleton()->on_enter_background();
++	if (OS::get_singleton()) {
++		OS_AppleEmbedded::get_singleton()->on_enter_background();
++	}
+ }
+ 
+ - (void)applicationWillEnterForeground:(UIApplication *)application {
+-	OS_AppleEmbedded::get_singleton()->on_exit_background();
++	if (OS::get_singleton()) {
++		OS_AppleEmbedded::get_singleton()->on_exit_background();
++	}
+ }
+ 
+ - (void)applicationDidBecomeActive:(UIApplication *)application {
+-	OS_AppleEmbedded::get_singleton()->on_focus_in();
++	if (OS::get_singleton()) {
++		OS_AppleEmbedded::get_singleton()->on_focus_in();
++	}
+ }
+ 
+ - (void)applicationWillResignActive:(UIApplication *)application {
+-	OS_AppleEmbedded::get_singleton()->on_focus_out();
++	if (OS::get_singleton()) {
++		OS_AppleEmbedded::get_singleton()->on_focus_out();
++	}
+ }
+ 
+ - (void)applicationDidEnterBackground:(UIApplication *)application {
+-	OS_AppleEmbedded::get_singleton()->on_enter_background();
++	if (OS::get_singleton()) {
++		OS_AppleEmbedded::get_singleton()->on_enter_background();
++	}
+ }
+ 
+ - (void)dealloc {
+diff --git a/drivers/apple_embedded/godot_swiftui_view_controller.swift b/drivers/apple_embedded/godot_swiftui_view_controller.swift
+index a1fb52a..c8b6ab3 100644
+--- a/drivers/apple_embedded/godot_swiftui_view_controller.swift
++++ b/drivers/apple_embedded/godot_swiftui_view_controller.swift
+@@ -33,13 +33,11 @@ import UIKit
+ 
+ struct GodotSwiftUIViewController: UIViewControllerRepresentable {
+ 
+-	func makeUIViewController(context: Context) -> GDTViewController {
+-		let viewController = GDTViewController()
+-		GDTAppDelegateService.viewController = viewController
+-		return viewController
++	func makeUIViewController(context: Context) -> UIViewController {
++		return gopad_first_screen() // GoPad: your projects. Godot's own view comes after you pick one.
+ 	}
+ 
+-	func updateUIViewController(_ uiViewController: GDTViewController, context: Context) {
++	func updateUIViewController(_ uiViewController: UIViewController, context: Context) {
+ 		// NOOP
+ 	}
+ 
 diff --git a/drivers/apple_embedded/os_apple_embedded.h b/drivers/apple_embedded/os_apple_embedded.h
 index 6c8c0f0..d0ba311 100644
 --- a/drivers/apple_embedded/os_apple_embedded.h
@@ -42,6 +217,135 @@ index f948d56..38b17eb 100644
  String OS_AppleEmbedded::get_cache_path() const {
  	static String ret;
  	if (ret.is_empty()) {
+diff --git a/editor/editor_interface.cpp b/editor/editor_interface.cpp
+index 86067e8..247062f 100644
+--- a/editor/editor_interface.cpp
++++ b/editor/editor_interface.cpp
+@@ -36,6 +36,7 @@
+ #include "core/io/resource_loader.h"
+ #include "core/object/callable_mp.h"
+ #include "core/object/class_db.h"
++#include "core/object/script_language.h"
+ #include "editor/docks/editor_dock_manager.h"
+ #include "editor/docks/filesystem_dock.h"
+ #include "editor/docks/inspector_dock.h"
+@@ -69,6 +70,10 @@
+ #include "scene/resources/packed_scene.h"
+ #include "scene/resources/theme.h"
+ #include "servers/display/display_server.h"
++#include "servers/navigation_2d/navigation_server_2d.h"
++#include "servers/navigation_3d/navigation_server_3d.h"
++#include "servers/physics_2d/physics_server_2d.h"
++#include "servers/physics_3d/physics_server_3d.h"
+ #include "servers/rendering/rendering_server.h"
+ 
+ EditorInterface *EditorInterface::singleton = nullptr;
+@@ -812,6 +817,40 @@ Error EditorInterface::close_scene() {
+ 
+ // Scene playback.
+ 
++// GoPad: iPads and iPhones can't start a second program for the game, so it runs inside this one.
++// The caller hides and pauses the editor, puts the game into the tree and cleans up after it.
++void EditorInterface::set_game_inside(bool p_enabled) {
++	Engine::get_singleton()->set_game_inside(p_enabled);
++	Engine::get_singleton()->set_editor_hint(!p_enabled);
++	ScriptServer::set_scripting_enabled(p_enabled);
++#ifndef PHYSICS_3D_DISABLED
++	PhysicsServer3D::get_singleton()->set_active(p_enabled);
++#endif
++#ifndef PHYSICS_2D_DISABLED
++	PhysicsServer2D::get_singleton()->set_active(p_enabled);
++#endif
++#ifndef NAVIGATION_3D_DISABLED
++	NavigationServer3D::get_singleton()->set_active(p_enabled);
++#endif
++#ifndef NAVIGATION_2D_DISABLED
++	NavigationServer2D::get_singleton()->set_active(p_enabled);
++#endif
++}
++
++bool EditorInterface::is_game_inside() const {
++	return Engine::get_singleton()->is_game_inside();
++}
++
++bool EditorInterface::is_game_inside_done() const {
++	return Engine::get_singleton()->is_game_inside_done();
++}
++
++void EditorInterface::set_game_global(const StringName &p_name, Object *p_node) {
++	for (int i = 0; i < ScriptServer::get_language_count(); i++) {
++		ScriptServer::get_language(i)->add_named_global_constant(p_name, p_node ? Variant(p_node) : Variant());
++	}
++}
++
+ void EditorInterface::play_main_scene() {
+ 	EditorRunBar::get_singleton()->play_main_scene();
+ }
+@@ -969,6 +1008,10 @@ void EditorInterface::_bind_methods() {
+ 	// Scene playback.
+ 
+ 	ClassDB::bind_method(D_METHOD("play_main_scene"), &EditorInterface::play_main_scene);
++	ClassDB::bind_method(D_METHOD("set_game_inside", "enabled"), &EditorInterface::set_game_inside);
++	ClassDB::bind_method(D_METHOD("is_game_inside"), &EditorInterface::is_game_inside);
++	ClassDB::bind_method(D_METHOD("is_game_inside_done"), &EditorInterface::is_game_inside_done);
++	ClassDB::bind_method(D_METHOD("set_game_global", "name", "node"), &EditorInterface::set_game_global);
+ 	ClassDB::bind_method(D_METHOD("play_current_scene"), &EditorInterface::play_current_scene);
+ 	ClassDB::bind_method(D_METHOD("play_custom_scene", "scene_filepath"), &EditorInterface::play_custom_scene);
+ 	ClassDB::bind_method(D_METHOD("stop_playing_scene"), &EditorInterface::stop_playing_scene);
+diff --git a/editor/editor_interface.h b/editor/editor_interface.h
+index 49d729e..5f10d3a 100644
+--- a/editor/editor_interface.h
++++ b/editor/editor_interface.h
+@@ -203,6 +203,10 @@ public:
+ 	// Scene playback.
+ 
+ 	void play_main_scene();
++	void set_game_inside(bool p_enabled);
++	bool is_game_inside() const;
++	bool is_game_inside_done() const;
++	void set_game_global(const StringName &p_name, Object *p_node);
+ 	void play_current_scene();
+ 	void play_custom_scene(const String &scene_path);
+ 	void stop_playing_scene();
+diff --git a/editor/editor_node.cpp b/editor/editor_node.cpp
+index 1b54715..470ffa7 100644
+--- a/editor/editor_node.cpp
++++ b/editor/editor_node.cpp
+@@ -6120,7 +6120,14 @@ static String last_progress_state;
+ static int last_progress_step = 0;
+ static double last_progress_time = 0;
+ 
++void (*gopad_progress)(const char *p_label, float p_part) = nullptr; // GoPad: shows importing on its loading screen.
++static HashMap<String, int> gopad_steps;
++
+ void EditorNode::progress_add_task(const String &p_task, const String &p_label, int p_steps, bool p_can_cancel) {
++	if (gopad_progress) {
++		gopad_steps[p_task] = MAX(p_steps, 1);
++		gopad_progress(p_label.utf8().get_data(), 0);
++	}
+ 	if (!singleton) {
+ 		return;
+ 	} else if (singleton->cmdline_mode) {
+@@ -6132,6 +6139,9 @@ void EditorNode::progress_add_task(const String &p_task, const String &p_label,
+ }
+ 
+ bool EditorNode::progress_task_step(const String &p_task, const String &p_state, int p_step, bool p_force_refresh) {
++	if (gopad_progress && p_step >= 0 && gopad_steps.has(p_task)) {
++		gopad_progress(p_state.utf8().get_data(), p_step / float(gopad_steps[p_task]));
++	}
+ 	if (!singleton) {
+ 		return false;
+ 	} else if (singleton->cmdline_mode) {
+@@ -6156,6 +6166,9 @@ bool EditorNode::progress_task_step(const String &p_task, const String &p_state,
+ }
+ 
+ void EditorNode::progress_end_task(const String &p_task) {
++	if (gopad_progress && gopad_steps.erase(p_task) && gopad_steps.is_empty()) {
++		gopad_progress("", -1);
++	}
+ 	if (!singleton) {
+ 		return;
+ 	} else if (singleton->cmdline_mode) {
 diff --git a/main/main.cpp b/main/main.cpp
 index a1352e6..9840e6b 100644
 --- a/main/main.cpp
@@ -58,6 +362,17 @@ index a1352e6..9840e6b 100644
  	}
  	{
  		window_vsync_mode = DisplayServerEnums::VSyncMode(int(GLOBAL_DEF_BASIC("display/window/vsync/vsync_mode", DisplayServerEnums::VSyncMode::VSYNC_ENABLED)));
+diff --git a/platform/ios/bridging_header_ios.h b/platform/ios/bridging_header_ios.h
+index dd9db76..a62aeb5 100644
+--- a/platform/ios/bridging_header_ios.h
++++ b/platform/ios/bridging_header_ios.h
+@@ -31,5 +31,6 @@
+ #pragma once
+ 
+ #import "godot_app_delegate_ios.h"
++#import "gopad.h"
+ 
+ #import "drivers/apple_embedded/bridging_header_apple_embedded.h"
 diff --git a/platform/ios/main_ios.mm b/platform/ios/main_ios.mm
 index db53b27..e23db7a 100644
 --- a/platform/ios/main_ios.mm
@@ -83,3 +398,34 @@ index db53b27..e23db7a 100644
  
  	godot_init_profiler();
  
+diff --git a/scene/main/scene_tree.cpp b/scene/main/scene_tree.cpp
+index b755ff4..095e25b 100644
+--- a/scene/main/scene_tree.cpp
++++ b/scene/main/scene_tree.cpp
+@@ -887,6 +887,13 @@ void SceneTree::finalize() {
+ void SceneTree::quit(int p_exit_code) {
+ 	_THREAD_SAFE_METHOD_
+ 
++#ifdef TOOLS_ENABLED
++	if (Engine::get_singleton()->is_game_inside()) { // GoPad: the game ends, the editor stays.
++		Engine::get_singleton()->quit_game_inside();
++		return;
++	}
++#endif
++
+ 	OS::get_singleton()->set_exit_code(p_exit_code);
+ 	_quit = true;
+ }
+@@ -1718,7 +1725,12 @@ void SceneTree::_flush_scene_change() {
+ 
+ Error SceneTree::change_scene_to_file(const String &p_path) {
+ 	ERR_FAIL_COND_V_MSG(!Thread::is_main_thread(), ERR_INVALID_PARAMETER, "Changing scene can only be done from the main thread.");
++#ifdef TOOLS_ENABLED
++	// GoPad: a game inside the editor gets its own copy, so what it changes never ends up in the level you edit.
++	Ref<PackedScene> new_scene = ResourceLoader::load(p_path, "", Engine::get_singleton()->is_game_inside() ? ResourceFormatLoader::CACHE_MODE_IGNORE : ResourceFormatLoader::CACHE_MODE_REUSE);
++#else
+ 	Ref<PackedScene> new_scene = ResourceLoader::load(p_path);
++#endif
+ 	if (new_scene.is_null()) {
+ 		return ERR_CANT_OPEN;
+ 	}

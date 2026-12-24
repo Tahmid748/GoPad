@@ -34,6 +34,9 @@ var tabs: HBoxContainer
 var predict: Control
 var pause: PanelContainer # shows while the game waits at a line
 var split := BoxContainer.new() # the code with that beside or below it
+var grip: Control # pull it to share the room between the two
+var side_w := 340.0 # how wide the panel is beside the code, in points
+var low_h := .42 # how tall below it, as a part of the page
 var held := -1 # the line it waits at
 
 func _init() -> void:
@@ -59,6 +62,7 @@ func _init() -> void:
 	code.gui_input.connect(on_code_input); code.focus_exited.connect(func(): save(); set_typing(false)); code.text_changed.connect(func(): dirty = true; wait.start())
 	code.gutters_draw_breakpoints_gutter = true; code.gutters_draw_executing_lines = true; code.add_theme_color_override("breakpoint_color", UI.ACCENT); code.add_theme_color_override("executing_line_color", HERE); code.add_theme_icon_override("breakpoint", dot())
 	code.size_flags_horizontal = SIZE_EXPAND_FILL; split.size_flags_vertical = SIZE_EXPAND_FILL; split.add_theme_constant_override("separation", 0); v.add_child(split); split.add_child(code)
+	grip = preload("res://addons/gopad/grip.gd").new(); split.add_child(grip); grip.hide(); grip.pulled.connect(pull_pause); grip.let_go.connect(keep_pause)
 	pause = preload("res://addons/gopad/pause_panel.gd").new(); split.add_child(pause); pause.visibility_changed.connect(fit_pause)
 	blocks = preload("res://addons/gopad/block_view.gd").new(); blocks.changed.connect(from_blocks); v.add_child(blocks); blocks.hide()
 	jumps = HBoxContainer.new()
@@ -67,6 +71,7 @@ func _init() -> void:
 	predict = preload("res://addons/gopad/predict.gd").new(code)
 	rows = VBoxContainer.new(); keys = PanelContainer.new(); keys.add_theme_stylebox_override("panel", UI.box(Color("17171a"), 0, 10, 10)); keys.add_child(rows); v.add_child(keys)
 	wait = Timer.new(); wait.one_shot = true; wait.wait_time = .5; wait.timeout.connect(func(): check(); if in_blocks: save()); add_child(wait)
+	var was: Array = EditorInterface.get_editor_settings().get_project_metadata("gopad", "pause_size", [side_w, low_h]); side_w = was[0]; low_h = was[1]; split.resized.connect(func(): if pause.visible: size_pause.call_deferred())
 	draw_keys(); set_typing(false); resized.connect(fit_bar)
 
 # ---- Pausing the game at a line ----
@@ -74,8 +79,17 @@ const HERE := Color("f2c14e")
 static func dot() -> Texture2D:
 	var i := Image.new(); i.load_svg_from_string('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><circle cx="12" cy="12" r="8" fill="#fff"/></svg>', UI.S); return ImageTexture.create_from_image(i)
 func fit_pause() -> void:
-	split.vertical = size.x < 760 * UI.S; pause.custom_minimum_size = Vector2(0, size.y * .42) if split.vertical else Vector2(340 * UI.S, 0)
+	split.vertical = stacked(); grip.visible = pause.visible; grip.set_flat(split.vertical); size_pause()
 	check(); if held >= 0: await get_tree().process_frame; await get_tree().process_frame; code.center_viewport_to_caret()
+func stacked() -> bool: return size.x < 760 * UI.S or size.x < 900 * UI.S and size.y > size.x
+func size_pause() -> void: # the code always keeps room for a few lines
+	var h := maxf(split.size.y, 1.0); var tall := column.size.y
+	pause.custom_minimum_size = Vector2(0, clampf(tall * low_h, minf(150 * UI.S, h * .5), maxf(h - 170 * UI.S, h * .5))) if split.vertical else Vector2(clampf(side_w * UI.S, 270 * UI.S, maxf(split.size.x - 330 * UI.S, 270 * UI.S)), 0)
+func pull_pause(by: Vector2) -> void:
+	if split.vertical: low_h = (pause.custom_minimum_size.y - by.y) / maxf(column.size.y, 1)
+	else: side_w = (pause.custom_minimum_size.x - by.x) / UI.S
+	size_pause()
+func keep_pause() -> void: EditorInterface.get_editor_settings().set_project_metadata("gopad", "pause_size", [side_w, low_h])
 func mark(file: String, line: int) -> void: # the game waits here
 	unmark(false)
 	if path != file or not visible: save(); show(); open(file)
@@ -106,12 +120,11 @@ func tap_number(e: InputEvent) -> bool:
 
 var kind := "" # which screen the keys were laid out for
 func shell_kind() -> String: return "wide" if UI.wide else "tall" if UI.phone else ""
-func wrap_lines() -> void: # a phone is narrow: long lines carry on below, lined up with where they start
-	code.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY if UI.phone else TextEdit.LINE_WRAPPING_NONE; code.indent_wrapped_lines = UI.phone
-	if UI.phone: code.scroll_horizontal = 0
+func wrap_lines() -> void: # long lines carry on below, lined up with where they start; nobody likes to slide code sideways with a finger
+	code.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY; code.indent_wrapped_lines = true; code.scroll_horizontal = 0
 func fit_bar() -> void: # phones have no room for every word
 	if code: wrap_lines()
-	if pause and split.vertical != (size.x < 760 * UI.S) or pause and pause.visible: fit_pause()
+	if pause and split.vertical != stacked() or pause and pause.visible: fit_pause()
 	var kids := bar.get_child(0).get_children(); var w := size.x / UI.S
 	if (UI.phone and code) and kind != shell_kind(): kind = shell_kind(); code.add_theme_font_size_override("font_size", int((19 if kind == "" else 15) * UI.S)); code.add_theme_constant_override("line_spacing", int((9 if kind == "" else 6) * UI.S)); draw_keys()
 	var up := shell_kind() == "tall"; var home: Control = column if up else bar.get_child(0) # upright, what is wrong gets a line of its own
@@ -250,7 +263,7 @@ func check() -> void:
 	var n := 0
 	for i in code.get_line_count():
 		var l := code.get_line(i)
-		if l.begins_with("func ") and n < 7:
+		if l.begins_with("func ") and n < 60:
 			n += 1; var fn := l.substr(5).get_slice("(", 0)
 			jumps.add_child(UI.button(blocks.name_of(l) if in_blocks else fn, "", jump.bind(i, fn), "fill"))
 	foot.visible = n > 0 and not typing and not (UI.phone and pause.visible)
@@ -291,7 +304,10 @@ func draw_keys() -> void:
 	for s in ["(", ")", "\"", ":", "=", ".", "_", ",", "+", "-", "*"]: sym.add_child(key(s, put.bind(s)))
 	for s in ["func", "var", "if", "return"]: sym.add_child(key(s, put.bind(s + " "), 1.7))
 	var shut := key("", close_keyboard, 1.3, "keyboard_down")
-	if not UI.phone: sym.add_child(shut); rows.add_child(sym); return
+	if not UI.phone: # keys fill the row, and slide sideways where they would get too thin for a finger
+		for b in sym.get_children(): b.custom_minimum_size.x = (42 if b.text.length() < 3 else 66) * UI.S
+		shut.custom_minimum_size.x = 56 * UI.S; shut.size_flags_horizontal = SIZE_FILL; sym.size_flags_horizontal = SIZE_EXPAND_FILL
+		rows.add_child(UI.row([UI.slide(sym), shut])); return
 	# Phones: keys as wide as a finger that slide sideways. On its side, everything shares one row to leave room for code.
 	for b in sym.get_children(): b.custom_minimum_size = Vector2(38 if b.text.length() < 3 else 62, 42) * UI.S
 	shut.custom_minimum_size = Vector2(46, 42) * UI.S; shut.size_flags_horizontal = SIZE_FILL

@@ -74,6 +74,8 @@ var made_new := false # it was never saved by name
 var saved_at := -1 # where its undo history was when it was last saved
 var made_from := "" # the scene to go back to
 var noted: Variant = null # what the project remembers about Make, for the next start
+var inside: CanvasLayer = preload("res://addons/gopad/inside.gd").new() # plays the game in GoPad itself, where a second program can't run
+const Loading := preload("res://addons/gopad/loading.gd")
 const BEFORE := "res://.godot/gopad_before.tscn" # your object as you last saved it, while GoPad has kept later changes for you
 signal edited(node: Node, props: Array)
 
@@ -97,6 +99,7 @@ func _ready() -> void:
 	vm.hide(); vm.changed.connect(refresh); vm.refused.connect(toast); vm.other_wanted.connect(func(n): select(v3.top_object(n)); reshape(n)); vm.paint_wanted.connect(func(): var n: Node = vm.sel if vm.sel else sel; end_reshape(); select(v3.top_object(n)); if load(PAINT).can(sel, root()): open_editor(PAINT, sel)); vm.snapped.connect(func(on): v3.snap = on; v2.snap = on)
 	focus_mode = FOCUS_ALL; add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	build(); set_flat(false)
+	inside.setup(self); get_tree().root.add_child.call_deferred(inside, false, Node.INTERNAL_MODE_BACK)
 	take_over.call_deferred()
 
 func take_over() -> void:
@@ -110,6 +113,9 @@ func take_over() -> void:
 		if main != "": EditorInterface.open_scene_from_path(ResourceUID.ensure_path(main))
 	var was: Array = es.get_project_metadata("gopad", "making", ["", false, ""]); on_scene_changed(root()); noted = was; pick_up(was); Pro.opened()
 	if "--gopad-projects" in OS.get_cmdline_user_args(): choosing = true; sheet.color = UI.PANEL; show_sheet(projects_ui); projects_ui.home() # opened by the EXE: pick a project first
+	(func(): # on an iPad its loading screen stays until now
+		await get_tree().process_frame; await RenderingServer.frame_post_draw; OS.set_environment("GOPAD_READY", "1"); if Ops.on_device: keep_picture()
+		if "--gopad-autoplay" in OS.get_cmdline_user_args(): await get_tree().create_timer(15).timeout; play()).call()
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--gopad-window="):
 			var n := a.get_slice("=", 1).split_floats(","); var w := get_window()
@@ -133,7 +139,7 @@ func cover(on: bool) -> void:
 		hidden_ui.clear(); settings.give_back(); settings.full = false; settings.hide()
 	stage.visible = on; back_b.visible = not on
 	mouse_filter = MOUSE_FILTER_STOP if on else MOUSE_FILTER_IGNORE
-func close() -> void: cover(false)
+func close() -> void: cover(false); inside.queue_free()
 
 func on_scene_changed(r: Node) -> void:
 	end_reshape(); close_editor()
@@ -265,8 +271,10 @@ func toast(t: String) -> void:
 	if UI.phone and l.get_combined_minimum_size().x > area().x - 40 * UI.S: l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size.x = area().x - 40 * UI.S
 	toast_l.reset_size(); toast_l.show(); toast_t = Time.get_ticks_msec() + 1700
 
+func _exit_tree() -> void: if is_instance_valid(godot_bar): godot_bar.modulate.a = 1
 func sight() -> Control: return vm if vm.visible else v3
 func _process(_d: float) -> void:
+	mirror()
 	if find_b and Time.get_ticks_msec() > next_look:
 		next_look = Time.get_ticks_msec() + 300; var lost: bool = sight().is_visible_in_tree() and not in_game and not code.visible and sight().one.is_empty() and sight().multi.is_empty() and sight().lost()
 		if lost != find_b.visible: find_b.visible = lost; find_b.get_child(0).get_child(0).text = "Back to the object" if made != "" or vm.visible else "Back to the level"
@@ -295,6 +303,7 @@ func show_game(on: bool) -> void:
 	if not on and EditorInterface.is_playing_scene(): toast("Game paused")
 
 func go_on() -> void: sheet.hide(); code.unmark(); live.go_on(); show_game(true)
+func after_inside() -> void: look_play(); on_scene_changed(root()); refresh()
 func open_console() -> void: tray.hide(); console.visible = not console.visible
 func show_trouble() -> void:
 	console_b.text = str(mini(console.trouble, 99)) if console.trouble else ""; console_b.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT if console.trouble else HORIZONTAL_ALIGNMENT_CENTER; UI.style(console_b, "on" if console.trouble else "fill"); fit_play.call_deferred()
@@ -426,7 +435,7 @@ func edit_made(f: String, fresh := false) -> void:
 	if made == "": made_from = root().scene_file_path if root() and not is_object(root().scene_file_path) else level_file(); level_view = [v3.yaw, v3.tilt, v3.target, v3.dist]
 	sheet.hide(); save(); made = f; made_new = fresh
 	if root() and root().scene_file_path == f: on_scene_changed(root())
-	else: EditorInterface.open_scene_from_path(f)
+	else: go_into(f)
 	for i in 3: await get_tree().process_frame
 	if made != f or root() == null or root().scene_file_path != f: return
 	saved_at = hist().get_version()
@@ -478,7 +487,7 @@ func back_to_level() -> void:
 	if level_view: v3.yaw = level_view[0]; v3.tilt = level_view[1]; v3.target = level_view[2]; v3.dist = level_view[3]; level_view = []; v3.aim()
 	if f != "" and root() and root().scene_file_path == f: EditorInterface.close_scene() # not by its path: Godot keeps the draft's after a new name
 	busy_files = false; var to := made_from if made_from != "" and FileAccess.file_exists(made_from) else Ops.main_scene()
-	if to != "": EditorInterface.open_scene_from_path(to)
+	if to != "": await go_into(to)
 	for i in 3: await get_tree().process_frame
 	on_scene_changed(root())
 func add_shape(shape: String) -> void: # another part, on top of what is there
@@ -789,14 +798,24 @@ func keep_picture() -> void: # what the project screen shows for this project
 	var im: Image = (v2 if root() is CanvasItem else v3).port.get_texture().get_image()
 	if im and not im.is_empty(): im.resize(480, int(480.0 * im.get_height() / im.get_width())); im.save_png("res://.godot/gopad.png")
 
+# An iPad app can't start itself again, so there the next start opens the other project.
+func next_page(d: String) -> void:
+	var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", UI.box(UI.PANEL, 24, 22, 20)); var v := VBoxContainer.new(); v.add_theme_constant_override("separation", int(14 * UI.S)); p.add_child(v)
+	v.add_child(UI.label("Open " + Pro.name_of(d), 22, UI.INK, true)); var l := UI.label("GoPad saves this project and closes. Tap its icon, and it opens %s." % Pro.name_of(d), 16, UI.SUB); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size.x = minf(420 * UI.S, area().x - 80 * UI.S); v.add_child(l)
+	v.add_child(UI.row([UI.button("Not now", "back", open_projects, "fill"), UI.gap(), UI.button("Save and close", "check", func():
+		EditorInterface.save_all_scenes(); keep_picture()
+		if not Pro.write(Pro.home().path_join(".gopad_next"), d.get_file()): toast("Couldn't do that. Is this device full?"); return
+		var over := Loading.over(self, "Closing"); await over.seen(); OS.set_environment("GOPAD_CLOSE", "1")
+	, "main")])); show_sheet(p)
+
 # Godot opens one project at a time, so another project means starting it again. This one waits until the new one is ready.
 func open_project(d: String) -> void:
 	if leaving: return
 	if d == Pro.here(): sheet.hide(); return
-	if Ops.on_device: toast("Changing project isn't ready on this device yet"); return
 	var why := Pro.trouble(d)
 	if why != "": toast(why); return
 	if made != "": leave_making(open_project.bind(d)); return
+	if Ops.on_device: next_page(d); return
 	leaving = true; EditorInterface.stop_playing_scene(); EditorInterface.save_all_scenes(); keep_picture(); show_sheet(UI.label("Opening %s..." % Pro.name_of(d), 24, UI.INK, true)); sheet.color = UI.PANEL
 	await get_tree().create_timer(.1).timeout
 	var c := Pro.cfg(); c.set_value("gopad", "last", ""); c.save(Pro.cfg_path()); var good := Pro.prepare(d); var pid := -1
@@ -819,7 +838,39 @@ func open_files(new := false) -> void:
 	else: files_ui.home()
 func open_scene(f: String) -> void:
 	if made != "" and f != made: leave_making(open_scene.bind(f)); return
-	sheet.hide(); save(); EditorInterface.open_scene_from_path(f)
+	sheet.hide(); save(); go_into(f)
+# Open a level or object. What it needs is read first, off to the side, so a big one shows how far along it is instead of freezing.
+var opening := ""
+func go_into(f: String) -> void:
+	if not FileAccess.file_exists(f): return
+	opening = f; var from := Time.get_ticks_msec(); var wait: ColorRect; var kept: Resource; var ask := ResourceLoader.load_threaded_request(f)
+	while ask == OK:
+		var far := []; var s := ResourceLoader.load_threaded_get_status(f, far)
+		if s == ResourceLoader.THREAD_LOAD_LOADED: kept = ResourceLoader.load_threaded_get(f)
+		if s != ResourceLoader.THREAD_LOAD_IN_PROGRESS: break
+		if wait == null and Time.get_ticks_msec() - from > 60: wait = Loading.over(self, "Opening " + Ops.title(f))
+		if wait: wait.to(far[0])
+		if Time.get_ticks_msec() - from < 60: OS.delay_msec(1) # a small one is there at once
+		else: await get_tree().process_frame
+	if wait: wait.to(1); await wait.seen()
+	if opening == f: opening = ""; EditorInterface.open_scene_from_path(f)
+	kept = null
+	if wait: await get_tree().process_frame; wait.done()
+
+# Godot's own bar, for importing pictures and models, lies hidden under GoPad. Show how far it is here.
+var godot_bar: Control
+var busy: ColorRect
+var busy_from := 0
+func mirror() -> void:
+	if godot_bar == null: var found := get_tree().root.find_children("*", "ProgressDialog", true, false); if found.is_empty(): return
+	else: godot_bar = found[0]
+	var on := godot_bar.visible and stage.visible
+	if on:
+		godot_bar.modulate.a = 0; if busy_from == 0: busy_from = Time.get_ticks_msec()
+		if busy == null and Time.get_ticks_msec() - busy_from > 200: busy = Loading.over(self, "Getting files ready") # one small picture needs no screen
+		if busy: for b: ProgressBar in godot_bar.find_children("*", "ProgressBar", true, false): busy.to(b.value / maxf(b.max_value, 1), "")
+	elif busy_from > 0: godot_bar.modulate.a = 1; busy_from = 0; if busy: busy.done(); busy = null
+
 # Do something to files that may close and reopen scenes, then show the result once.
 func with_files(what: Callable) -> String:
 	if settings.visible: settings.closed.emit()
@@ -956,12 +1007,13 @@ func save() -> void:
 func play() -> void:
 	end_reshape(); close_editor()
 	tray.hide(); save()
-	if Ops.on_device: toast("Saved. Playing isn't ready on this device yet"); return
 	if EditorInterface.is_playing_scene(): show_game(true); return
 	if root() == null and Ops.main_scene() == "": toast("Make a scene first"); return
-	game_box.before_play(); live.begin()
 	var here := root().scene_file_path if root() else "" # an object on its own is not a game, so then the main scene plays
-	if here != "" and (flat or Ops.scene_kind(here)[1] or Ops.main_scene() == ""): EditorInterface.play_current_scene()
+	var this: bool = here != "" and (flat or Ops.scene_kind(here)[1] or Ops.main_scene() == "")
+	if Ops.play_inside: code.hide(); sheet.hide(); close_side(); inside.start(here if this else Ops.main_scene()); return
+	game_box.before_play(); live.begin()
+	if this: EditorInterface.play_current_scene()
 	else: EditorInterface.play_main_scene()
 
 func _input(e: InputEvent) -> void:

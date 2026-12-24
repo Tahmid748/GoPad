@@ -32,7 +32,7 @@ func setup(s: Control) -> void:
 
 func fit() -> void: # at the bottom, or on the right when a phone lies sideways
 	if not visible: return
-	var m := 8 * UI.S; var all: Vector2 = shell.size; var h: Control = shell.hud; var kb := UI.keyboard_height(shell); var low := kb + m if kb > 0 else maxf(m, UI.safe_bottom(shell))
+	var m := 8 * UI.S; var all: Vector2 = shell.inside.host.size if shell.inside.on else shell.size; var h: Control = shell.hud; var kb := UI.keyboard_height(shell); var low := kb + m if kb > 0 else maxf(m, UI.safe_bottom(shell))
 	var r := Rect2(m, 0, all.x - m * 2, 0); var most: float = all.y - low - h.offset_top - 72 * UI.S
 	head.visible = not (UI.wide and kb > 0) # a sideways phone has no room left for it over the keyboard
 	if UI.wide: r.size = Vector2(minf(400 * UI.S, all.x * .5), minf(most, all.y)); r.position.x = all.x + h.offset_right - r.size.x - m
@@ -89,5 +89,6 @@ func row(s: Dictionary) -> Button:
 func send() -> void:
 	var t := ask.text.strip_edges()
 	if t == "": return
-	if shell.live.ask(t): ask.clear()
+	if shell.inside.on: shell.inside.ask(t); ask.clear()
+	elif shell.live.ask(t): ask.clear()
 	else: shell.toast("Play your game first")

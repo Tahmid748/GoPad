@@ -85,10 +85,19 @@ func down(id: int, p: Vector2, alt: bool) -> void:
 		one = {"id": id, "at": p, "last": p, "alt": alt, "handle": h, "hit": null if h != "" else pick(p), "kind": "", "t": Time.get_ticks_msec()}
 	else:
 		stop_one(true)
-		if multi.is_empty(): multi = {"n": 0, "t": Time.get_ticks_msec(), "move": 0.0}
+		if multi.is_empty(): multi = {"n": 0, "t": Time.get_ticks_msec(), "move": 0.0, "way": ""}
 		multi.n = maxi(multi.n, pts.size())
-		multi.merge(middle(), true)
+		multi.merge(middle(), true); multi.from = middle()
 
+# Two fingers sliding never keep exactly the same distance, so sliding only moves. It zooms once they clearly part or close.
+func choose_way(m: Dictionary) -> void:
+	if multi.way == "zoom" or multi.move <= 14 * UI.S: return
+	var slid: float = m.mid.distance_to(multi.from.mid); var spread := absf(m.gap - multi.from.gap)
+	if multi.way == "":
+		if maxf(slid, spread) < 8 * UI.S: return
+		multi.way = "zoom" if spread > slid * 1.2 else "pan"; multi.from = m
+	elif spread > maxf(56 * UI.S, slid * .7): multi.way = "zoom"; multi.merge(m, true)
+	elif slid > 120 * UI.S: multi.from = m # a long slide: small changes on the way don't add up
 func middle() -> Dictionary:
 	var v := pts.values()
 	return {"mid": (v[0] + v[1]) / 2.0, "gap": maxf(v[0].distance_to(v[1]), 1.0)}
@@ -100,9 +109,9 @@ func moved(id: int, p: Vector2) -> void:
 		if pts.size() < 2: return
 		var m := middle()
 		multi.move += m.mid.distance_to(multi.mid) + absf(m.gap - multi.gap)
-		if multi.move > 14 * UI.S:
-			pan(m.mid - multi.mid)
-			zoom(m.gap / multi.gap, m.mid)
+		choose_way(m)
+		if multi.way != "": pan(m.mid - multi.mid)
+		if multi.way == "zoom": zoom(m.gap / multi.gap, m.mid)
 		multi.merge(m, true)
 		return
 	if one.is_empty() or one.id != id: return
@@ -142,7 +151,7 @@ func stop_one(cancel: bool) -> void:
 func up(id: int, _p: Vector2, cancel: bool) -> void:
 	if not pts.erase(id): return
 	if not multi.is_empty():
-		if pts.size() > 1: multi.merge(middle(), true)
+		if pts.size() > 1: multi.merge(middle(), true); multi.from = middle()
 		elif pts.is_empty():
 			var m := multi
 			multi = {}

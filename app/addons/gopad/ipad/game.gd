@@ -9,8 +9,10 @@ var corner := 0.0
 var holes := []
 var level := ""
 var scripts := {}
+var inside := false # GoPad plays the game in its own program; then this only answers the console
 
 func _enter_tree() -> void:
+	if inside: set_process_input(false); return
 	var on := false; var ipad := false; var phone := false
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--gopad-game="): on = true; phone = a.get_slice("=", 1) == "iphone"; ipad = phone or a.get_slice("=", 1) == "ipad"

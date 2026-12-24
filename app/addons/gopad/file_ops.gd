@@ -133,6 +133,7 @@ static func make_copy(p: String) -> String:
 
 # A real iPad or iPhone. It has no recycle bin, no second program and no file picker Godot can open. Tests switch it on.
 static var on_device := OS.has_feature("ios")
+static var play_inside := on_device or "--gopad-inside" in OS.get_cmdline_user_args() # the game runs in GoPad itself
 static func throw(p: String) -> Error: # a full path
 	if not on_device: return OS.move_to_trash(p)
 	if DirAccess.dir_exists_absolute(p):
