@@ -87,7 +87,7 @@ Built as a plugin inside Godot 4.8 (`app/addons/gopad`), so no engine build is n
 - **Make:** a place of its own to build a 3D object from shapes, reshape and paint it, and save it to Ready-made.
 - **Node editors:** animation, sprite frames, tiles, paths and collision shapes each have a touch editor. Every other node has a plain-word settings page.
 - **Play:** the game runs embedded in the same screen. The drop-down switches to 3D or 2D, which pauses the game, and edits reach it live. Going back to Game resumes it. (Windows only for now: on iPad this depends on section 3.)
-- **iPad Mode:** `GoPad iPad Mode.exe` shows GoPad inside a chosen iPad model on the PC, with touch and an on-screen keyboard. See `README.md`.
+- **iPad Mode:** a test tool that shows GoPad inside a chosen iPad model on the PC, with touch and an on-screen keyboard. See `DEVELOPING.md`.
 - **Projects:** a full-screen page of pictures. Make a project from a starter, open, rename, copy or delete one, or bring in a normal Godot project. Changing project restarts the editor behind an "Opening" screen.
 - **Exit:** you can use every main screen in iPad Mode, and you approve the design.
 
@@ -145,8 +145,8 @@ Detailed in section 5.
 
 ## 7. Next steps
 
-1. Try GoPad in iPad Mode and adjust the design.
-2. Fork Godot 4.8, include the plugin, and move to the sideload test.
+1. Test the Android and iOS apps on real devices.
+2. Publish the first pre-alpha: the APK and the unsigned IPA.
 
 ## Sources
 

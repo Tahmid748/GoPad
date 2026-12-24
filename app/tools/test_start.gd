@@ -1,6 +1,6 @@
 @tool
 extends "res://tools/test_files.gd"
-# GoPad opened by the EXE starts on the Projects screen. Run with --gopad-ipad --start.
+# GoPad opened with --gopad-projects starts on the Projects screen. Run with --gopad-ipad --start.
 
 const Pro := preload("res://addons/gopad/project_ops.gd")
 const UI := preload("res://addons/gopad/ui.gd")

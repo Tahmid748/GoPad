@@ -118,7 +118,7 @@ func take_over() -> void:
 		var main: String = ProjectSettings.get_setting("application/run/main_scene", "")
 		if main != "": EditorInterface.open_scene_from_path(ResourceUID.ensure_path(main))
 	var was: Array = es.get_project_metadata("gopad", "making", ["", false, ""]); on_scene_changed(root()); noted = was; pick_up(was); Pro.opened()
-	if "--gopad-projects" in OS.get_cmdline_user_args(): choosing = true; sheet.color = UI.BACK; show_sheet(projects_ui); projects_ui.home() # opened by the EXE: pick a project first
+	if "--gopad-projects" in OS.get_cmdline_user_args(): choosing = true; sheet.color = UI.BACK; show_sheet(projects_ui); projects_ui.home() # asked to start here: pick a project first
 	(func(): # on an iPad its loading screen stays until now
 		await get_tree().process_frame; await RenderingServer.frame_post_draw; OS.set_environment("GOPAD_READY", "1"); if Ops.on_device: keep_picture()
 		if "--gopad-autoplay" in OS.get_cmdline_user_args(): await get_tree().create_timer(15).timeout; play()).call()

@@ -17,12 +17,12 @@ static func cfg_path() -> String: return home().path_join("gopad.cfg") if arg("-
 static func cfg() -> ConfigFile: var c := ConfigFile.new(); c.load(cfg_path()); return c
 static func here() -> String: return ProjectSettings.globalize_path("res://").trim_suffix("/")
 static func is_project(d: String) -> bool: return FileAccess.file_exists(d.path_join("project.godot"))
-static func is_source(d: String) -> bool: return FileAccess.file_exists(d.get_base_dir().path_join("launcher/iPadMode.cs")) # GoPad's own code: never overwrite its add-on
+static func is_source(d: String) -> bool: return FileAccess.file_exists(d.get_base_dir().path_join("ios/engine.patch")) # GoPad's own code: never overwrite its add-on
 static func master() -> String: # the project whose add-on and sample objects the others get
 	if is_source(here()): return here()
 	var m: String = cfg().get_value("gopad", "master", ""); return m if DirAccess.dir_exists_absolute(m + ADDON) else here()
 
-# This project is open and working: remember it, so the EXE comes back here.
+# This project is open and working: remember it, so its add-on and samples can be found from the others.
 static func opened() -> void:
 	if "--gopad-test" in OS.get_cmdline_user_args() and arg("--gopad-home") == "": return
 	Ops.make_dirs(cfg_path().get_base_dir()); var c := cfg(); var all: Dictionary = c.get_value("gopad", "projects", {})
