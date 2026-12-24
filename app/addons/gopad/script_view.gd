@@ -98,7 +98,10 @@ func mark(file: String, line: int) -> void: # the game waits here
 func unmark(done := true) -> void:
 	if held >= 0 and held < code.get_line_count(): code.set_line_as_executing(held, false); code.set_line_background_color(held, Color(0, 0, 0, 0))
 	held = -1; if done: pause.hide()
-func toggle_stop(line: int) -> void: # only a line that does something can be paused at, so take the next one that does
+func toggle_stop(line: int) -> void:
+	if preload("res://addons/gopad/file_ops.gd").play_inside: pause.shell.toast("Pausing at a line works only on a computer for now"); return
+	stop_at(line)
+func stop_at(line: int) -> void: # only a line that does something can be paused at, so take the next one that does
 	if not code.is_line_breakpointed(line):
 		while line < code.get_line_count() - 1 and (code.get_line(line).strip_edges() == "" or code.get_line(line).strip_edges()[0] in ["#", "@"] or ["func ", "static func ", "class ", "class_name ", "extends ", "signal "].any(func(k): return code.get_line(line).strip_edges().begins_with(k))): line += 1
 		if code.get_line(line).strip_edges() == "" : return

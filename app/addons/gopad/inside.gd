@@ -42,19 +42,18 @@ func start(path: String) -> void:
 	wait.to(1); await wait.seen()
 	step_aside(root); wait.done()
 	ears = Ears.new(); OS.add_logger(ears); engine.set_game_inside(true)
+	kept.globals = []; var starters := []
+	for p in ProjectSettings.get_property_list(): if p.name.begins_with("autoload/"): var n: String = p.name.trim_prefix("autoload/"); if n != "GoPadPlay" and not root.has_node(n): starters.append(n)
+	for n in starters: if ProjectSettings.get_setting("autoload/" + n).begins_with("*"): engine.set_game_global(n, null); kept.globals.append(n) # scripts look for these names
 	for f in scripts("res://"): # Godot leaves a game's scripts half asleep in the editor
 		if ResourceLoader.has_cached(f): var s := load(f) as GDScript; if s and not s.is_tool(): s.reload()
-	kept.globals = []
-	for p in ProjectSettings.get_property_list():
-		if not p.name.begins_with("autoload/"): continue
-		var n: String = p.name.trim_prefix("autoload/"); var f: String = ProjectSettings.get_setting(p.name)
-		if n == "GoPadPlay" or root.has_node(n): continue
-		var one := make(f.trim_prefix("*")); if one == null: continue
-		one.name = n; if f.begins_with("*"): engine.set_game_global(n, one); kept.globals.append(n)
+	for n in starters:
+		var one := make(ProjectSettings.get_setting("autoload/" + n).trim_prefix("*")); if one == null: continue
+		one.name = n; if n in kept.globals: engine.set_game_global(n, one)
 		root.add_child(one)
 	helper = Helper.new(); helper.inside = true; helper.name = "Helper"; add_child(helper)
-	var game := pack.instantiate(); root.add_child(game); get_tree().current_scene = game
-	show(); fit(); shell.look_play()
+	get_tree().change_scene_to_packed(pack); show(); fit(); await get_tree().scene_changed
+	shell.look_play()
 
 func make(f: String) -> Node:
 	var r := load(ResourceUID.ensure_path(f)); if r is PackedScene: return r.instantiate()
@@ -65,7 +64,7 @@ static func scripts(d: String) -> Array:
 	for s in DirAccess.get_directories_at(d): if not s.begins_with(".") and s != "addons": out.append_array(scripts(d.path_join(s)))
 	return out
 
-const WINDOW := ["content_scale_mode", "content_scale_aspect", "content_scale_stretch", "content_scale_size", "content_scale_factor", "theme", "world_3d", "world_2d", "disable_3d", "canvas_transform", "global_canvas_transform", "audio_listener_enable_2d", "audio_listener_enable_3d", "physics_object_picking", "transparent_bg", "msaa_2d", "msaa_3d", "screen_space_aa", "use_taa", "use_hdr_2d", "scaling_3d_scale", "scaling_3d_mode", "canvas_item_default_texture_filter", "canvas_item_default_texture_repeat", "snap_2d_transforms_to_pixel", "snap_2d_vertices_to_pixel", "gui_embed_subwindows", "title", "positional_shadow_atlas_size", "mesh_lod_threshold", "gui_disable_input"]
+const WINDOW := ["content_scale_mode", "content_scale_aspect", "content_scale_stretch", "content_scale_size", "content_scale_factor", "theme", "disable_3d", "world_3d", "world_2d", "canvas_transform", "global_canvas_transform", "audio_listener_enable_2d", "audio_listener_enable_3d", "physics_object_picking", "transparent_bg", "msaa_2d", "msaa_3d", "screen_space_aa", "use_taa", "use_hdr_2d", "scaling_3d_scale", "scaling_3d_mode", "canvas_item_default_texture_filter", "canvas_item_default_texture_repeat", "snap_2d_transforms_to_pixel", "snap_2d_vertices_to_pixel", "gui_embed_subwindows", "title", "positional_shadow_atlas_size", "mesh_lod_threshold", "gui_disable_input"]
 func step_aside(root: Window) -> void:
 	shell.select(null); var ed: Node = EditorInterface.get_base_control(); while ed.get_parent() != root: ed = ed.get_parent()
 	kept = {"editor": ed, "window": {}, "away": [], "nodes": root.get_children(), "tweens": get_tree().get_processed_tweens(), "bus": AudioServer.generate_bus_layout(), "actions": {}, "low": OS.low_processor_usage_mode, "mouse": Input.mouse_mode, "touch": Input.emulate_touch_from_mouse, "finger": Input.emulate_mouse_from_touch, "fps": Engine.max_fps, "ticks": Engine.physics_ticks_per_second, "clear": RenderingServer.get_default_clear_color(), "swallow": get_tree().auto_accept_quit}
@@ -105,7 +104,8 @@ func stop() -> void:
 	for n in kept.globals: engine.set_game_global(n, null)
 	engine.set_game_inside(false)
 	shell.console.get_parent().remove_child(shell.console); shell.console.hide(); shell.stage.add_child(shell.console)
-	for p in kept.window: root.set(p, kept.window[p])
+	var worlds := [root.world_3d, root.world_2d]; for p in kept.window: root.set(p, kept.window[p])
+	worlds.clear() # only now, or Godot looks for them once more
 	RenderingServer.set_default_clear_color(kept.clear); AudioServer.set_bus_layout(kept.bus); Engine.time_scale = 1; Engine.max_fps = kept.fps; Engine.physics_ticks_per_second = kept.ticks; OS.low_processor_usage_mode = kept.low; get_tree().auto_accept_quit = kept.swallow
 	Input.mouse_mode = kept.mouse; Input.emulate_touch_from_mouse = kept.touch; Input.emulate_mouse_from_touch = kept.finger
 	for a in InputMap.get_actions(): InputMap.erase_action(a)

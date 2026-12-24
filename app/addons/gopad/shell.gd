@@ -313,6 +313,7 @@ func fit_play() -> void:
 	share_top()
 func go_to_line(f: String, line: int) -> void: # from the console
 	if not FileAccess.file_exists(f): return
+	if inside.on: await inside.stop()
 	if in_game: show_game(false)
 	console.hide(); open_script(f); code.show_line(line - 1)
 
