@@ -84,7 +84,7 @@ func root() -> Node: return EditorInterface.get_edited_scene_root()
 func _ready() -> void:
 	live.shell = self
 	if not frame: add_child(game_box); game_box.set_anchors_preset(PRESET_FULL_RECT)
-	UI.S = 1.0 if frame else DisplayServer.screen_get_scale() if Ops.on_device else EditorInterface.get_editor_scale() # Godot guesses 1 for an iPhone, which makes everything tiny
+	UI.S = 1.0 if frame else DisplayServer.screen_get_dpi() / 160.0 if Ops.android else DisplayServer.screen_get_scale() if Ops.on_device else EditorInterface.get_editor_scale() # Godot guesses 1 for an iPhone, which makes everything tiny
 	UI.cache.clear()
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT); theme = UI.theme(); z_index = 50
 	stage = Control.new(); stage.set_anchors_preset(PRESET_FULL_RECT); add_child(stage)
@@ -451,6 +451,23 @@ func leave_making(then: Callable) -> void:
 	else: go.call()
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and Ops.on_device: keep_all()
+	elif what == NOTIFICATION_WM_GO_BACK_REQUEST: go_back()
+# Android's Back closes what is on top, one thing at a time. With nothing open it does nothing, so a stray swipe never closes GoPad.
+func go_back() -> void:
+	if leaving or stage == null: return
+	if inside.on:
+		if console.visible: console.hide()
+		else: inside.stop()
+	elif not stage.visible: cover(true); on_scene_changed(root())
+	elif sheet.visible: sheet.visible = choosing
+	elif console.visible: console.hide()
+	elif tray.visible: tray.hide()
+	elif code.visible: code.leave()
+	elif settings.visible: settings.closed.emit()
+	elif editor: close_editor()
+	elif side_open: close_side()
+	elif vm.visible and made == "": end_reshape()
+	elif sel: select(null)
 # An iPad may close an app in the background without telling it, so everything is saved each time you leave.
 func keep_all() -> void:
 	if stage == null or not stage.visible or leaving: return
@@ -458,7 +475,7 @@ func keep_all() -> void:
 	if vm.visible: vm.keep_color()
 	if code.visible: code.save()
 	if made != "" and not made_new and unsaved() and not FileAccess.file_exists(BEFORE): DirAccess.copy_absolute(made, BEFORE) # Leave without saving still has to work
-	save()
+	keeping = true; save(); keeping = false
 func forget_before() -> void: if FileAccess.file_exists(BEFORE): DirAccess.remove_absolute(BEFORE)
 func unsaved() -> bool: return made != "" and (made_new or FileAccess.file_exists(BEFORE) or hist() == null or hist().get_version() != saved_at)
 func count_change() -> void: # undone past the last save: the same number may now stand for something else
@@ -803,11 +820,11 @@ func keep_picture() -> void: # what the project screen shows for this project
 func next_page(d: String) -> void:
 	var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", UI.box(UI.PANEL, 24, 22, 20)); var v := VBoxContainer.new(); v.add_theme_constant_override("separation", int(14 * UI.S)); p.add_child(v)
 	v.add_child(UI.label("Open " + Pro.name_of(d), 22, UI.INK, true)); var l := UI.label("GoPad saves this project and closes. Tap its icon, and it opens %s." % Pro.name_of(d), 16, UI.SUB); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size.x = minf(420 * UI.S, area().x - 80 * UI.S); v.add_child(l)
-	v.add_child(UI.row([UI.button("Not now", "back", open_projects, "fill"), UI.gap(), UI.button("Save and close", "check", func():
-		EditorInterface.save_all_scenes(); keep_picture()
-		if not Pro.write(Pro.home().path_join(".gopad_next"), d.get_file()): toast("Couldn't do that. Is this device full?"); return
-		var over := Loading.over(self, "Closing"); await over.seen(); OS.set_environment("GOPAD_CLOSE", "1")
-	, "main")])); show_sheet(p)
+	v.add_child(UI.row([UI.button("Not now", "back", open_projects, "fill"), UI.gap(), UI.button("Save and close", "check", hand_over.bind(d), "main")])); show_sheet(p)
+func hand_over(d: String) -> void: # the app closes this Godot. On Android it opens the other project straight away
+	leaving = true; EditorInterface.save_all_scenes(); keep_picture()
+	if not Pro.write(Pro.home().path_join(".gopad_next"), d.get_file()): leaving = false; toast("Couldn't do that. Is this device full?"); return
+	var over := Loading.over(self, "Opening " + Pro.name_of(d) if Ops.android else "Closing"); await over.seen(); OS.set_environment("GOPAD_CLOSE", "1")
 
 # Godot opens one project at a time, so another project means starting it again. This one waits until the new one is ready.
 func open_project(d: String) -> void:
@@ -816,6 +833,7 @@ func open_project(d: String) -> void:
 	var why := Pro.trouble(d)
 	if why != "": toast(why); return
 	if made != "": leave_making(open_project.bind(d)); return
+	if Ops.android: hand_over(d); return
 	if Ops.on_device: next_page(d); return
 	leaving = true; EditorInterface.stop_playing_scene(); EditorInterface.save_all_scenes(); keep_picture(); show_sheet(UI.label("Opening %s..." % Pro.name_of(d), 24, UI.INK, true)); sheet.color = UI.PANEL
 	await get_tree().create_timer(.1).timeout
@@ -862,13 +880,14 @@ func go_into(f: String) -> void:
 var godot_bar: Control
 var busy: ColorRect
 var busy_from := 0
+var keeping := false # saving because you left: nobody is looking, and nothing can be added to GoPad just then
 func mirror() -> void:
 	if godot_bar == null: var found := get_tree().root.find_children("*", "ProgressDialog", true, false); if found.is_empty(): return
 	else: godot_bar = found[0]
 	var on := godot_bar.visible and stage.visible
 	if on:
 		godot_bar.modulate.a = 0; if busy_from == 0: busy_from = Time.get_ticks_msec()
-		if busy == null and Time.get_ticks_msec() - busy_from > 200: busy = Loading.over(self, "Getting files ready") # one small picture needs no screen
+		if busy == null and not keeping and Time.get_ticks_msec() - busy_from > 200: busy = Loading.over(self, "Getting files ready") # one small picture needs no screen
 		if busy: for b: ProgressBar in godot_bar.find_children("*", "ProgressBar", true, false): busy.to(b.value / maxf(b.max_value, 1), "")
 	elif busy_from > 0: godot_bar.modulate.a = 1; busy_from = 0; if busy: busy.done(); busy = null
 

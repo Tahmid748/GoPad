@@ -82,8 +82,8 @@ func drop(d: String) -> void:
 
 # ---- Projects made elsewhere ----
 func pick_folder() -> void:
-	if Ops.on_device: shell.toast("In the Files app, put the project in GoPad's folder. It then shows up here"); return
-	DisplayServer.file_dialog_show("Choose a Godot project's folder", Pro.home().get_base_dir(), "", false, DisplayServer.FILE_DIALOG_MODE_OPEN_DIR, [], func(good, paths, _i): if good and paths.size(): bring_in.call_deferred(paths[0]))
+	if Ops.on_device and not Ops.android: shell.toast("In the Files app, put the project in GoPad's folder. It then shows up here"); return
+	DisplayServer.file_dialog_show("Choose a Godot project's folder", Pro.home().get_base_dir(), "", false, DisplayServer.FILE_DIALOG_MODE_OPEN_DIR, [], func(good, paths, _i): if good and paths.size(): (shell.open_project if Ops.android else bring_in).call_deferred(paths[0])) # the Android app has already made a copy
 func bring_in(d: String) -> void:
 	d = d.replace("\\", "/").trim_suffix("/"); var why: String = Pro.trouble(d)
 	if why != "": home(); shell.toast(why); return

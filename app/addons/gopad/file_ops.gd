@@ -131,8 +131,9 @@ static func make_copy(p: String) -> String:
 		w.store_string(re.sub(t.left(e), "") + t.substr(e)); w.close()
 	scan(); return to
 
-# A real iPad or iPhone. It has no recycle bin, no second program and no file picker Godot can open. Tests switch it on.
-static var on_device := OS.has_feature("ios")
+# A real iPad, iPhone or Android device. It has no recycle bin, and GoPad can't count on a second program. Tests switch it on.
+static var android := OS.has_feature("android")
+static var on_device := OS.has_feature("ios") or android
 static var play_inside := on_device or "--gopad-inside" in OS.get_cmdline_user_args() # the game runs in GoPad itself
 static func throw(p: String) -> Error: # a full path
 	if not on_device: return OS.move_to_trash(p)

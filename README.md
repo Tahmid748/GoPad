@@ -28,6 +28,19 @@ GitHub's Macs build the app on every push to the `ios` branch (`ios/build.sh` do
 
 To try that kind of Play on a PC, build Godot with the patch and run `sh app/tools/run_test.sh --gopad-window=100,100,1180,834 --gopad-inside --inside` with `GODOT` set to it.
 
+## On an Android phone or tablet
+
+`bash android/build.sh` makes `android/out/GoPad.apk` on a Windows, Linux or Mac computer. Copy it to the device and tap it, or run `adb install -r android/out/GoPad.apk`. It needs Android 7 or newer and a 64-bit ARM processor. It is signed with that computer's own debug key, which is fine for testing but not for a store.
+
+It works like the iPad and iPhone app, with the same scripts, the same Play inside GoPad and the same two gaps. What differs:
+
+- Changing project happens straight away, because on Android an app can start its own program again.
+- **Bring one in** on the first screen copies a project from anywhere on the device. Inside a project, pictures and sounds come in through Android's own file picker.
+- Android's Back closes what is on top, and ends a running game.
+- Your projects also show up as **GoPad** in Android's Files app. Some phones hide that app. Removing GoPad removes them too, unless you tell Android to keep the app's data.
+
+The parts: `android/app` is the app around Godot, `android/engine.patch` goes on top of `ios/engine.patch`, and `android/build.sh app` packs the app again without building Godot.
+
 ## iPad Mode
 
 | On your PC | On the iPad |

@@ -16,7 +16,7 @@ func list() -> void:
 	var g := GridContainer.new(); g.columns = maxi(2, int((wide() - 32 * UI.S) / (126 * UI.S)))
 	for f in Ops.all_files(): if TYPES.get(f.get_extension().to_lower(), [""])[0] == kind and ResourceLoader.exists(f): g.add_child(choice(f))
 	var c: Control = UI.scroll(g)
-	if g.get_child_count() == 0: c = UI.scroll(UI.label("  Nothing in this project yet. Bring one in with the button above.", 16, UI.SUB))
+	if g.get_child_count() == 0: var l := UI.label("Nothing in this project yet. Bring one in with the button above.", 16, UI.SUB); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size.x = wide() - 48 * UI.S; c = UI.scroll(l)
 	var foot: Control = null
 	if many: foot = UI.row([UI.label("  Tap them in order" if chosen.is_empty() else "  %d chosen" % chosen.size(), 16, UI.SUB), UI.gap(), UI.button("Use these", "check", finish, "main" if chosen else "fill")])
 	page("Choose " + ("pictures" if many and kind == "Picture" else "a " + kind.to_lower() if kind != "3D model" else "a 3D model"), Callable(), [UI.button("From this PC" if OS.get_name() == "Windows" else "From Files", "folder", outside, "fill")], c, foot)
@@ -36,9 +36,9 @@ func finish() -> void:
 	var cb := done; var c := chosen.duplicate(); shell.sheet.hide(); cb.call(c)
 
 func outside() -> void:
-	if Ops.on_device: shell.toast("In the Files app, put it in this project's folder. It then shows up here"); return
+	if Ops.on_device and not Ops.android: shell.toast("In the Files app, put it in this project's folder. It then shows up here"); return
 	var ext := TYPES.keys().filter(func(k): return TYPES[k][0] == kind).map(func(k): return "*." + k)
-	DisplayServer.file_dialog_show("Choose", OS.get_system_dir(OS.SYSTEM_DIR_PICTURES if kind == "Picture" else OS.SYSTEM_DIR_DOCUMENTS), "", false, DisplayServer.FILE_DIALOG_MODE_OPEN_FILES if many else DisplayServer.FILE_DIALOG_MODE_OPEN_FILE, [",".join(ext) + ";" + kind], func(good, paths, _i): if good: bring.call_deferred(Array(paths)))
+	DisplayServer.file_dialog_show("Choose", "" if Ops.android else OS.get_system_dir(OS.SYSTEM_DIR_PICTURES if kind == "Picture" else OS.SYSTEM_DIR_DOCUMENTS), "", false, DisplayServer.FILE_DIALOG_MODE_OPEN_FILES if many else DisplayServer.FILE_DIALOG_MODE_OPEN_FILE, [] if Ops.android and not kind in ["Picture", "Sound"] else [",".join(ext) + ";" + kind], func(good, paths, _i): if good: bring.call_deferred(Array(paths)))
 # Copies files into the project and waits until Godot can use them.
 func bring(paths: Array) -> void:
 	var got := []; var d: String = FOLDER[kind]; DirAccess.make_dir_recursive_absolute(d)
@@ -46,6 +46,7 @@ func bring(paths: Array) -> void:
 		var to: String = Ops.free_path(d, Ops.clean(p.get_file().get_basename()), "." + p.get_extension().to_lower())
 		if DirAccess.copy_absolute(p, to) == OK: got.append(to)
 	if got.is_empty(): shell.toast("Couldn't copy it"); return
+	await get_tree().process_frame # Godot can't show how far it is from inside a deferred call
 	await import(got)
 	if not is_instance_valid(shell) or not is_inside_tree(): return
 	got = got.filter(func(f): return ResourceLoader.exists(f))

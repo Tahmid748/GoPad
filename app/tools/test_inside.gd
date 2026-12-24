@@ -16,6 +16,13 @@ func run(shell: Control) -> void:
 	ProjectSettings.set_setting("autoload/Boss", "*res://boss.gd"); EditorInterface.get_resource_filesystem().scan(); await pause(1.5)
 	var s := Node3D.new(); s.name = "Spy"; r.add_child(s); s.owner = r; s.add_to_group("spied", true); s.set_script(load("res://spy.gd")); r.get_node("Crate 3").set_script(null); await wait(3)
 	var crate: Node3D = r.get_node("Crate 3"); var col: Color = crate.get_node("Main").get_active_material(0).albedo_color; var acts := InputMap.get_actions().size(); var nodes := root.get_child_count(); var tree := r.find_children("*", "", true, false).size(); var was := r.scene_file_path; var ch: int = g.hist().get_history_count()
+	for early in ["at once", "just before it opens"]: # stopped while still starting
+		if early == "at once": g.play(); i.stop()
+		else:
+			var hit := func(n: Node): if n.name == "Helper": i.stop()
+			g.get_tree().node_added.connect(hit); g.play(); await until(func(): return i.ending); g.get_tree().node_added.disconnect(hit)
+		await until(func(): return not i.on); await wait(10)
+		ok("stopped " + early, not i.on and not i.visible and g.root() == r and r.is_inside_tree() and root.get_child_count() == nodes and g.is_visible_in_tree(), root.get_children())
 	for turn in 3:
 		var t := "%d: " % turn; g.play(); await until(func(): return i.visible and g.get_tree().current_scene != null); ok(t + "starts", i.visible and root.get_node_or_null(NodePath(r.name)) != null and not r.is_inside_tree(), root.get_children()); await pause(.6); var game: Node = g.get_tree().current_scene
 		ok(t + "says hello, fresh each time", "hello 1 false %s 7" % r.name in said(), said()); ok(t + "only its own nodes", "coins 1" in said()); ok(t + "warning found", g.console.said.any(func(x): return x.kind == "warn" and x.file == "res://spy.gd"), g.console.said)
@@ -24,7 +31,7 @@ func run(shell: Control) -> void:
 		game.get_node("Spy").oops(); await wait(4); ok(t + "a mistake leads to its line", g.console.said.any(func(x): return x.kind == "bad" and x.file == "res://spy.gd" and x.line == 20), g.console.said.slice(-2))
 		g.console.ask.text = "Player.speed"; g.open_console(); g.console.send(); await wait(8); ok(t + "looks things up", said()[-1].begins_with("Player.speed = "), said()[-1]); ok(t + "console fits", Rect2(Vector2.ZERO, i.host.size).encloses(g.console.get_global_rect()), [i.host.size, g.console.get_global_rect()]); await shot("in_con_%d" % turn)
 		if turn == 0: g.get_tree().reload_current_scene(); await pause(.5); ok("reloads", g.get_tree().current_scene != null and g.get_tree().current_scene.name == r.name and "hello 2 false %s 7" % r.name in said(), said())
-		if turn < 2: await click(i.stop_b.get_global_rect().get_center())
+		if turn < 2: await click(root.get_final_transform().affine_inverse() * i.stop_b.get_global_rect().get_center()) # the game may be scaled
 		else: g.get_tree().quit()
 		await until(func(): return not i.on); await wait(10)
 		ok(t + "stops and tidies up", root.get_child_count() == nodes and g.is_visible_in_tree() and not i.visible and Engine.is_editor_hint(), root.get_children()); ok(t + "level is back", g.root() == r and r.is_inside_tree() and r.find_children("*", "", true, false).size() == tree and r.scene_file_path == was)

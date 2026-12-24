@@ -18,6 +18,7 @@ var kept := {}
 var helper: CanvasLayer
 var level := ""
 var ending := false
+var starting := false
 
 static var engine: Object = Engine.get_singleton("EditorInterface") # asked by name, as other builds of Godot don't have these
 static func can() -> bool: return engine.has_method("set_game_inside")
@@ -29,7 +30,7 @@ func setup(s: Control) -> void:
 
 func start(path: String) -> void:
 	if on: return
-	on = true; ending = false; level = path; var root := get_tree().root; var wait := Loading.over(shell, "Starting your game")
+	on = true; ending = false; starting = true; level = path; var root := get_tree().root; var wait := Loading.over(shell, "Starting your game")
 	await wait.seen()
 	# The game's own copy, so nothing it changes ends up in the level you edit.
 	var pack: PackedScene; var err := ResourceLoader.load_threaded_request(path, "", false, ResourceLoader.CACHE_MODE_IGNORE)
@@ -38,7 +39,7 @@ func start(path: String) -> void:
 		if s == ResourceLoader.THREAD_LOAD_LOADED: pack = ResourceLoader.load_threaded_get(path); break
 		if s != ResourceLoader.THREAD_LOAD_IN_PROGRESS: break
 		wait.to(far[0] * .9); await get_tree().process_frame
-	if pack == null: wait.done(); on = false; shell.toast("Couldn't load this level"); ended.emit(); return
+	if pack == null: wait.done(); on = false; starting = false; shell.toast("Couldn't load this level"); ended.emit(); return
 	wait.to(1); await wait.seen()
 	step_aside(root); wait.done()
 	ears = Ears.new(); OS.add_logger(ears); engine.set_game_inside(true)
@@ -52,7 +53,8 @@ func start(path: String) -> void:
 		one.name = n; if n in kept.globals: engine.set_game_global(n, one)
 		root.add_child(one)
 	helper = Helper.new(); helper.inside = true; helper.name = "Helper"; add_child(helper)
-	get_tree().change_scene_to_packed(pack); show(); fit(); await get_tree().scene_changed
+	show(); fit(); if get_tree().change_scene_to_packed(pack) == OK: await get_tree().scene_changed
+	starting = false
 	shell.look_play()
 
 func make(f: String) -> Node:
@@ -92,8 +94,10 @@ func step_aside(root: Window) -> void:
 func take(n: Node) -> void: kept.away.append([n, n.get_parent(), n.get_index(true)]); n.get_parent().remove_child(n)
 
 func stop() -> void:
-	if not on or ending or kept.is_empty(): return
-	ending = true; await get_tree().process_frame # not in the middle of the game's own work
+	if not on or ending: return
+	ending = true; while starting: await get_tree().process_frame # or the game would open after it was stopped
+	if not on: return # it couldn't start
+	await get_tree().process_frame # not in the middle of the game's own work
 	var root := get_tree().root; get_tree().paused = false
 	OS.remove_logger(ears); hear(); ears = null; hide()
 	get_tree().current_scene = null

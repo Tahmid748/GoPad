@@ -13,6 +13,7 @@ const TINT := Color("4a2c27")
 
 static var S := 1.0
 static var cache := {}
+static var on_device := OS.has_feature("ios") or OS.has_feature("android")
 static var soft_keyboard := 0.0 # height of iPad Mode's keyboard, in points
 
 static var home_bar := 0.0 # space iPad Mode's home bar needs, in points
@@ -22,13 +23,13 @@ static var edges := [0.0, 0.0, 0.0] # left, top, right: what iPhone Mode's Dynam
 
 # Left, top and right edges that a phone's island and round corners take.
 static func safe_edges(c: Control) -> Array:
-	if not phone or not OS.has_feature("ios"): return edges
+	if not phone or not on_device: return edges
 	var k := c.get_viewport().get_final_transform().get_scale(); var r := DisplayServer.get_display_safe_area(); return [r.position.x / k.x, r.position.y / k.y, (DisplayServer.screen_get_size().x - r.end.x) / k.x]
 static func tile_size() -> Vector2: return Vector2(100, 112) if phone else Vector2(120, 122)
 static func columns(room: float, least := 2, most := 99) -> int: return clampi(int((room + 6 * S) / ((tile_size().x + 6) * S)), least, most)
 
 static func safe_bottom(c: Control) -> float:
-	if home_bar > 0.0 or not OS.has_feature("ios"): return home_bar
+	if home_bar > 0.0 or not on_device: return home_bar
 	var s := DisplayServer.screen_get_size(); return (s.y - DisplayServer.get_display_safe_area().end.y) / c.get_viewport().get_final_transform().get_scale().y
 
 static func keyboard_height(c: Control) -> float:
