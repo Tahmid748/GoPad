@@ -67,6 +67,7 @@ var editor: Control # the open node editor, if any
 var made := "" # the object being made, while its scene is open
 var made_new := false # it was never saved by name
 var made_from := "" # the scene to go back to
+var noted: Variant = null # what the project remembers about Make, for the next start
 signal edited(node: Node, props: Array)
 
 func root() -> Node: return EditorInterface.get_edited_scene_root()
@@ -98,7 +99,7 @@ func take_over() -> void:
 	if root() == null:
 		var main: String = ProjectSettings.get_setting("application/run/main_scene", "")
 		if main != "": EditorInterface.open_scene_from_path(ResourceUID.ensure_path(main))
-	on_scene_changed(root()); Pro.opened()
+	var was: Array = es.get_project_metadata("gopad", "making", ["", false, ""]); on_scene_changed(root()); noted = was; pick_up(was); Pro.opened()
 	if "--gopad-projects" in OS.get_cmdline_user_args(): choosing = true; sheet.color = UI.PANEL; show_sheet(projects_ui); projects_ui.home() # opened by the EXE: pick a project first
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--gopad-window="):
@@ -139,6 +140,7 @@ func on_scene_changed(r: Node) -> void:
 		if r is Node3D and not Ops.scene_kind(now)[1] and v3.bad_view(r): v3.find() # one object: start where you can see it
 		if r: var was := in_game; set_flat(r is CanvasItem); if was: show_game(true)
 	if made != "" and r and now != made: made = "" # opened something else
+	if r is Node3D and now != "" and not is_object(now): EditorInterface.get_editor_settings().set_project_metadata("gopad", "level", now)
 	refresh()
 
 func build() -> void:
@@ -244,7 +246,7 @@ func send_shape() -> void:
 func fill_tray() -> void:
 	toast_l.hide()
 	for c in tray.get_children(): tray.remove_child(c); c.queue_free()
-	var making := made != ""; var a := UI.button("3D level", "cube", leave_making.bind(set_flat.bind(false)), "fill" if flat or making else "on"); var b := UI.button("2D", "screen", leave_making.bind(set_flat.bind(true)), "on" if flat and not making else "fill")
+	var making := made != ""; var a := UI.button("3D level", "cube", leave_making.bind(to_level), "fill" if flat or making or (root() and is_object(root().scene_file_path)) else "on"); var b := UI.button("2D", "screen", leave_making.bind(set_flat.bind(true)), "on" if flat and not making else "fill")
 	var m := UI.button("Make", "shape", use_tool.bind("Make", leave_making.bind(open_make)), "on" if making else "fill"); m.tooltip_text = "Make a 3D object"
 	var tabs := [a, b, m]
 	if EditorInterface.is_playing_scene():
@@ -323,8 +325,27 @@ func start_making(shape: String) -> void:
 	save(); var f: String = Make.create(shape)
 	if f == "": toast("Couldn't make it")
 	else: edit_made(f, true)
+# GoPad was closed while making something: go on with it.
+func pick_up(was: Array) -> void:
+	if was[0] == "" or not FileAccess.file_exists(was[0]): note_making(); return
+	edit_made(was[0], was[1]); made_from = was[2]; level_view = []; note_making()
+func note_making() -> void:
+	var now := [made, made_new, made_from]
+	if noted == null or noted == now: return
+	noted = now; EditorInterface.get_editor_settings().set_project_metadata("gopad", "making", now)
+func is_object(f: String) -> bool: return f.begins_with(Make.DIR + "/") and f != Ops.main_scene()
+func level_file() -> String: # the level you were in last, or the one the game starts with
+	var f: String = EditorInterface.get_editor_settings().get_project_metadata("gopad", "level", "")
+	if f == "" or not FileAccess.file_exists(f) or is_object(f): f = Ops.main_scene()
+	return f if f != "" and FileAccess.file_exists(f) else ""
+func to_level() -> void:
+	set_flat(false)
+	if root() == null or not is_object(root().scene_file_path): return
+	var f := level_file(); tray.hide()
+	if f == "": toast("There is no level yet. Tap New scene to make one")
+	else: open_scene(f)
 func edit_made(f: String, fresh := false) -> void:
-	if made == "": made_from = root().scene_file_path if root() else ""; level_view = [v3.yaw, v3.tilt, v3.target, v3.dist]
+	if made == "": made_from = root().scene_file_path if root() and not is_object(root().scene_file_path) else level_file(); level_view = [v3.yaw, v3.tilt, v3.target, v3.dist]
 	sheet.hide(); save(); made = f; made_new = fresh
 	if root() and root().scene_file_path == f: on_scene_changed(root())
 	else: EditorInterface.open_scene_from_path(f)
@@ -391,7 +412,7 @@ func fit_bar() -> void:
 
 func refresh() -> void:
 	if bar == null: return
-	var r := root(); v3.preview_light(); v3.making = made != ""
+	var r := root(); v3.preview_light(); v3.making = made != ""; note_making()
 	empty_l.text = "No scene open. Tap + to make one." if r == null else "Nothing here yet. Tap + to add something." if r.get_child_count() == 0 else ""; empty_l.visible = not in_game
 	pill.text = "Make" if made != "" else String(r.name) if r else "No level open"; look_play()
 	if editor: editor.refresh()
