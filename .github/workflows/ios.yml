@@ -10,13 +10,13 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
-    name: ${{ matrix.what == 'sim' && 'Try it in the simulator' || matrix.what == 'intel' && 'App to install, from an Intel Mac' || 'App to install' }}
-    runs-on: ${{ matrix.what == 'intel' && 'macos-26-intel' || 'macos-26' }} # GitHub sometimes has no newer Mac free, so an Intel one makes the app too
+    name: ${{ matrix.what == 'sim' && 'Try it in the simulator' || 'App to install' }}
+    runs-on: macos-26-intel # GitHub often has no newer Mac free
     timeout-minutes: 330
     strategy:
       fail-fast: false
       matrix:
-        what: [device, intel, sim]
+        what: [device, sim]
     env:
       CCACHE: ccache
       CCACHE_DIR: ${{ github.workspace }}/.ccache
@@ -27,8 +27,10 @@ jobs:
       - uses: actions/cache/restore@v6
         with:
           path: .ccache
-          key: ios-${{ matrix.what }}-${{ github.run_id }}
-          restore-keys: ios-${{ matrix.what }}-
+          key: intel-${{ matrix.what }}-${{ github.run_id }}
+          restore-keys: |
+            intel-${{ matrix.what }}-
+            ios-intel-
       - name: Tools
         timeout-minutes: 10
         run: | # ccache comes ready made: on an Intel Mac, brew builds it and all it needs, which takes hours
@@ -48,11 +50,11 @@ jobs:
         if: always()
         with:
           path: .ccache
-          key: ios-${{ matrix.what }}-${{ github.run_id }}
+          key: intel-${{ matrix.what }}-${{ github.run_id }}
       - uses: actions/upload-artifact@v7
         if: matrix.what != 'sim'
         with:
-          name: ${{ matrix.what == 'intel' && 'GoPad from an Intel Mac' || 'GoPad' }}
+          name: GoPad
           path: ios/out/GoPad.ipa
       - name: Open it in the simulator
         if: matrix.what == 'sim'

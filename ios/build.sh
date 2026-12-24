@@ -6,8 +6,8 @@ set -eo pipefail
 GODOT=4.8-stable
 here="$(cd "$(dirname "$0")" && pwd)"; repo="$(dirname "$here")"; out="$here/out"; src="$out/godot"; app="$out/GoPad.app"
 mkdir -p "$out"
-if [ "$1" = sim ]; then sdk=iphonesimulator; target=arm64-apple-ios15.0-simulator; more="simulator=yes"; lib=libgodot.ios.editor.arm64.simulator.a
-else sdk=iphoneos; target=arm64-apple-ios15.0; more=""; lib=libgodot.ios.editor.arm64.a; fi
+if [ "$1" = sim ]; then sdk=iphonesimulator; arch=$(uname -m); target=$arch-apple-ios15.0-simulator; more="simulator=yes"; lib=libgodot.ios.editor.$arch.simulator.a # it runs on the Mac's own processor
+else sdk=iphoneos; arch=arm64; target=arm64-apple-ios15.0; more=""; lib=libgodot.ios.editor.arm64.a; fi
 
 # Godot itself, with GoPad's changes
 if [ ! -d "$src" ]; then
@@ -16,7 +16,7 @@ if [ ! -d "$src" ]; then
 fi
 cp "$here/gopad_start.mm" "$here/gopad.h" "$src/platform/ios/"
 cd "$src"
-scons -k platform=ios target=editor arch=arm64 vulkan=no accesskit=no module_camera_enabled=no debug_symbols=no progress=no $more 2>&1 | tee "$out/build.log"
+scons -k platform=ios target=editor arch=$arch vulkan=no accesskit=no module_camera_enabled=no debug_symbols=no progress=no $more 2>&1 | tee "$out/build.log"
 ls -l bin
 
 # Put the parts together into one program
