@@ -18,6 +18,16 @@ To open GoPad without the iPad or iPhone, open `app` in Godot.
 
 Open the drop-down at the top and tap **Projects**. New projects go in `Documents\GoPad`. Each is a normal Godot project with its own copy of GoPad in `addons/gopad`, updated whenever GoPad opens it. The EXEs start on this screen. **Open from this PC** brings in a project made elsewhere, as a copy if you like.
 
+## On a real iPad or iPhone
+
+GitHub's Macs build the app on every push to the `ios` branch (`ios/build.sh` does it on a Mac of your own). It is not signed, so Sideloadly or a similar app puts it on your device with your Apple ID.
+
+- It opens on your projects. They are folders in GoPad's place in the Files app, so you can also put a project there.
+- Play runs the game inside GoPad, because an iPad app can't start a second program. This needs a small change to Godot, in `ios/engine.patch`. Two things don't work there yet: changing the level while the game runs, and pausing at a line of code.
+- Godot can open one project each time the app runs. To change project, GoPad saves and closes, and opens the other one when you tap its icon.
+
+To try that kind of Play on a PC, build Godot with the patch and run `sh app/tools/run_test.sh --gopad-window=100,100,1180,834 --gopad-inside --inside` with `GODOT` set to it.
+
 ## iPad Mode
 
 | On your PC | On the iPad |
