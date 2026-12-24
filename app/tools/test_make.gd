@@ -7,6 +7,7 @@ func shift_drag(a: Vector2, b: Vector2) -> void:
 		var e: InputEventMouse = InputEventMouseButton.new() if i in [0, 11] else InputEventMouseMotion.new(); e.position = px(a.lerp(b, clampf((i - 1) / 9.0, 0, 1))); e.shift_pressed = true
 		if e is InputEventMouseButton: e.button_index = MOUSE_BUTTON_LEFT; e.pressed = i == 0
 		w.push_input(e, true); await wait(1)
+var bye := false
 func run_ipad() -> void:
 	g.frame.index = 1; g.frame.arrange(); await wait(6); var level: String = g.root().scene_file_path
 	await tap(g.add_b); await wait(6); ok("nodes come first", find("Path3D", g.sheet) != null or find("MeshInstance3D", g.sheet) != null); await shot("m_add"); g.sheet.hide()
@@ -17,7 +18,7 @@ func run_ipad() -> void:
 	await tap(find("Reshape", g.bar)); await settle(); ok("can be reshaped", g.vm.visible and find("Save as object", g.bar) == null); await shot("m_reshape")
 	var low: MeshInstance3D = g.root().get_node("Cylinder"); await click(px(g.vm.cam.unproject_position(low.global_position))); ok("tap another shape to work on it", g.vm.visible and g.vm.sel == low and g.sel == low, g.vm.sel); await tap(find("Arrange", g.bar)); await wait(6); ok("Arrange shows the whole object", not g.vm.visible and g.bar.visible and find("Reshape", g.bar) != null); await shot("m_arrange")
 	await tap(g.play_b); await g.get_tree().create_timer(.4).timeout; await wait(1); await shot("m_save"); await name_it("Rocket", "Save"); await settle(); await wait(10)
-	ok("saved under its name", FileAccess.file_exists("res://objects/rocket.tscn") and not FileAccess.file_exists(draft)); ok("back in the level", g.root() and g.root().scene_file_path == level and g.made == "" and g.play_b.text == "Play", g.root().scene_file_path if g.root() else "none")
+	ok("the object is closed", Array(EditorInterface.get_open_scenes()) == [level], EditorInterface.get_open_scenes()); ok("saved under its name", FileAccess.file_exists("res://objects/rocket.tscn") and not FileAccess.file_exists(draft)); ok("back in the level", g.root() and g.root().scene_file_path == level and g.made == "" and g.play_b.text == "Play", g.root().scene_file_path if g.root() else "none")
 	var n: Node = load("res://objects/rocket.tscn").instantiate(); ok("solid, with both shapes", n.name == "Rocket" and n.get_node_or_null("Collision") != null and n.get_node("Collision").shape is ConcavePolygonShape3D and n.has_node("Cylinder") and n.has_node("Cone"), n.get_children()); n.free()
 	await tap(g.add_b); await wait(6); await b_in("Ready-made"); await wait(20); await shot("m_ready"); ok("in Ready-made", find_tile("Rocket") != null); await tap(find_tile("Rocket")); await wait(6); ok("goes in the level", g.sel != null and g.sel.name.begins_with("Rocket") and g.root().scene_file_path == level)
 	# Getting around in Make, and back
@@ -35,6 +36,16 @@ func run_ipad() -> void:
 	# An object opened as a scene is not a level
 	g.open_scene("res://objects/rocket.tscn"); await settle(); await wait(10); await tap(g.pill); await wait(3); await tap(find("3D level", g.tray)); await settle(); await wait(10); ok("3D level leads from an object to the level", g.root().scene_file_path == level and g.made == "", g.root().scene_file_path)
 	g.open_scene("res://objects/rocket.tscn"); await settle(); await wait(10); g.edit_made("res://objects/rocket.tscn"); await settle(); await wait(10); await tap(g.play_b); await wait(4); await b_in("Save"); await settle(); await wait(10); ok("so does saving it", g.root().scene_file_path == level, g.root().scene_file_path)
+	# Every way out asks first
+	var rocket := "res://objects/rocket.tscn"; var bytes := FileAccess.get_file_as_bytes(rocket); g.edit_made(rocket); await settle(); await wait(10); g.end_reshape(); await wait(4); ok("nothing to save yet", not g.unsaved(), [g.saved_at, g.hist().get_version(), EditorInterface.get_open_scenes(), EditorInterface.get_unsaved_scenes()])
+	await tap(g.pill); await wait(3); await tap(find("3D level", g.tray)); await settle(); await wait(10); ok("unchanged: just leaves", g.made == "" and g.root().scene_file_path == level and not g.sheet.visible)
+	g.edit_made(rocket); await settle(); await wait(10); g.end_reshape(); g.add_shape("Ball"); await wait(6); ok("a change counts", g.unsaved(), [g.saved_at, g.hist().get_version(), EditorInterface.get_open_scenes(), EditorInterface.get_unsaved_scenes()]); var close: Button = g.frame.top.get_child(0).get_child(-1)
+	await click(close.get_global_rect().get_center()); await wait(6); ok("closing the window asks", g.sheet.visible and find("Leave without saving", g.sheet) != null and find("Save to Ready-made", g.sheet) != null); await shot("m_warn"); await b_in("Keep editing"); ok("keep editing goes on", g.made == rocket and not g.sheet.visible and g.unsaved())
+	g.open_scene(level); await wait(6); ok("opening another scene asks", g.sheet.visible and g.made == rocket and find("Leave without saving", g.sheet) != null); await b_in("Keep editing")
+	var other: String = OS.get_user_data_dir().path_join("other"); DirAccess.make_dir_recursive_absolute(other); var cf := FileAccess.open(other + "/project.godot", FileAccess.WRITE); cf.store_string("config_version=5\n"); cf.close()
+	g.open_project(other); await wait(6); ok("so does another project", g.sheet.visible and not g.leaving and find("Leave without saving", g.sheet) != null); ok("nothing was written meanwhile", FileAccess.get_file_as_bytes(rocket) == bytes); await b_in("Keep editing"); DirAccess.remove_absolute(other + "/project.godot"); DirAccess.remove_absolute(other)
+	g.open_scene(level); await wait(6); await b_in("Leave without saving"); await settle(); await wait(10); ok("left as it was", g.root().scene_file_path == level and FileAccess.get_file_as_bytes(rocket) == bytes); g.edit_made(rocket); await settle(); await wait(10); g.end_reshape(); ok("the change is gone", not g.root().has_node("Ball"), g.root().get_children())
+	g.add_shape("Ball"); await wait(6); await tap(g.pill); await wait(3); await tap(find("Save", g.tray)); await settle(); ok("the menu's Save saves it and stays", not g.unsaved() and g.made == rocket and FileAccess.get_file_as_bytes(rocket) != bytes); g.undo(); await wait(4); g.save_now(); await settle(); await tap(g.pill); await wait(3); await tap(find("3D level", g.tray)); await settle(); await wait(10)
 	# Throw one away
 	await tap(g.pill); await tap(find("Make", g.tray)); await wait(20); await tap(find_tile("Ball")); await settle(); draft = g.made; await tap(g.pill); await wait(3); await tap(find("3D level", g.tray)); await wait(4); await shot("m_leave"); await b_in("Throw this object away"); await settle(); await wait(10)
 	ok("thrown away", not FileAccess.file_exists(draft) and g.root().scene_file_path == level and g.made == "", [draft, g.root().scene_file_path if g.root() else "none"])
@@ -43,4 +54,5 @@ func run_ipad() -> void:
 	g.frame.index = 5; g.frame.upright = true; g.frame.arrange(); await wait(8); g.start_making("Cube"); await settle(); await wait(12)
 	var top := -1; for i in g.vm.shape.faces.size(): if g.vm.shape.normal(i).y > .9: top = i
 	g.vm.picks = [top]; g.vm.redraw(); g.vm.changed.emit(); await wait(6); var r1: Rect2 = g.bar.get_global_rect(); var plus: Rect2 = g.add_b.get_global_rect(); ok("fits upright", r1.position.x >= 0 and r1.end.x <= g.size.x and not r1.intersects(plus), [r1, plus]); g.toast("Hello"); await wait(3); ok("messages leave the switch free", not g.toast_l.get_global_rect().intersects(g.vm.kinds.get_global_rect()), [g.toast_l.get_global_rect(), g.vm.kinds.get_global_rect()]); await shot("m_upright")
-	say("DONE fails=%d" % fails); g.get_tree().quit()
+	g.tree_exiting.connect(func(): ok("closed, and thrown away", bye and not FileAccess.file_exists(draft), draft); say("DONE fails=%d" % fails))
+	draft = g.made; close = g.frame.top.get_child(0).get_child(-1); await click(close.get_global_rect().get_center()); await wait(6); ok("a new object asks too", g.sheet.visible); await shot("m_warn_new"); bye = true; await b_in("Throw this object away")

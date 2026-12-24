@@ -176,6 +176,6 @@ func scene_page(kind: String) -> void:
 	ask("New " + kind, "", "Make scene", new_page, func(n):
 		var p := dir.path_join(Ops.clean(n) + ".tscn")
 		if Ops.exists(p): return "That name is taken"
-		shell.save()
+		if shell.made == "": shell.save() # an object you are making asks first
 		if not Ops.new_scene(kind, p, n): return "Couldn't make the scene"
 		shell.open_scene(p); return "")

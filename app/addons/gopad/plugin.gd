@@ -20,6 +20,7 @@ func _enter_tree() -> void:
 		EditorInterface.get_base_control().add_child(shell)
 	scene_changed.connect(shell.on_scene_changed)
 	add_debugger_plugin(shell.live)
+	get_undo_redo().version_changed.connect(shell.count_change)
 	for s in ["history_changed", "version_changed"]: get_undo_redo().connect(s, shell.live.sync, CONNECT_DEFERRED)
 
 func _run_scene(_scene: String, args: PackedStringArray) -> PackedStringArray:

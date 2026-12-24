@@ -72,7 +72,7 @@ func save_or_ask(after: Callable) -> void:
 	shell.save_made(String(shell.root().name)); after.call()
 
 func leave_page(after: Callable) -> void:
-	var v := VBoxContainer.new()
+	var v := VBoxContainer.new(); var l := UI.label("This object isn't saved yet." if shell.made_new else "You changed %s since you last saved it." % shell.root().name, 16, UI.SUB); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; v.add_child(l)
 	v.add_child(line("Save to Ready-made", "keep", save_or_ask.bind(after), "main"))
 	v.add_child(line("Throw this object away" if shell.made_new else "Leave without saving", "trash", func(): shell.drop_made(); after.call()))
-	v.add_child(line("Keep editing", "back", shell.sheet.hide)); page("Finished with this object?", Callable(), [], v)
+	v.add_child(line("Keep editing", "back", shell.sheet.hide)); page("Save before you leave?", Callable(), [], v)

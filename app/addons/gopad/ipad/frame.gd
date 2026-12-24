@@ -81,6 +81,7 @@ func build_top() -> void:
 	top.add_child(UI.row([pick, zoom, UI.button("", "turn", func(): upright = not upright; setting("upright", upright); arrange()), hw, help, UI.button("", "x", quit)]))
 
 func quit() -> void:
+	if shell.made != "": shell.leave_making(quit); return # it may not be saved
 	shell.save(); EditorInterface.stop_playing_scene(); get_tree().quit()
 
 func points() -> Vector2:

@@ -66,6 +66,7 @@ var make_ui: PanelContainer = Make.new()
 var editor: Control # the open node editor, if any
 var made := "" # the object being made, while its scene is open
 var made_new := false # it was never saved by name
+var saved_at := -1 # where its undo history was when it was last saved
 var made_from := "" # the scene to go back to
 var noted: Variant = null # what the project remembers about Make, for the next start
 signal edited(node: Node, props: Array)
@@ -255,7 +256,7 @@ func fill_tray() -> void:
 	for x in tabs: x.size_flags_horizontal = SIZE_EXPAND_FILL
 	var g := GridContainer.new(); g.columns = 4
 	for t in [["New scene", "plus", open_files.bind(true)], ["Files", "folder", open_files], ["Scripts", "code", open_side.bind("scripts")],
-			["Save", "save", func(): save(); toast("Saved")], ["Full Godot", "godot", func(): tray.hide(); cover(false)]]:
+			["Save", "save", save_now], ["Full Godot", "godot", func(): tray.hide(); cover(false)]]:
 		if frame and t[0] == "Full Godot": continue
 		g.add_child(UI.button(t[0], t[1], use_tool.bind(t[0], t[2]), "tile"))
 	var sn := CheckButton.new(); sn.text = "Snap to grid"; sn.button_pressed = v3.snap; sn.focus_mode = FOCUS_NONE; sn.toggled.connect(func(on): v3.snap = on; v2.snap = on)
@@ -351,13 +352,24 @@ func edit_made(f: String, fresh := false) -> void:
 	else: EditorInterface.open_scene_from_path(f)
 	for i in 3: await get_tree().process_frame
 	if made != f or root() == null or root().scene_file_path != f: return
+	saved_at = hist().get_version()
 	var parts := root().find_children("*", "MeshInstance3D", true, false)
 	if parts.is_empty(): return
 	v3.focus_on(root()); select(v3.top_object(parts[0])); reshape(root() if parts.size() > 1 else null) # straight to shaping it
 func finish_making() -> void: tray.hide(); end_reshape(); close_editor(); show_sheet(make_ui); make_ui.save_page(back_to_level)
 func leave_making(then: Callable) -> void:
 	if made == "": then.call(); return
-	tray.hide(); end_reshape(); close_editor(); show_sheet(make_ui); make_ui.leave_page(func(): await back_to_level(); then.call())
+	tray.hide(); end_reshape(); close_editor(); var go := func(): await back_to_level(); then.call()
+	if unsaved(): show_sheet(make_ui); make_ui.leave_page(go)
+	else: go.call()
+func unsaved() -> bool: return made != "" and (made_new or hist() == null or hist().get_version() != saved_at)
+func count_change() -> void: # undone past the last save: the same number may now stand for something else
+	if made != "" and hist() and hist().get_version() < saved_at: saved_at = -1
+func save_now() -> void: # the menu's Save, and Ctrl + S
+	if made == "": save(); toast("Saved"); return
+	tray.hide(); end_reshape(); close_editor()
+	if made_new: show_sheet(make_ui); make_ui.save_page(func(): sheet.hide(); refresh()) # it needs a name first
+	else: save_made(String(root().name)); refresh()
 func save_made(title: String) -> String: # returns what went wrong, or ""
 	var r := root(); var f := made
 	if title != String(r.name) or made_new:
@@ -368,14 +380,14 @@ func save_made(title: String) -> String: # returns what went wrong, or ""
 	else:
 		EditorInterface.save_scene_as(f)
 		if made_new: DirAccess.remove_absolute(made); EditorInterface.get_resource_filesystem().update_file(made)
-	made = f; made_new = false; toast("%s is in Add > Ready-made" % title); return ""
+	made = f; made_new = false; saved_at = hist().get_version(); toast("%s is in Add > Ready-made" % title); return ""
 func drop_made() -> void: # a new one never had a name, so its file goes too
 	var f := made; var was := made_new; EditorInterface.close_scene(); made = ""
 	if was: DirAccess.remove_absolute(f); EditorInterface.get_resource_filesystem().update_file(f)
 func back_to_level() -> void:
 	sheet.hide(); var f := made; made = ""; made_new = false; busy_files = true
 	if level_view: v3.yaw = level_view[0]; v3.tilt = level_view[1]; v3.target = level_view[2]; v3.dist = level_view[3]; level_view = []; v3.aim()
-	if f != "": Ops.close([f])
+	if f != "" and root() and root().scene_file_path == f: EditorInterface.close_scene() # not by its path: Godot keeps the draft's after a new name
 	busy_files = false; var to := made_from if made_from != "" and FileAccess.file_exists(made_from) else Ops.main_scene()
 	if to != "": EditorInterface.open_scene_from_path(to)
 	for i in 3: await get_tree().process_frame
@@ -645,6 +657,7 @@ func open_project(d: String) -> void:
 	if d == Pro.here(): sheet.hide(); return
 	var why := Pro.trouble(d)
 	if why != "": toast(why); return
+	if made != "": leave_making(open_project.bind(d)); return
 	leaving = true; EditorInterface.stop_playing_scene(); EditorInterface.save_all_scenes(); keep_picture(); show_sheet(UI.label("Opening %s..." % Pro.name_of(d), 24, UI.INK, true)); sheet.color = UI.PANEL
 	await get_tree().create_timer(.1).timeout
 	var c := Pro.cfg(); c.set_value("gopad", "last", ""); c.save(Pro.cfg_path()); var good := Pro.prepare(d); var pid := -1
@@ -666,6 +679,7 @@ func open_files(new := false) -> void:
 	if new: files_ui.new_page()
 	else: files_ui.home()
 func open_scene(f: String) -> void:
+	if made != "" and f != made: leave_making(open_scene.bind(f)); return
 	sheet.hide(); save(); EditorInterface.open_scene_from_path(f)
 # Do something to files that may close and reopen scenes, then show the result once.
 func with_files(what: Callable) -> String:
@@ -823,7 +837,7 @@ func _input(e: InputEvent) -> void:
 		if e.keycode == KEY_ESCAPE: end_reshape()
 		elif e.keycode in [KEY_DELETE, KEY_BACKSPACE] and vm.shape and vm.picks: vm.delete()
 		elif e.keycode == KEY_F: vm.find() # other keys stop here, or Godot's own Delete would answer
-	elif cmd and e.keycode == KEY_S: save(); toast("Saved")
+	elif cmd and e.keycode == KEY_S: save_now()
 	elif cmd and e.keycode == KEY_D and not vm.visible and sel and sel != root(): copy()
 	elif e.keycode in [KEY_DELETE, KEY_BACKSPACE] and sel and sel != root() and not v3.locked(sel): remove()
 	elif e.keycode == KEY_F and not flat and root() is Node3D: v3.find()
