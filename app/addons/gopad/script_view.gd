@@ -65,7 +65,11 @@ func _init() -> void:
 
 var kind := "" # which screen the keys were laid out for
 func shell_kind() -> String: return "wide" if UI.wide else "tall" if UI.phone else ""
+func wrap_lines() -> void: # a phone is narrow: long lines carry on below, lined up with where they start
+	code.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY if UI.phone else TextEdit.LINE_WRAPPING_NONE; code.indent_wrapped_lines = UI.phone
+	if UI.phone: code.scroll_horizontal = 0
 func fit_bar() -> void: # phones have no room for every word
+	if code: wrap_lines()
 	var kids := bar.get_child(0).get_children(); var w := size.x / UI.S
 	if (UI.phone and code) and kind != shell_kind(): kind = shell_kind(); code.add_theme_font_size_override("font_size", int((19 if kind == "" else 15) * UI.S)); code.add_theme_constant_override("line_spacing", int((9 if kind == "" else 6) * UI.S)); draw_keys()
 	var up := shell_kind() == "tall"; var home: Control = column if up else bar.get_child(0) # upright, what is wrong gets a line of its own
@@ -88,7 +92,7 @@ func colors() -> CodeHighlighter:
 	return h
 
 func open(p: String) -> void:
-	path = p; dirty = false
+	path = p; dirty = false; wrap_lines()
 	title.text = p.get_file().get_basename().capitalize()
 	code.text = FileAccess.get_file_as_string(p); code.clear_undo_history()
 	code.release_focus(); set_typing(false); show_blocks(EditorInterface.get_editor_settings().get_project_metadata("gopad", "blocks", false))
@@ -154,7 +158,14 @@ func set_typing(on: bool) -> void:
 	if not on and code: check()
 
 # Wait until the finger lifts, so the page does not move under it.
+var landed := Vector2.ZERO # where the finger came down
+var sliding := false
 func on_code_input(e: InputEvent) -> void:
+	# No finger holds perfectly still. Godot takes the smallest move for a scroll and then doesn't put the cursor there.
+	if e is InputEventScreenTouch and e.index == 0 and e.pressed: landed = e.position; sliding = false
+	elif e is InputEventScreenDrag and e.index == 0 and not sliding:
+		sliding = e.position.distance_to(landed) > 10 * UI.S
+		if not sliding: code.accept_event(); return
 	if e is InputEventKey and e.pressed and predict.best: # Tab takes the gray guess, Escape waves it away
 		if e.keycode == KEY_TAB and not e.shift_pressed: predict.take(predict.best); code.accept_event(); return
 		if e.keycode == KEY_ESCAPE: predict.clear(); code.accept_event(); return

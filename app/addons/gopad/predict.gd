@@ -18,6 +18,7 @@ var code: CodeEdit
 var facts := {} # about the script: base, actions, nodes
 var names := [] # what the row shows: {show, put, from, to, kind, caret} or {line}
 var best := {}
+var shown := Rect2() # where the gray guess was last drawn
 var chips := HBoxContainer.new()
 var row := ScrollContainer.new()
 var guess: RefCounted
@@ -207,4 +208,8 @@ func draw_best() -> void:
 	if best.has("line") and code.get_line(at).strip_edges() == "": col = mini(col, best.line.length() - best.line.strip_edges(true, false).length())
 	var r := Rect2(code.get_rect_at_line_column(at, col)); if r.position.y < 0: return
 	var f := code.get_theme_font("font"); var fs := code.get_theme_font_size("font_size"); var x := r.end.x if col > 0 else r.position.x
-	draw_string(f, Vector2(x, r.position.y + (r.size.y - f.get_height(fs)) / 2 + f.get_ascent(fs)), rest(), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(UI.INK, .38))
+	var top := Vector2(x, r.position.y + (r.size.y - f.get_height(fs)) / 2); var t := rest(); shown = Rect2(top, f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs))
+	if UI.phone and shown.end.x > size.x - 12 * UI.S: # no room on this row: end in dots, the button below has all of it
+		shown.size.x = size.x - 12 * UI.S - x; if shown.size.x < 40 * UI.S: shown.size.x = 0; return
+		var line := TextLine.new(); line.add_string(t, f, fs); line.width = shown.size.x; line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; line.draw(get_canvas_item(), top, Color(UI.INK, .38)); return
+	draw_string(f, top + Vector2(0, f.get_ascent(fs)), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(UI.INK, .38))

@@ -15,6 +15,25 @@ func run_ipad() -> void:
 			if k == "AnimationPlayer" and up: g.editor.new_anim("Open"); 
 			if k == "AnimationPlayer": g.select(c); await wait(4); g.editor.add_key(c, "position"); await wait(6); await fits(t + "keys", g.hud); await shot("pt_%skeys" % t); g.editor.sheet("home"); await wait(4); await fits(t + "animations page", g.sheet); g.sheet.hide()
 			g.close_editor()
+	# Long lines of code carry on below instead of sliding sideways
+	for up in [true, false]:
+		var t := "code %s: " % ("upright" if up else "sideways"); await turn(up); g.open_script("res://scripts/player.gd"); g.code.show_blocks(false); await wait(8)
+		var e: CodeEdit = g.code.code; var before := e.text; var long := 0
+		for i in e.get_line_count(): if e.get_line(i).length() > e.get_line(long).length(): long = i
+		e.set_caret_line(long); e.center_viewport_to_caret(); await wait(6)
+		var last := e.get_rect_at_line_column(long, e.get_line(long).length()); var first := e.get_rect_at_line_column(long, 1)
+		ok(t + "long line wraps", e.is_line_wrapped(long) and last.position.y > first.position.y and last.end.x <= e.size.x, [first, last]); ok(t + "nothing to slide", not e.get_h_scroll_bar().visible and e.scroll_horizontal == 0); await shot("pt_code_%s" % up)
+		await click(px(e.global_position + Vector2(last.get_center()))); await g.get_tree().create_timer(.5).timeout; ok(t + "tap on the wrapped part", g.code.typing and e.get_caret_line() == long and e.get_caret_wrap_index() > 0, [e.get_caret_line(), long, e.get_caret_wrap_index(), "column", e.get_caret_column(), "of", e.get_line(long).length(), "wraps", e.get_line_wrapped_text(long), "aimed", last, e.get_line_column_at_pos(last.get_center()), "now", e.get_rect_at_line_column(long, e.get_line(long).length())])
+		g.code.close_keyboard(); await pause(.5); e.set_caret_line(35); e.set_caret_column(0); e.center_viewport_to_caret(); await pause(.4)
+		var word := px(e.global_position + Vector2(e.get_rect_at_line_column(37, 6).get_center())); mouse(word, true); await wait(2); move_to(word + Vector2(3, -4)); await wait(2); mouse(word + Vector2(3, -4), false); await wait(12)
+		ok(t + "a shaky tap still puts the cursor there", e.get_caret_line() == 37 and absi(e.get_caret_column() - 6) < 3, [e.get_caret_line(), e.get_caret_column()])
+		g.code.close_keyboard(); await pause(.5); var was := e.scroll_vertical; var from := px(e.global_position + Vector2(200, 100)); await drag(from, from - Vector2(0, 70)); await wait(6); ok(t + "sliding still scrolls", e.scroll_vertical > was + 1, [was, e.scroll_vertical])
+		var at := -1
+		for i in e.get_line_count(): if "velocity.z = move.z * speed" in e.get_line(i): at = i
+		ok(t + "line to finish", at >= 0); await pause(.8); e.grab_focus(); g.code.set_typing(true); await pause(.4); e.set_caret_line(at); e.set_caret_column(e.get_line(at).length()); e.center_viewport_to_caret(); await pause(.4); e.insert_text_at_caret(" + sp"); await g.get_tree().create_timer(1.0).timeout; await wait(4)
+		var p: Control = g.code.predict; ok(t + "guess stays on the screen", not p.best.is_empty() and p.shown.end.x <= e.size.x and absf(p.shown.get_center().y - e.get_rect_at_line_column(at, e.get_caret_column()).get_center().y) < 8, [p.best, p.shown]); await shot("pt_type_%s" % up)
+		e.text = before; g.code.close_keyboard(); await wait(4); g.code.leave(); await wait(6)
+	await turn(true)
 	g.open_make(); await wait(12); await fits("make", g.sheet); await shot("pt_make"); g.start_making("Cube"); await wait(20)
 	for up in [true, false]: await turn(up); await fits("making", g.stage); await apart("making"); await shot("pt_making_%s" % up)
 	# The whole object shows, on every phone, both ways up
@@ -48,3 +67,6 @@ func face_up() -> int:
 func clear(what: String, v: Control) -> void: # nothing covers the object
 	var r: Rect2 = v.on_glass(v.bounds(g.root())); var over := [card_of(g.pill), card_of(g.play_b), g.bar] + ([v.kinds] if v == g.vm else [])
 	ok(what, Rect2(Vector2.ZERO, g.size).encloses(r) and minf(r.size.x, r.size.y) > 90 and not over.any(func(c): return c.is_visible_in_tree() and c.get_global_rect().intersects(r)), [r, over.map(func(c): return c.get_global_rect())])
+func move_to(p: Vector2) -> void:
+	var m := InputEventMouseMotion.new(); m.position = p; m.global_position = p; m.button_mask = MOUSE_BUTTON_MASK_LEFT; w.push_input(m, true)
+func pause(s: float) -> void: await g.get_tree().create_timer(s).timeout
