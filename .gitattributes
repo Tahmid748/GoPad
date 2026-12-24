@@ -3,3 +3,4 @@
 *.res binary
 *.scn binary
 *.ico binary
+*.patch -text

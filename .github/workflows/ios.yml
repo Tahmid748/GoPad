@@ -1,0 +1,59 @@
+name: GoPad for iPhone and iPad
+on:
+  push:
+    branches: [ios]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    name: ${{ matrix.what == 'sim' && 'Try it in the simulator' || 'App to install' }}
+    runs-on: macos-26
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        what: [device, sim]
+    env:
+      CCACHE: ccache
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 3G
+      CCACHE_COMPILERCHECK: content
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache/restore@v6
+        with:
+          path: .ccache
+          key: ios-${{ matrix.what }}-${{ github.run_id }}
+          restore-keys: ios-${{ matrix.what }}-
+      - name: Tools
+        run: |
+          brew install ccache
+          pipx install scons
+      - name: Build
+        run: bash ios/build.sh ${{ matrix.what == 'sim' && 'sim' || '' }}
+      - name: What went wrong
+        if: failure()
+        run: >-
+          python3 ios/errors.py "Build" "error:|Error 1|[Uu]ndefined symbol|referenced from|ld: |SCons|not found" ios/out/build.log ios/out/link.log
+      - uses: actions/cache/save@v6
+        if: always()
+        with:
+          path: .ccache
+          key: ios-${{ matrix.what }}-${{ github.run_id }}
+      - uses: actions/upload-artifact@v7
+        if: matrix.what == 'device'
+        with:
+          name: GoPad
+          path: ios/out/GoPad.ipa
+      - name: Open it in the simulator
+        if: matrix.what == 'sim'
+        run: bash ios/try.sh
+      - uses: actions/upload-artifact@v7
+        if: always() && matrix.what == 'sim'
+        with:
+          name: Simulator pictures
+          path: ios/out/shots

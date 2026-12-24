@@ -1,0 +1,85 @@
+diff --git a/drivers/apple_embedded/os_apple_embedded.h b/drivers/apple_embedded/os_apple_embedded.h
+index 6c8c0f0..d0ba311 100644
+--- a/drivers/apple_embedded/os_apple_embedded.h
++++ b/drivers/apple_embedded/os_apple_embedded.h
+@@ -118,6 +118,10 @@ public:
+ 
+ 	virtual String get_user_data_dir(const String &p_user_dir) const override;
+ 
++#ifdef TOOLS_ENABLED
++	virtual String get_config_path() const override;
++	virtual String get_data_path() const override;
++#endif
+ 	virtual String get_cache_path() const override;
+ 	virtual String get_temp_path() const override;
+ 	virtual String get_resource_dir() const override;
+diff --git a/drivers/apple_embedded/os_apple_embedded.mm b/drivers/apple_embedded/os_apple_embedded.mm
+index f948d56..38b17eb 100644
+--- a/drivers/apple_embedded/os_apple_embedded.mm
++++ b/drivers/apple_embedded/os_apple_embedded.mm
+@@ -406,6 +406,24 @@ String OS_AppleEmbedded::get_user_data_dir(const String &p_user_dir) const {
+ 	return ret;
+ }
+ 
++#ifdef TOOLS_ENABLED
++// GoPad: where the editor keeps its settings.
++String OS_AppleEmbedded::get_config_path() const {
++	static String ret;
++	if (ret.is_empty()) {
++		NSArray *paths = NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, YES);
++		if (paths && [paths count] >= 1) {
++			ret.append_utf8([[paths firstObject] UTF8String]);
++		}
++	}
++	return ret;
++}
++
++String OS_AppleEmbedded::get_data_path() const {
++	return get_config_path();
++}
++#endif
++
+ String OS_AppleEmbedded::get_cache_path() const {
+ 	static String ret;
+ 	if (ret.is_empty()) {
+diff --git a/main/main.cpp b/main/main.cpp
+index a1352e6..9840e6b 100644
+--- a/main/main.cpp
++++ b/main/main.cpp
+@@ -2851,6 +2851,11 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
+ 
+ 	{
+ 		window_orientation = DisplayServerEnums::ScreenOrientation(int(GLOBAL_DEF_BASIC("display/window/handheld/orientation", DisplayServerEnums::ScreenOrientation::SCREEN_LANDSCAPE)));
++#if defined(TOOLS_ENABLED) && defined(APPLE_EMBEDDED_ENABLED)
++		if (editor || project_manager) {
++			window_orientation = DisplayServerEnums::SCREEN_SENSOR; // GoPad: a project's own setting is for its game, not the editor.
++		}
++#endif
+ 	}
+ 	{
+ 		window_vsync_mode = DisplayServerEnums::VSyncMode(int(GLOBAL_DEF_BASIC("display/window/vsync/vsync_mode", DisplayServerEnums::VSyncMode::VSYNC_ENABLED)));
+diff --git a/platform/ios/main_ios.mm b/platform/ios/main_ios.mm
+index db53b27..e23db7a 100644
+--- a/platform/ios/main_ios.mm
++++ b/platform/ios/main_ios.mm
+@@ -41,6 +41,10 @@
+ 
+ static OS_IOS *os = nullptr;
+ 
++#ifdef TOOLS_ENABLED
++extern int gopad_start(int p_argc, char **r_args, int p_max); // GoPad: which project to open.
++#endif
++
+ int apple_embedded_main(int argc, char **argv) {
+ #if defined(VULKAN_ENABLED)
+ 	//MoltenVK - enable full component swizzling support
+@@ -56,6 +60,9 @@ int apple_embedded_main(int argc, char **argv) {
+ 
+ 	char *fargv[64];
+ 	argc = process_args(argc, argv, fargv);
++#ifdef TOOLS_ENABLED
++	argc = gopad_start(argc, fargv, 64);
++#endif
+ 
+ 	godot_init_profiler();
+ 
