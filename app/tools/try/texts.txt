@@ -1,0 +1,16 @@
+extends Node
+
+# "quotes" in a comment, and 'more'
+var a = "She said \"hi\""
+var b = 'It\'s fine'
+var c = """Many
+lines with "quotes"
+"""
+var d = &"name"
+var e = ^"Some/Path"
+var f = r"raw\n"
+
+func _ready():
+	print("a: ", a, " b: %s" % b)
+	print("[%s]" % ", ".join(["x", "y"]))
+	$"../Some node".show() if has_node("../Some node") else print("no")

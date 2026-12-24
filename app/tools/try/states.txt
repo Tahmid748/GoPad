@@ -1,0 +1,21 @@
+extends Node
+
+enum State { IDLE, WALK, ATTACK = 10, DEAD }
+var state: State = State.IDLE
+var time := 0.0
+
+func _process(delta):
+	time += delta
+	match state:
+		State.IDLE:
+			if time > 1.0:
+				change(State.WALK)
+		State.WALK, State.ATTACK:
+			print("busy for %.1f seconds" % time)
+		_:
+			set_process(false)
+
+func change(to: State) -> void:
+	if to == state: return
+	state = to
+	time = 0.0

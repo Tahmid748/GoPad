@@ -24,7 +24,7 @@ static func master() -> String: # the project whose add-on and sample objects th
 # This project is open and working: remember it, so the EXE comes back here.
 static func opened() -> void:
 	if "--gopad-test" in OS.get_cmdline_user_args() and arg("--gopad-home") == "": return
-	DirAccess.make_dir_recursive_absolute(cfg_path().get_base_dir()); var c := cfg(); var all: Dictionary = c.get_value("gopad", "projects", {})
+	Ops.make_dirs(cfg_path().get_base_dir()); var c := cfg(); var all: Dictionary = c.get_value("gopad", "projects", {})
 	all[here()] = int(Time.get_unix_time_from_system()); c.set_value("gopad", "projects", all); c.set_value("gopad", "last", here())
 	if is_source(here()) or c.get_value("gopad", "master", "") == "": c.set_value("gopad", "master", here())
 	c.save(cfg_path())
@@ -68,7 +68,7 @@ static func write(f: String, t: String) -> bool:
 	return w != null
 
 static func copy_tree(from: String, to: String, skip := []) -> bool:
-	if DirAccess.make_dir_recursive_absolute(to) != OK: return false
+	if not Ops.make_dirs(to): return false
 	var d := DirAccess.open(from)
 	if d == null: return false
 	d.include_hidden = true; var good := true
@@ -105,10 +105,10 @@ static func create(kind: String, name: String) -> String:
 		var to := free_folder(name); if not copy_tree(made.path_join(kind), to): return ""
 		rename(to, name.strip_edges()); return to if prepare(to) else ""
 	var d := free_folder(name); var from := master(); var kit := DirAccess.dir_exists_absolute(from + "/objects") and FileAccess.file_exists(from + "/scripts/player.gd")
-	if DirAccess.make_dir_recursive_absolute(d) != OK: return ""
+	if not Ops.make_dirs(d): return ""
 	var main: String = {"3D game": "level", "2D game": "game", "Island sample": "island"}.get(kind, ""); var v := Engine.get_version_info()
 	var t := 'config_version=5\n\n[application]\n\nconfig/name=%s\n%sconfig/features=PackedStringArray("%d.%d", "Mobile")\n' % [JSON.stringify(name.strip_edges()), 'run/main_scene="res://%s.tscn"\n' % main if main != "" else "", v.major, v.minor]
-	t += '\n[display]\n\nwindow/size/viewport_width=1180\nwindow/size/viewport_height=820\nwindow/stretch/mode="canvas_items"\nwindow/stretch/aspect="expand"\n'
+	t += '\n[display]\n\nwindow/size/viewport_width=1180\nwindow/size/viewport_height=820\nwindow/stretch/mode="canvas_items"\nwindow/stretch/aspect="expand"\nwindow/handheld/orientation=4\n'
 	if main in ["level", "island"] and kit:
 		var src := FileAccess.get_file_as_string(from + "/project.godot"); var a := src.find("\n[input]\n") # the left, right and jump buttons
 		if a >= 0: var b := RegEx.create_from_string('(?m)^\\[[a-z_0-9]+\\]$').search(src, a + 9); t += src.substr(a, (b.get_start() if b else src.length()) - a).strip_edges(false) + "\n"

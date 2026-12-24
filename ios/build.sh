@@ -22,7 +22,7 @@ ls -l bin
 # Put the parts together into one program
 rm -rf "$app"; mkdir -p "$app"
 frameworks=""
-for f in AudioToolbox AVFAudio AVFoundation CoreAudio CoreFoundation CoreGraphics CoreHaptics CoreMedia CoreMotion CoreText CoreVideo Foundation GameController Metal OpenGLES QuartzCore Security SwiftUI UIKit; do frameworks="$frameworks -framework $f"; done
+for f in AudioToolbox AVFAudio AVFoundation CoreAudio CoreFoundation CoreGraphics CoreHaptics CoreMedia CoreMotion CoreText CoreVideo Foundation GameController Metal OpenGLES PhotosUI QuartzCore Security SwiftUI UIKit UniformTypeIdentifiers; do frameworks="$frameworks -framework $f"; done
 effects="-Xlinker -weak_framework -Xlinker MetalFX"; if [ "$1" = sim ]; then effects=""; fi # the simulator has none
 xcrun -sdk $sdk swiftc -target $target "bin/$lib" -o "$app/GoPad" -lc++ $frameworks $effects -Xlinker -dead_strip 2>&1 | tee "$out/link.log"
 xcrun strip -x "$app/GoPad"

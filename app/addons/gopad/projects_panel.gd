@@ -53,13 +53,13 @@ func kinds() -> void:
 func name_page(kind: String) -> void:
 	ask("New " + (kind if kind != "Empty" else "empty project"), "", "Make project", kinds, func(n):
 		var d: String = Pro.create(kind, n)
-		if d == "": return "Couldn't make it in " + Pro.home()
+		if d == "": return "Couldn't make it. Is this device full?" if Ops.on_device else "Couldn't make it in " + Pro.home()
 		Pro.remember(d); shell.open_project(d); return "")
 
 # ---- One project ----
 func project_menu(d: String) -> void:
 	var v := VBoxContainer.new(); var now := d == Pro.here(); var mine := Ops.inside(d, Pro.home())
-	v.add_child(UI.label("  " + d, 14, UI.SUB))
+	var where := UI.label("  " + ("In GoPad's folder: " + d.get_file() if Ops.on_device else d), 14, UI.SUB); where.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; v.add_child(where)
 	if not now: v.add_child(line("Open", "folder", shell.open_project.bind(d)))
 	v.add_child(line("Rename", "text", func(): ask("Rename project", Pro.name_of(d), "Rename", project_menu.bind(d), func(n): Pro.rename(d, n); home(); return "")))
 	v.add_child(line("Make a copy", "copy", func(): ask("Copy project", Pro.name_of(d) + " copy", "Make a copy", project_menu.bind(d), func(n): return copied(d, n))))

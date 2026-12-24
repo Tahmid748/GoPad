@@ -92,7 +92,7 @@ func step_aside(root: Window) -> void:
 	RenderingServer.set_default_clear_color(g.call("rendering/environment/defaults/default_clear_color", Color(.3, .3, .3)))
 	InputMap.load_from_project_settings(); OS.low_processor_usage_mode = false; Engine.max_fps = g.call("application/run/max_fps", 0)
 	Input.emulate_mouse_from_touch = g.call("input_devices/pointing/emulate_mouse_from_touch", true); Input.emulate_touch_from_mouse = g.call("input_devices/pointing/emulate_touch_from_mouse", false) or not shell.Ops.on_device and shell.UI.S > 0 and "--gopad-touch" in OS.get_cmdline_user_args()
-	if shell.Ops.on_device: DisplayServer.screen_set_orientation(g.call("display/window/handheld/orientation", 0))
+	if shell.Ops.on_device: var way: int = g.call("display/window/handheld/orientation", 0); DisplayServer.screen_set_orientation(DisplayServer.SCREEN_SENSOR_LANDSCAPE if way == DisplayServer.SCREEN_LANDSCAPE else way) # sideways whichever way you hold it, never upside down
 	shell.console.get_parent().remove_child(shell.console); host.add_child(shell.console); shell.console.clear(); shell.console.hide()
 func take(n: Node) -> void: kept.away.append([n, n.get_parent(), n.get_index(true)]); n.get_parent().remove_child(n)
 

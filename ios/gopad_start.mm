@@ -10,6 +10,8 @@
 #import "drivers/apple_embedded/godot_view_controller.h"
 
 #import <Foundation/Foundation.h>
+#import <PhotosUI/PhotosUI.h>
+#import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #import <QuartzCore/QuartzCore.h>
 #import <TargetConditionals.h>
 
@@ -378,7 +380,7 @@ static void on_progress(const char *p_label, float p_part) {
 
 @end
 
-@interface GoPadRoot : UIViewController <UICollectionViewDataSource, UICollectionViewDelegateFlowLayout>
+@interface GoPadRoot : UIViewController <UICollectionViewDataSource, UICollectionViewDelegateFlowLayout, PHPickerViewControllerDelegate, UIDocumentPickerDelegate, UIAdaptivePresentationControllerDelegate>
 @property(strong, nonatomic) UICollectionView *grid;
 @property(strong, nonatomic) UILabel *heading;
 @property(strong, nonatomic) NSArray<NSString *> *list;
@@ -673,7 +675,152 @@ static void on_progress(const char *p_label, float p_part) {
 	[NSTimer scheduledTimerWithTimeInterval:0.25 target:self selector:@selector(watch:) userInfo:nil repeats:YES];
 }
 
+// ---- Pictures and other files from the device. GoPad asks with GOPAD_PICK (see pick_file.gd): what|several|endings ----
+
+static NSString *pick_folder() { // a fresh one each time
+	NSString *to = [NSTemporaryDirectory() stringByAppendingPathComponent:[@"gopad-" stringByAppendingString:[[NSUUID UUID] UUIDString]]];
+	[files() createDirectoryAtPath:to withIntermediateDirectories:YES attributes:nil error:nil];
+	return to;
+}
+
+// A copy Godot can use, or nil. Godot can't read Apple's photo format or see how a camera was held, and a whole photo fills its memory.
+static NSString *keep_copy(NSURL *p_from, NSString *p_folder, NSString *p_name) {
+	NSString *ending = p_from.pathExtension.lowercaseString;
+	NSString *name = [p_name stringByDeletingPathExtension];
+	UIImage *image = [@[ @"jpg", @"jpeg", @"png", @"heic", @"heif", @"tif", @"tiff", @"gif", @"bmp" ] containsObject:ending] ? [UIImage imageWithContentsOfFile:p_from.path] : nil;
+	NSString *to = [p_folder stringByAppendingPathComponent:[name stringByAppendingPathExtension:ending.length ? ending : @"dat"]];
+	if (image) {
+		CGFloat w = image.size.width * image.scale, h = image.size.height * image.scale, most = MAX(w, h);
+		BOOL plain = [@[ @"jpg", @"jpeg", @"png" ] containsObject:ending];
+		if (!plain || most > 2048 || image.imageOrientation != UIImageOrientationUp) {
+			CGFloat by = MIN(1.0, 2048.0 / MAX(most, 1.0));
+			CGImageAlphaInfo alpha = CGImageGetAlphaInfo(image.CGImage);
+			BOOL solid = alpha == kCGImageAlphaNone || alpha == kCGImageAlphaNoneSkipFirst || alpha == kCGImageAlphaNoneSkipLast;
+			UIGraphicsImageRendererFormat *format = [UIGraphicsImageRendererFormat defaultFormat];
+			format.scale = 1;
+			format.opaque = solid;
+			format.preferredRange = UIGraphicsImageRendererFormatRangeStandard;
+			CGSize size = CGSizeMake(MAX(round(w * by), 1), MAX(round(h * by), 1));
+			UIImage *drawn = [[[UIGraphicsImageRenderer alloc] initWithSize:size format:format] imageWithActions:^(UIGraphicsImageRendererContext *context) {
+				[image drawInRect:CGRectMake(0, 0, size.width, size.height)];
+			}];
+			NSData *data = solid ? UIImageJPEGRepresentation(drawn, 0.92) : UIImagePNGRepresentation(drawn);
+			to = [p_folder stringByAppendingPathComponent:[name stringByAppendingPathExtension:solid ? @"jpg" : @"png"]];
+			return [data writeToFile:to atomically:YES] ? to : nil;
+		}
+	}
+	return [files() copyItemAtPath:p_from.path toPath:to error:nil] ? to : nil;
+}
+
+static void picked(NSArray *p_paths) { // "-" is nothing chosen; "?" is something that couldn't be read
+	setenv("GOPAD_PICKED", p_paths == nil ? "-" : p_paths.count ? [[p_paths componentsJoinedByString:@"\n"] UTF8String] : "?", 1);
+}
+
+- (void)pick:(NSString *)p_wish {
+	NSArray<NSString *> *wish = [p_wish componentsSeparatedByString:@"|"];
+	if (wish.count < 3) {
+		picked(nil);
+		return;
+	}
+	BOOL many = [wish[1] intValue] != 0;
+	UIViewController *page = nil;
+	if ([wish[0] isEqualToString:@"photos"]) {
+		PHPickerConfiguration *setup = [[PHPickerConfiguration alloc] init]; // this page needs no permission: GoPad only gets what you choose
+		setup.filter = [PHPickerFilter imagesFilter];
+		setup.selectionLimit = many ? 0 : 1;
+		setup.preferredAssetRepresentationMode = PHPickerConfigurationAssetRepresentationModeCompatible;
+		if (many) {
+			setup.selection = PHPickerConfigurationSelectionOrdered;
+		}
+		PHPickerViewController *photos = [[PHPickerViewController alloc] initWithConfiguration:setup];
+		photos.delegate = self;
+		page = photos;
+	} else {
+		NSMutableArray<UTType *> *types = [NSMutableArray array];
+		if ([wish[0] isEqualToString:@"pictures"]) {
+			[types addObject:UTTypeImage];
+		} else {
+			for (NSString *ending in [wish[2] componentsSeparatedByString:@","]) {
+				UTType *type = [UTType typeWithFilenameExtension:ending];
+				if (type && !type.dynamic) {
+					[types addObject:type];
+				} else { // iOS doesn't know this kind, so let everything be chosen
+					[types addObject:UTTypeData];
+				}
+			}
+		}
+		UIDocumentPickerViewController *documents = [[UIDocumentPickerViewController alloc] initForOpeningContentTypes:types asCopy:YES];
+		documents.allowsMultipleSelection = many;
+		documents.delegate = self;
+		page = documents;
+	}
+	page.presentationController.delegate = self;
+	[self presentViewController:page animated:YES completion:nil];
+}
+
+- (void)picker:(PHPickerViewController *)p_page didFinishPicking:(NSArray<PHPickerResult *> *)p_results {
+	[p_page dismissViewControllerAnimated:YES completion:nil];
+	if (p_results.count == 0) {
+		picked(nil);
+		return;
+	}
+	NSString *folder = pick_folder();
+	NSMutableDictionary<NSNumber *, NSString *> *got = [NSMutableDictionary dictionary];
+	dispatch_group_t all = dispatch_group_create();
+	for (NSUInteger i = 0; i < p_results.count; i++) {
+		NSItemProvider *item = p_results[i].itemProvider;
+		NSString *name = [NSString stringWithFormat:@"%lu/%@", (unsigned long)i, item.suggestedName.length ? [item.suggestedName stringByReplacingOccurrencesOfString:@"/" withString:@"-"] : @"picture"];
+		[files() createDirectoryAtPath:[folder stringByAppendingPathComponent:[name stringByDeletingLastPathComponent]] withIntermediateDirectories:YES attributes:nil error:nil];
+		dispatch_group_enter(all);
+		[item loadFileRepresentationForTypeIdentifier:UTTypeImage.identifier completionHandler:^(NSURL *url, NSError *error) {
+			NSString *copy = url ? keep_copy(url, folder, [name stringByAppendingString:@".x"]) : nil; // the file is gone after this
+			if (copy) {
+				@synchronized(got) {
+					got[@(i)] = copy;
+				}
+			} else {
+				NSLog(@"GoPad: couldn't read a photo: %@", error);
+			}
+			dispatch_group_leave(all);
+		}];
+	}
+	dispatch_group_notify(all, dispatch_get_main_queue(), ^{
+		NSMutableArray<NSString *> *paths = [NSMutableArray array];
+		for (NSUInteger i = 0; i < p_results.count; i++) {
+			if (got[@(i)]) {
+				[paths addObject:got[@(i)]];
+			}
+		}
+		picked(paths);
+	});
+}
+
+- (void)documentPicker:(UIDocumentPickerViewController *)p_page didPickDocumentsAtURLs:(NSArray<NSURL *> *)p_urls {
+	NSMutableArray<NSString *> *paths = [NSMutableArray array];
+	for (NSURL *url in p_urls) {
+		NSString *copy = keep_copy(url, pick_folder(), url.lastPathComponent);
+		if (copy) {
+			[paths addObject:copy];
+		}
+	}
+	picked(paths);
+}
+
+- (void)documentPickerWasCancelled:(UIDocumentPickerViewController *)p_page {
+	picked(nil);
+}
+
+- (void)presentationControllerDidDismiss:(UIPresentationController *)p_page { // pulled down
+	picked(nil);
+}
+
 - (void)watch:(NSTimer *)p_timer {
+	const char *wish = getenv("GOPAD_PICK");
+	if (wish && *wish) {
+		NSString *text = [NSString stringWithUTF8String:wish];
+		unsetenv("GOPAD_PICK");
+		[self pick:text];
+	}
 	if (getenv("GOPAD_CLOSE")) { // another project was picked: the next start opens it
 		exit(0);
 	}

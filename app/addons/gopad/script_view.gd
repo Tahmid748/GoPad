@@ -59,7 +59,7 @@ func _init() -> void:
 	code.add_theme_color_override("font_color", UI.INK); code.add_theme_color_override("caret_color", UI.ACCENT); code.add_theme_color_override("line_number_color", UI.SUB)
 	code.add_theme_color_override("current_line_color", Color(1, 1, 1, .04)); code.add_theme_color_override("background_color", UI.PANEL); code.add_theme_color_override("selection_color", UI.TINT.lightened(.15))
 	code.syntax_highlighter = colors()
-	code.gui_input.connect(on_code_input); code.focus_exited.connect(func(): save(); set_typing(false)); code.text_changed.connect(func(): dirty = true; wait.start())
+	code.gui_input.connect(on_code_input); code.focus_exited.connect(func(): save(); set_typing(false)); code.caret_changed.connect(shade); code.text_changed.connect(func(): straighten(); dirty = true; wait.start())
 	code.gutters_draw_breakpoints_gutter = true; code.gutters_draw_executing_lines = true; code.add_theme_color_override("breakpoint_color", UI.ACCENT); code.add_theme_color_override("executing_line_color", HERE); code.add_theme_icon_override("breakpoint", dot())
 	code.size_flags_horizontal = SIZE_EXPAND_FILL; split.size_flags_vertical = SIZE_EXPAND_FILL; split.add_theme_constant_override("separation", 0); v.add_child(split); split.add_child(code)
 	grip = preload("res://addons/gopad/grip.gd").new(); split.add_child(grip); grip.hide(); grip.pulled.connect(pull_pause); grip.let_go.connect(keep_pause)
@@ -163,6 +163,8 @@ func show_blocks(on: bool) -> void:
 	code.release_focus(); split.visible = not on; blocks.visible = on
 	if on:
 		var s := ResourceLoader.load(path) as GDScript; var base := String(s.get_instance_base_type()) if s else ""
+		var f := facts(); blocks.kinds = {}; blocks.wired = f.wired
+		for n in f.nodes: blocks.kinds[n.path] = n
 		blocks.open(code.text, base if base != "" else "Node", nodes_inside())
 	else: blocks.close_card()
 	check()
@@ -177,9 +179,15 @@ func facts() -> Dictionary:
 		if g:
 			for m in g.get_script_method_list(): if not m.name[0] in ["_", "@"] and not m.name + "()" in own: own.append(m.name + "()")
 			for v in g.get_script_property_list(): if v.usage & PROPERTY_USAGE_SCRIPT_VARIABLE: own.append(v.name)
-		nodes.append({"path": p, "kind": n.get_class(), "own": own, "anims": Array(n.get_animation_list()).filter(func(a): return a != "RESET") if n is AnimationPlayer else []})
+		nodes.append({"path": p, "kind": n.get_class(), "own": own, "signals": own_signals(n), "anims": Array(n.get_animation_list()).filter(func(a): return a != "RESET") if n is AnimationPlayer else []})
 	var actions := []; for p in ProjectSettings.get_property_list(): if p.name.begins_with("input/") and not p.name.begins_with("input/ui_"): actions.append(p.name.substr(6))
-	return {"path": path, "base": base if base != "" else "Node", "nodes": nodes, "actions": actions}
+	var wired := {} # functions here that the scene runs by itself: {path, signal}
+	if me: for n in [me] + me.find_children("*", "", true, false):
+		for g in n.get_signal_list(): for c in n.get_signal_connection_list(g.name):
+			if c.flags & CONNECT_PERSIST and c.callable.get_object() == me: wired[String(c.callable.get_method())] = {"path": "" if n == me else "$" + str(me.get_path_to(n)), "signal": g.name}
+	return {"path": path, "base": base if base != "" else "Node", "nodes": nodes, "actions": actions, "wired": wired}
+static func own_signals(n: Object) -> Array: # those its script adds: [name, arguments]
+	var s: Script = n.get_script(); return s.get_script_signal_list().map(func(x): return [String(x.name), x.args.map(func(a): return String(a.name))]) if s else []
 
 # The nodes under the one this script is on, written the way code names them.
 func nodes_inside() -> Array:
@@ -211,6 +219,8 @@ func from_blocks(t: String) -> void:
 
 func set_typing(on: bool) -> void:
 	typing = on
+	if not on: code.focus_mode = FOCUS_NONE
+	elif not code.has_focus(): take_cursor()
 	bar.visible = not on; foot.visible = not on and not (UI.phone and pause.visible); status.visible = not (on and UI.phone and not UI.wide)
 	keys.visible = on
 	if on and not predict.on: predict.start(facts())
@@ -230,8 +240,14 @@ func on_code_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and predict.best: # Tab takes the gray guess, Escape waves it away
 		if e.keycode == KEY_TAB and not e.shift_pressed: predict.take(predict.best); code.accept_event(); return
 		if e.keycode == KEY_ESCAPE: predict.clear(); code.accept_event(); return
-	if typing or not code.has_focus(): return
-	if (e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not e.pressed) or (e is InputEventKey and e.pressed): set_typing.call_deferred(true)
+	if typing: return
+	# Until you tap, the code takes no cursor, so a finger can scroll through it without the keyboard coming up.
+	if e is InputEventMouseButton and e.device != InputEvent.DEVICE_ID_EMULATION and e.button_index == MOUSE_BUTTON_LEFT:
+		if e.pressed: take_cursor()
+		else: set_typing.call_deferred(true)
+	elif e is InputEventScreenTouch and e.index == 0 and not e.pressed and not e.canceled and not sliding: take_cursor(); set_typing.call_deferred(true)
+	elif e is InputEventKey and e.pressed and code.has_focus(): set_typing.call_deferred(true)
+func take_cursor() -> void: code.focus_mode = FOCUS_ALL; code.grab_focus()
 
 func close_keyboard() -> void:
 	code.release_focus()
@@ -250,23 +266,29 @@ func save() -> void:
 	if bad < 0: s.reload(true); saved.emit(path, code.text)
 	EditorInterface.get_resource_filesystem().update_file(path)
 
+# The line with a mistake is red, but not while you are still writing it.
+var red := -1
+func shade() -> void:
+	var on := -1 if typing and bad == code.get_caret_line() else bad
+	if on < 0 and red < 0: return
+	for i in code.get_line_count(): # it may have moved up or down since
+		if i != held and (i == on or code.get_line_background_color(i).a > 0): code.set_line_background_color(i, Color(UI.ACCENT, .28 if i == on else 0.0))
+	red = on
 func check() -> void:
 	if path == "": return
 	var w := Watcher.new(); var g := GDScript.new(); g.source_code = code.text
 	OS.add_logger(w); var err := g.reload(); OS.remove_logger(w)
-	if bad >= 0 and bad < code.get_line_count(): code.set_line_background_color(bad, Color(0, 0, 0, 0))
 	bad = -1
 	if err != OK:
 		bad = clampi((w.first[0] if w.first else 1) - 1, 0, code.get_line_count() - 1)
-		code.set_line_background_color(bad, Color(UI.ACCENT, .28))
 	status.text = "No problems" if bad < 0 else "Line %d: %s" % [bad + 1, str(w.first[1]).trim_prefix("Parse Error: ") if w.first else "Check this line"]
 	status.add_theme_color_override("font_color", UI.SUB if bad < 0 else UI.ACCENT)
-	blocks.set_bad(bad)
+	shade(); blocks.set_bad(bad)
 	for c in jumps.get_children(): c.queue_free()
 	var n := 0
 	for i in code.get_line_count():
 		var l := code.get_line(i)
-		if l.begins_with("func ") and n < 60:
+		if l.begins_with("func ") and n < 60 and not (in_blocks and blocks.unseen(l)):
 			n += 1; var fn := l.substr(5).get_slice("(", 0)
 			jumps.add_child(UI.button(blocks.name_of(l) if in_blocks else fn, "", jump.bind(i, fn), "fill"))
 	foot.visible = n > 0 and not typing and not (UI.phone and pause.visible)
@@ -282,7 +304,48 @@ func play_now() -> void:
 	if in_blocks: blocks.finish_edit()
 	save(); play_wanted.emit()
 
-func put(s: String) -> void: code.insert_text_at_caret(s)
+# Keys. Brackets and quotes come in pairs with the cursor between them, and typing the closing one steps over it.
+const PAIRS := {"(": ")", "[": "]", "{": "}", "\"": "\"", "'": "'"}
+func put(s: String) -> void:
+	var line := code.get_line(code.get_caret_line()); var col := code.get_caret_column(); var next := line.substr(col, 1); var quote := s == "\"" or s == "'"
+	if next == s and s in PAIRS.values() and not code.has_selection() and (not quote or code.is_in_string(code.get_caret_line(), col) != -1 or line.substr(maxi(col - 1, 0), 1) == s): code.set_caret_column(col + 1); return
+	if code.has_selection() and PAIRS.has(s): code.insert_text_at_caret(s + code.get_selected_text() + PAIRS[s]); return
+	var before := line.substr(col - 1, 1) if col > 0 else ""
+	if PAIRS.has(s) and (next == "" or next in " \t)]},:") and not (quote and (before.is_valid_ascii_identifier() or before.is_valid_int() or code.is_in_string(code.get_caret_line(), col) != -1)):
+		code.insert_text_at_caret(s + PAIRS[s]); code.set_caret_column(code.get_caret_column() - 1); return
+	code.insert_text_at_caret(s)
+func go(by: int) -> void:
+	var l := code.get_caret_line(); var c := code.get_caret_column() + by; code.deselect()
+	if c < 0 and l > 0: code.set_caret_line(l - 1); code.set_caret_column(code.get_line(l - 1).length())
+	elif c > code.get_line(l).length() and l < code.get_line_count() - 1: code.set_caret_line(l + 1); code.set_caret_column(0)
+	else: code.set_caret_column(clampi(c, 0, code.get_line(l).length()))
+# Phone keyboards like to write curly quotation marks and long dashes, which code can't use.
+const CURLY := {"\u201c": "\"", "\u201d": "\"", "\u201e": "\"", "\u2018": "'", "\u2019": "'", "\u2013": "-", "\u2014": "-", "\u00a0": " ", "\u2026": "..."}
+var lines_were := 0
+static func deep(s: String) -> int: return s.length() - s.lstrip("\t").length()
+func tidy_indent() -> void: # after return and the like the block is over, and "else" goes below its "if"
+	var l := code.get_caret_line(); var t := code.get_line(l); var more := code.get_line_count() == lines_were + 1; lines_were = code.get_line_count(); var now := deep(t)
+	if l == 0 or now == 0: return
+	if more and t.strip_edges() == "":
+		var over := code.get_line(l - 1).strip_edges(); if deep(code.get_line(l - 1)) == now and (over in ["return", "pass", "break", "continue"] or over.begins_with("return ") and not over.right(1) in ["(", "[", "{", ",", "\\"]): code.set_line(l, t.substr(1)); code.set_caret_column(now - 1)
+	elif t.strip_edges() == "else:" or t.lstrip("\t") == "elif ":
+		for i in range(l - 1, -1, -1):
+			var up := code.get_line(i); var d := deep(up)
+			if up.strip_edges() == "" or d > now: continue
+			if up.lstrip("\t").begins_with("if ") or up.lstrip("\t").begins_with("elif "):
+				if d < deep(t): var col := code.get_caret_column() - deep(t) + d; code.set_line(l, "\t".repeat(d) + t.lstrip("\t")); code.set_caret_column(col)
+				return
+			now = d - 1 if d < now else now
+			if now < 0: return
+func straighten() -> void:
+	if not typing: lines_were = code.get_line_count(); return
+	tidy_indent(); var l := code.get_caret_line(); var t := code.get_line(l); var new := t; var col := code.get_caret_column()
+	for c in CURLY: new = new.replace(c, CURLY[c])
+	# Enter inside a pair leaves the closing bracket below you. Writing it yourself then steps onto that one, instead of making a second.
+	var last := new.strip_edges()
+	if last in [")", "]", "}"] and col == new.length() and l + 1 < code.get_line_count() and code.get_line(l + 1).strip_edges().begins_with(last) and code.text.count(last) > code.text.count({")": "(", "]": "[", "}": "{"}[last]):
+		code.remove_line_at(l); code.set_caret_line(l); code.set_caret_column(code.get_line(l).find(last) + 1); return
+	if new != t: code.set_line(l, new); code.set_caret_line(l); code.set_caret_column(col + new.length() - t.length())
 
 func _process(_d: float) -> void:
 	if visible and UI.phone: var e := UI.safe_edges(self); column.offset_left = e[0]; column.offset_top = e[1]; column.offset_right = -e[2]
@@ -304,8 +367,11 @@ func draw_keys() -> void:
 	if not UI.wide: rows.add_child(predict.row)
 	var sym := UI.row([])
 	sym.add_child(key("Tab", func(): if predict.best: predict.take(predict.best) else: code.indent_lines(), 1.3))
-	for s in ["(", ")", "\"", ":", "=", ".", "_", ",", "+", "-", "*"]: sym.add_child(key(s, put.bind(s)))
+	for s in ["\"", "(", ")", ":", "=", ".", "_", ",", "+", "-", "*"]: sym.add_child(key(s, put.bind(s)))
 	for s in ["func", "var", "if", "return"]: sym.add_child(key(s, put.bind(s + " "), 1.7))
+	for s in ["'", "[", "]", "{", "}", "$", "%", "#", "@", "<", ">", "!", "/", "&", "|"]: sym.add_child(key(s, put.bind(s)))
+	var before := key("", go.bind(-1), 1.0, "back"); before.tooltip_text = "Cursor left"; var after := key("", go.bind(1), 1.0, "forward"); after.tooltip_text = "Cursor right"
+	sym.add_child(before); sym.move_child(before, 1); sym.add_child(after); sym.move_child(after, 2)
 	var shut := key("", close_keyboard, 1.3, "keyboard_down")
 	if not UI.phone: # keys fill the row, and slide sideways where they would get too thin for a finger
 		for b in sym.get_children(): b.custom_minimum_size.x = (42 if b.text.length() < 3 else 66) * UI.S

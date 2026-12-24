@@ -1,0 +1,27 @@
+extends CharacterBody3D
+
+signal died
+@export var speed = 2.5
+@export_range(1, 20) var health = 3
+var target: Node3D
+
+func _ready():
+	add_to_group("enemies")
+
+func _physics_process(delta):
+	if target == null:
+		return
+	var way = target.global_position - global_position
+	way.y = 0
+	if way.length() > 1.5:
+		velocity = way.normalized() * speed
+		look_at(global_position + way)
+	else:
+		velocity = Vector3.ZERO
+	move_and_slide()
+
+func hurt(amount = 1):
+	health -= amount
+	if health <= 0:
+		died.emit()
+		queue_free()

@@ -15,6 +15,10 @@ signal changed(text: String)
 var doc := {}
 var base := "Node" # what kind of node the script is for
 var nodes := [] # nodes inside the scripted one, as code
+var kinds := {} # what those are: code -> {kind, signals}
+var wired := {} # functions the scene itself runs: name -> {path, signal}
+var wires := {} # functions this script connects when it starts: name -> {path, signal, b}. The event says it, so the line for it stays out of sight
+var show_start := false # "when the game starts" is wanted, though it only connects
 var bad := -1 # line with a mistake
 var group := 0
 var tray_open := false # on narrow screens
@@ -100,7 +104,7 @@ func say(t: String) -> void:
 
 # ---- In and out ----
 func open(t: String, base_type: String, inside: Array) -> void:
-	base = base_type; nodes = inside; at = Vector2.ZERO; tray_at = 0; sel_line = -1; tray_open = false; close_card(); load_text(t)
+	base = base_type; nodes = inside; at = Vector2.ZERO; tray_at = 0; sel_line = -1; tray_open = false; show_start = false; close_card(); load_text(t)
 
 func load_text(t: String) -> void:
 	doc = B.parse(t); drag = {}; hold = {}; target = {}; lay()
@@ -115,7 +119,36 @@ func set_bad(line: int) -> void: bad = line; board.queue_redraw()
 func go_to(fn: String) -> void:
 	for h in pic.hits: if h.what == "block" and h.top and B.signature(h.b.raw).name == fn: glide = Vector2.ZERO; at.y = h.r.position.y - 16 * UI.S; keep_in(); return
 
+# ---- Events that connect themselves ----
+func find_wires() -> void:
+	wires = {}; var known := {}
+	for f in functions(): known[f.name] = true
+	for t in doc.tops: if t.kids != null and B.signature(t.raw).name == "_ready":
+		for b in t.kids:
+			var m := B.rx("^(?:([$%][\\w/%]+|\\$\"[^\"]+\")\\.)?(\\w+)\\.connect\\((\\w+)\\)$").search(b.raw)
+			if m and known.has(m.get_string(3)) and not wires.has(m.get_string(3)): wires[m.get_string(3)] = {"path": m.get_string(1), "signal": m.get_string(2), "b": b}
+func quiet(b: Dictionary) -> bool: return wires.values().any(func(w): return is_same(w.b, b))
+func only_wires(t: Dictionary) -> bool: return not show_start and t.kids != null and B.signature(t.raw).name == "_ready" and not t.kids.is_empty() and t.kids.all(quiet)
+func unseen(line: String) -> bool: return B.signature(line).name == "_ready" and doc.tops.any(only_wires)
+func face(b: Dictionary) -> Dictionary: # what the top of a function says
+	var sh := B.show(b, true); if b.kids == null: return sh
+	var g := B.signature(b.raw); var w: Dictionary = wires.get(g.name, wired.get(g.name, {})); if w.is_empty(): return sh
+	return {"group": "Events", "parts": [B.say(heard(w))] + g.args.map(func(x): return {"s": x, "give": x})}
+func heard(w: Dictionary) -> String:
+	var p: String = w.path; return List.said(base if p == "" else kinds[p].kind if kinds.has(p) else "", w.signal, "this" if p == "" else p.trim_prefix("$").trim_prefix("%").replace("\"", "").get_file())
+func events() -> Array: # [heading, events], first for this node, then for those inside it
+	var mine := []
+	for b in doc.tops:
+		if not b.raw.begins_with("signal "): continue
+		var h := B.head(b.raw).trim_prefix("signal "); mine.append([h.get_slice("(", 0).strip_edges(), Array(h.get_slice("(", 1).get_slice(")", 0).split(",", false)).map(func(a): return a.get_slice(":", 0).strip_edges()) if "(" in h else []])
+	var out := [["", List.EVENTS + List.events_of("", base, mine)]]
+	for n in nodes:
+		if not kinds.has(n): continue
+		var got := List.events_of(n, kinds[n].kind, kinds[n].get("signals", [])); if got: out.append([n.trim_prefix("$").replace("\"", ""), got])
+	return out
+
 func name_of(line: String) -> String: # "func _ready():" -> "when the game starts"
+	var w: Dictionary = wires.get(B.signature(line).name, wired.get(B.signature(line).name, {})); if w: return heard(w)
 	var ps: Array = B.hat(line).parts; return ps[0].s if ps[0].s != "to do" and ps[0].s != "when" else B.signature(line).name.trim_prefix("_").replace("_", " ")
 
 # ---- Laying blocks out ----
@@ -205,7 +238,7 @@ func lay_list(out: Dictionary, list: Array, x: float, y: float, takes := true) -
 	var any := false; takes = takes and not list.any(func(b): return b.fixed)
 	for i in list.size():
 		var b: Dictionary = list[i]
-		if B.hollow(b): continue
+		if B.hollow(b) or quiet(b): continue
 		if takes: out.drops.append({"list": list, "i": i, "p": Vector2(x, y)})
 		any = true; y = lay_block(out, b, x, y, {"b": b, "list": list, "i": i, "top": false, "fixed": not takes}) + 2 * u
 	if takes: out.drops.append({"list": list, "i": list.size(), "p": Vector2(x, y)})
@@ -214,11 +247,12 @@ func lay_list(out: Dictionary, list: Array, x: float, y: float, takes := true) -
 func lay() -> void:
 	u = UI.S * zoom
 	if doc.is_empty(): return
-	pic = fresh_pic(); var x := 24 * u; var y := 20 * u; var was_fn := false
+	find_wires(); pic = fresh_pic(); var x := 24 * u; var y := 20 * u; var was_fn := false
 	for i in doc.tops.size():
 		var b: Dictionary = doc.tops[i]; var fn: bool = b.kids != null
+		if fn and only_wires(b): continue
 		if i > 0 and (fn or was_fn): y += 28 * u
-		was_fn = fn; y += bar(pic, x, y, B.show(b, true), {"b": b, "list": doc.tops, "i": i, "top": true, "fixed": true}, 200 if fn else 120, fn).y + 2 * u
+		was_fn = fn; y += bar(pic, x, y, face(b), {"b": b, "list": doc.tops, "i": i, "top": true, "fixed": true}, 200 if fn else 120, fn).y + 2 * u
 		if fn: y = lay_list(pic, b.kids, x, y)
 	if not doc.tops.any(func(b): return b.kids != null): text(pic, "Drag an event from Events to begin", Rect2(x, y + 30 * u, 400 * u, 30 * u), UI.SUB, false, true)
 	lay_tray(); board.position = Vector2(board_x(), 0); board.size = Vector2(maxf(size.x - board_x(), 0), size.y); tray.size = Vector2(tray_w(), size.y); top.size = size
@@ -267,7 +301,9 @@ func lay_tray() -> void:
 	var hint := func(t: String) -> void: text(tray_pic, t, Rect2(x, ty, fold, 24 * u), UI.SUB, false, true); ty += 32 * u
 	match g:
 		"Events":
-			for e in List.EVENTS: if List.fits(e[2], base): ty += bar(tray_pic, x, ty, B.show(B.block(e[1], []), true), {"b": B.block(e[1], []), "tray": "event", "event": e, "top": false}, 120, true).y + 14 * u
+			for part in events():
+				if part[0] != "": ty += 6 * u; hint.call(part[0])
+				for e in part[1]: ty += bar(tray_pic, x, ty, event_face(e), {"b": B.block(e[1], []), "tray": "event", "event": e, "top": false}, 120, true).y + 14 * u
 		"Variables":
 			push.call("Make a variable", "new_var")
 			for v in globals(): give.call(v)
@@ -439,7 +475,7 @@ func pick_up(p_now: Vector2, sure := false) -> void:
 	if h.what == "give" and tray_kind == "" or tray_kind == "value":
 		var raw: String = h.raw; float_value(p, raw, 0, 0); drag = {"kind": "value", "raw": raw}
 		if h.what == "give": grab = h.r.size / 2
-	elif tray_kind == "event": drag = {"kind": "event", "event": h.event}; bar(p, 0, 0, B.show(h.b, true), {"b": h.b}, 120, true)
+	elif tray_kind == "event": drag = {"kind": "event", "event": h.event}; bar(p, 0, 0, event_face(h.event), {"b": h.b}, 120, true)
 	else:
 		if h.top or h.fixed or h.has("arm"): return
 		before = B.parse(B.text(doc)) if tray_kind == "" else {}
@@ -513,7 +549,7 @@ func _process(dt: float) -> void:
 	if not is_visible_in_tree(): return
 	if note.visible and Time.get_ticks_msec() > note_t: note.hide()
 	if next_zoom: var n := next_zoom; next_zoom = {}; set_zoom(n.z, n.mid)
-	zoomer.visible = not card.visible and drag.is_empty() and board.size.x > 160 * UI.S; if zoomer.visible: zoomer.reset_size(); zoomer.position = size - zoomer.size - Vector2(12, 12) * UI.S
+	zoomer.visible = not card.visible and not (narrow() and tray_open) and drag.is_empty() and board.size.x > 160 * UI.S; if zoomer.visible: zoomer.reset_size(); zoomer.position = size - zoomer.size - Vector2(12, 12) * UI.S
 	if drag:
 		var edge := 60 * UI.S; var go := Vector2.ZERO
 		if drag.p.x > tray_w():
@@ -559,7 +595,9 @@ func make_func(n: String) -> bool:
 
 func add_event(e: Array) -> void:
 	var n: String = B.signature(e[1]).name
-	if functions().any(func(f): return f.name == n): say("Your script already has this event"); lay(); go_to(n); return
+	if n == "_ready" and doc.tops.any(only_wires): show_start = true; lay(); go_to(n); return
+	var there := functions().any(func(f): return f.name == n)
+	if there and (e[3] == "" or wires.has(n) or wired.has(n)): say("Your script already has this event"); lay(); go_to(n); return
 	if e[3] != "":
 		var line := "%s.connect(%s)" % [e[3], n]; var ready := {}
 		for t in doc.tops: if B.signature(t.raw).name == "_ready": ready = t
@@ -567,7 +605,9 @@ func add_event(e: Array) -> void:
 		elif ready.kids == null and ready.raw.ends_with(": pass"): ready.raw = ready.raw.trim_suffix(" pass"); ready.kids = []
 		if ready.kids == null or ready.kids.any(func(b): return b.fixed): say("Tidy up _ready in Code first"); lay(); return
 		ready.kids.append(B.block(line)); B.tidy(ready.kids)
+	if there: commit(); say("Now it runs " + e[0]); go_to(n); return # it was written, but nothing ran it
 	var b := add_func(e[1]); commit(b); go_to(n)
+func event_face(e: Array) -> Dictionary: return {"group": "Events", "parts": [B.say(e[0])] + B.signature(e[1]).args.map(func(x): return {"s": x, "give": x})}
 
 func remove(h: Dictionary) -> void:
 	if h.has("arm"): h.arm.more.erase(h.b)

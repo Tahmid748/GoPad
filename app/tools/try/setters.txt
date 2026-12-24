@@ -1,0 +1,16 @@
+extends Node2D
+
+var health := 10:
+	set(value):
+		health = clampi(value, 0, 10)
+		queue_redraw()
+	get:
+		return health
+static var made := 0
+
+func _init() -> void:
+	made += 1
+
+func _draw():
+	draw_rect(Rect2(-20, -40, 40, 6), Color.BLACK)
+	draw_rect(Rect2(-20, -40, 4.0 * health, 6), Color("ef5b45"))

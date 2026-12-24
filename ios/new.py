@@ -12,7 +12,7 @@ version = re.search(r'config/features=PackedStringArray\("([\d.]+)"', source).gr
 for kind, main in [("3D game", "level"), ("2D game", "game"), ("Island sample", "island"), ("Empty", "")]:
     to = os.path.join(out, kind)
     t = 'config_version=5\n\n[application]\n\nconfig/name="%s"\n%sconfig/features=PackedStringArray("%s", "Mobile")\n' % ("Island" if main == "island" else kind, 'run/main_scene="res://%s.tscn"\n' % main if main else "", version)
-    t += '\n[display]\n\nwindow/size/viewport_width=1180\nwindow/size/viewport_height=820\nwindow/stretch/mode="canvas_items"\nwindow/stretch/aspect="expand"\n'
+    t += '\n[display]\n\nwindow/size/viewport_width=1180\nwindow/size/viewport_height=820\nwindow/stretch/mode="canvas_items"\nwindow/stretch/aspect="expand"\nwindow/handheld/orientation=4\n'
     if main in ("level", "island"): t += keys.rstrip() + "\n"
     t += '\n[rendering]\n\nrenderer/rendering_method="mobile"\ntextures/vram_compression/import_etc2_astc=true\nanti_aliasing/quality/msaa_3d=2\n'
     write(to + "/project.godot", t); write(to + "/.gitignore", ".godot/\n")

@@ -162,6 +162,24 @@ index c326680..6baa1eb 100644
  }
  
  - (void)dealloc {
+diff --git a/drivers/apple_embedded/godot_keyboard_input_view.mm b/drivers/apple_embedded/godot_keyboard_input_view.mm
+index 013c8c0..ee80adb 100644
+--- a/drivers/apple_embedded/godot_keyboard_input_view.mm
++++ b/drivers/apple_embedded/godot_keyboard_input_view.mm
+@@ -66,6 +66,13 @@
+ - (void)godot_commonInit {
+ 	self.hidden = YES;
+ 	self.delegate = self;
++	// GoPad: code needs straight quotation marks, plain dashes, and words left as they are typed.
++	self.smartQuotesType = UITextSmartQuotesTypeNo;
++	self.smartDashesType = UITextSmartDashesTypeNo;
++	self.smartInsertDeleteType = UITextSmartInsertDeleteTypeNo;
++	self.autocorrectionType = UITextAutocorrectionTypeNo;
++	self.autocapitalizationType = UITextAutocapitalizationTypeNone;
++	self.spellCheckingType = UITextSpellCheckingTypeNo;
+ 
+ 	[[NSNotificationCenter defaultCenter] addObserver:self
+ 											 selector:@selector(observeTextChange:)
 diff --git a/drivers/apple_embedded/godot_swiftui_view_controller.swift b/drivers/apple_embedded/godot_swiftui_view_controller.swift
 index a1fb52a..c8b6ab3 100644
 --- a/drivers/apple_embedded/godot_swiftui_view_controller.swift

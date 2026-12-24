@@ -1,0 +1,15 @@
+extends Label
+
+var score = 0
+var best = 0
+
+func _ready():
+	text = "Score: 0"
+
+func add_points(n):
+	score += n
+	if score > best:
+		best = score
+	text = "Score: " + str(score) + "\nBest: " + str(best)
+	if score % 10 == 0:
+		add_theme_color_override("font_color", Color.GOLD)

@@ -42,6 +42,62 @@ static func around(s: Shape, group: Array) -> Array:
 		for k in c.size(): for o: int in use.get(Vector2i(c[(k + 1) % c.size()], c[k]), []): if not o in group: out[o] = true
 	return out.keys()
 
+# ---- Picking a lot at once. kind is face, edge or point; what comes back is picked the same way. ----
+static func edge(a: int, b: int) -> Vector2i: return Vector2i(a, b) if a < b else Vector2i(b, a)
+static func every(s: Shape, kind: String) -> Array:
+	if kind == "face": return range(s.faces.size())
+	if kind == "edge": return Array(s.edges())
+	var out := {}
+	for f in s.faces: for p in f: out[p] = true
+	return out.keys()
+static func grow(s: Shape, kind: String, picked: Array) -> Array: # one step further on every side
+	if kind == "face": return picked + around(s, picked)
+	var has := {}; var out := {}
+	for x in picked: out[x] = true
+	for x in picked:
+		if kind == "point": has[x] = true
+		else: has[x.x] = true; has[x.y] = true
+	for e in s.edges(): if has.has(e.x) or has.has(e.y):
+		if kind == "edge": out[e] = true
+		else: out[e.x] = true; out[e.y] = true
+	return out.keys()
+static func same_side(s: Shape, picked: Array) -> Array: # all that face the way the picked ones do
+	var ways := []
+	for f: int in picked: var n := s.normal(f); if not ways.any(func(w): return w.dot(n) > .97): ways.append(n)
+	return range(s.faces.size()).filter(func(f): return f in picked or ways.any(func(w): return w.dot(s.normal(f)) > .97))
+# Once around: from two faces next to each other on over the faces behind them, or along the line an edge or two neighboring points are on.
+static func loop(s: Shape, kind: String, picked: Array) -> Array:
+	var use := s.edge_uses(); var out := {}
+	for x in picked: out[x] = true
+	if kind == "face":
+		for f: int in picked:
+			var c := s.faces[f]
+			for k in c.size():
+				if not use.get(Vector2i(c[(k + 1) % c.size()], c[k]), []).any(func(o): return o in picked and o != f): continue
+				var at := f; var i := k # leave through the side opposite the shared one, on and on
+				while s.faces[at].size() == 4:
+					var q := s.faces[at]; var a := q[(i + 2) % 4]; var b := q[(i + 3) % 4]; var next: Array = use.get(Vector2i(b, a), [])
+					if next.size() != 1 or out.has(next[0]) and next[0] in picked: break
+					at = next[0]
+					if out.has(at): break
+					out[at] = true; i = s.faces[at].find(b)
+		return out.keys()
+	var ends := {} # point -> its edges
+	for e in s.edges(): for p in [e.x, e.y]: ends.get_or_add(p, []).append(e)
+	var from := picked if kind == "edge" else Array(s.edges()).filter(func(e): return e.x in picked and e.y in picked)
+	var got := {}
+	for e: Vector2i in from:
+		got[e] = true
+		for start in [e.x, e.y]:
+			var p: int = start; var now := e
+			while ends[p].size() == 4: # straight on is the one edge that shares no face with this one
+				var mine: Array = use.get(now, []) + use.get(Vector2i(now.y, now.x), []); var on: Array = ends[p].filter(func(o): return o != now and not (use.get(o, []) + use.get(Vector2i(o.y, o.x), [])).any(func(f): return f in mine))
+				if on.size() != 1 or got.has(on[0]): break
+				now = on[0]; got[now] = true; p = now.y if now.x == p else now.x
+	if kind == "edge": return got.keys()
+	for e: Vector2i in got: out[e.x] = true; out[e.y] = true
+	return out.keys()
+
 # How far these faces can go inwards before they come out of the other side, or use up the walls around them.
 static func room(s: Shape, picked: Array) -> float:
 	var least := INF

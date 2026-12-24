@@ -7,17 +7,43 @@ extends RefCounted
 
 const GROUPS := [["Events", "a87412"], ["Motion", "3a6fc4"], ["Looks", "7a54c7"], ["Control", "b3592a"], ["Game", "a8456b"], ["Sensing", "24809c"], ["Math", "3b8743"], ["Variables", "bd4b32"], ["Objects", "4f6b8f"], ["Functions", "8a4fa3"], ["Code", "55555f"]]
 
-# [what it says, code, for which nodes, signal to connect in "when the game starts"]
+# [what it says, code, for which nodes, signal to connect]. Those with a signal come from SIGNALS below.
 const EVENTS := [
 	["when the game starts", "func _ready():", "", ""],
 	["every frame", "func _process(delta):", "", ""],
 	["every physics step", "func _physics_process(delta):", "", ""],
 	["when a key or touch happens", "func _unhandled_input(event):", "", ""],
-	["when something touches this", "func _on_body_entered(body):", "Area3D|Area2D", "body_entered"],
-	["when something leaves this", "func _on_body_exited(body):", "Area3D|Area2D", "body_exited"],
-	["when this is pressed", "func _on_pressed():", "BaseButton", "pressed"],
-	["when the timer ends", "func _on_timeout():", "Timer", "timeout"],
 ]
+
+# What can happen to a node: [which nodes, signal, what it hands over, how it is said]. {n} is the node, or "this".
+const SIGNALS := [
+	["Area3D|Area2D", "body_entered", ["body"], "something touches {n}"],
+	["Area3D|Area2D", "body_exited", ["body"], "something leaves {n}"],
+	["Area3D|Area2D", "area_entered", ["area"], "another area touches {n}"],
+	["BaseButton", "pressed", [], "{n} is pressed"],
+	["BaseButton", "button_up", [], "{n} is let go"],
+	["CheckBox|CheckButton", "toggled", ["on"], "{n} is switched"],
+	["OptionButton", "item_selected", ["index"], "a choice is made in {n}"],
+	["LineEdit", "text_submitted", ["text"], "Enter is pressed in {n}"],
+	["LineEdit", "text_changed", ["text"], "you type in {n}"],
+	["Slider|SpinBox", "value_changed", ["value"], "{n} changes"],
+	["Timer", "timeout", [], "{n} runs out"],
+	["AnimationPlayer", "animation_finished", ["animation"], "{n} finishes an animation"],
+	["AnimatedSprite2D|AnimatedSprite3D", "animation_finished", [], "{n} finishes its animation"],
+	["AudioStreamPlayer|AudioStreamPlayer2D|AudioStreamPlayer3D", "finished", [], "{n} stops playing"],
+	["VisibleOnScreenNotifier3D|VisibleOnScreenNotifier2D", "screen_entered", [], "{n} comes into view"],
+	["VisibleOnScreenNotifier3D|VisibleOnScreenNotifier2D", "screen_exited", [], "{n} goes out of view"],
+]
+static func said(kind: String, sig: String, name: String) -> String:
+	for s in SIGNALS: if s[1] == sig and (kind == "" or fits(s[0], kind)): return "when " + s[3].replace("{n}", name)
+	return "when %s says %s" % [name, sig.replace("_", " ")]
+# Everything that can happen to one node, as events: [what it says, code, "", signal to connect]
+static func events_of(path: String, kind: String, extra: Array) -> Array:
+	var name := path.trim_prefix("$").trim_prefix("%").replace("\"", "").get_file() if path != "" else "this"; var out := []
+	for s in SIGNALS.filter(func(x): return fits(x[0], kind)).map(func(x): return [x[1], x[2]]) + extra:
+		var fn: String = "_on_%s%s" % ["" if path == "" else name.validate_node_name().to_snake_case().replace(" ", "_") + "_", s[0]]
+		if fn.is_valid_ascii_identifier(): out.append([said(kind, s[0], name), "func %s(%s):" % [fn, ", ".join(s[1])], "", (path + "." if path != "" else "") + s[0]])
+	return out
 
 const DO := [
 	["Motion", "move {a} by {n}", "position.{a:axis=x} += {n=1.0}", "Node3D|Node2D|Control"],

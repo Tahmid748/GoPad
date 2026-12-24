@@ -1,0 +1,19 @@
+extends Node
+
+var table = {
+	"sword": {"damage": 5, "price": 20},
+	"bow": {"damage": 3, "price": 25},
+}
+
+func _ready():
+	var best = table.keys().filter(
+		func(k): return table[k].damage > 2
+	)
+	if best.size() > 1 \
+			and best[0] != "":
+		print(best)
+	var total = (
+		1
+		+ 2
+	)
+	print(total)

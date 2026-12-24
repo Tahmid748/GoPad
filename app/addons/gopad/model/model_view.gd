@@ -24,6 +24,8 @@ var kinds: PanelContainer # the switch for it
 var picks := [] # face numbers, edges as Vector2i with the smaller point first, or point numbers
 var tool := "pull"
 var cutting := false # a swipe across the shape cuts it
+var sweeping := false # picking many: a finger that slides over the shape picks all it touches
+var sweep := {} # one such slide: add or take away, how far the finger is and how far we looked
 var slash := {} # the swipe so far: from, to, what it would cut
 var drawing := false # cutting along a line you draw, not with a swipe
 var trail := [] # its spots so far
@@ -69,7 +71,7 @@ func start(n: Node, from: Control) -> String:
 		if no == "": parts.append(m)
 		else: why = no
 	if parts.is_empty(): return why
-	root = from.root; yaw = from.yaw; tilt = from.tilt; snap = from.snap; sel = null; shape = null; kind = "face"; tool = "pull"; coloring = false; cutting = false; slash = {}
+	root = from.root; yaw = from.yaw; tilt = from.tilt; snap = from.snap; sel = null; shape = null; kind = "face"; tool = "pull"; coloring = false; cutting = false; sweeping = false; sweep = {}; slash = {}
 	var w := root.get_viewport().find_world_3d(); port.world_3d = w; cam.environment = from.cam.environment; cam.current = true; front_cam.current = true; shade.visible = not making or root.find_children("*", "MeshInstance3D", true, false).size() > 1
 	object = n; collider = Share.only_collider(n, root); solids = Share.solid_parts(collider, list.filter(func(m): return m.is_visible_in_tree() and m.mesh))
 	if parts.size() == 1: open(parts[0])
@@ -95,7 +97,7 @@ func open(m: MeshInstance3D, fresh := true) -> void:
 	stand_in([m]); redraw()
 
 func stop() -> void:
-	keep_color(); wheel = false; cutting = false; slash = {}; trail = []; stroke = {}
+	keep_color(); wheel = false; cutting = false; sweeping = false; sweep = {}; slash = {}; trail = []; stroke = {}
 	if wheel_box: wheel_box.hide()
 	stop_one(true); pts.clear(); multi = {}; sel = null; shape = null; shown = null; picks = []; parts.clear(); object = null; collider = null; solids = []; stand_in([]); lines.mesh = null
 
@@ -169,11 +171,14 @@ func fits() -> bool:
 func down(id: int, p: Vector2, alt: bool) -> void:
 	if glide: glide.kill()
 	super(id, p, alt)
+	if sweeping and pts.size() == 1 and not alt and one.get("kind") == "" and (by_shape(p) or kind != "face" and near_at(p) != null): one.sweep = true
 	if cutting and pts.size() == 1 and not alt and one.get("kind") == "" and (place(p) != null if drawing else by_shape(p)): one.cut = true
 func moved(id: int, p: Vector2) -> void:
 	if one.get("cut", false) and one.id == id and multi.is_empty():
 		if one.kind == "" and p.distance_to(one.at) >= 7 * UI.S: one.kind = "draw" if drawing else "cut"; begin_cut(one.at)
+	if one.get("sweep", false) and one.id == id and multi.is_empty() and one.kind == "" and p.distance_to(one.at) >= 7 * UI.S: one.kind = "sweep"; begin_sweep(one.at)
 	super(id, p)
+	if one.get("kind") == "sweep": sweep.to = p
 	if one.get("kind") == "cut": slash.to = p; slash.moved = true
 	if one.get("kind") == "draw" and stroke.line[-1].distance_to(p) > 3 * UI.S: stroke.line.append(p); overlay.queue_redraw()
 
@@ -181,6 +186,7 @@ func moved(id: int, p: Vector2) -> void:
 func pick(p: Vector2) -> Node: tapped = p; return null
 func _process(_dt: float) -> void: # no hold gesture here, but keep up with the finger, once per frame
 	if finger != null: var p: Vector2 = finger; finger = null; follow(p)
+	if sweep: go_on()
 	if slash.get("moved", false): slash.moved = false; plan_cut(); overlay.queue_redraw()
 
 func tap(p: Vector2) -> void:
@@ -198,7 +204,7 @@ func tap(p: Vector2) -> void:
 			var h := hit(p)
 			if h and h.node != sel and h.node is MeshInstance3D: other_wanted.emit(h.node); return
 		if kind != "face": cutting = false
-		if x == null: picks = []
+		if x == null: if not sweeping: picks = []
 		elif x in picks: picks.erase(x)
 		else: picks.append(x)
 		if kind == "point" and picks.size() < 2: tool = "move" # one point can't turn or grow
@@ -249,7 +255,7 @@ func use_tool(t: String) -> void: tool = t; make_room(); overlay.queue_redraw();
 
 # name -> {at: on screen, free: where it would be on an endless screen, axis: direction in the shape, pull: screen distance for one metre}
 func arrows() -> Dictionary:
-	if not has_sel() or shape == null or picks.is_empty() or cutting: return {}
+	if not has_sel() or shape == null or picks.is_empty() or cutting or sweeping: return {}
 	var n := Ops.way(shape, moving() if kind == "face" else touching())
 	if n == Vector3.ZERO:
 		if tool == "pull" and kind == "face": return {}
@@ -416,15 +422,64 @@ func stop_one(cancel: bool) -> void:
 	var editing: bool = one.get("kind") == "edit" and has_sel(); var swipe: bool = one.get("kind") == "cut" and has_sel(); var drew: bool = one.get("kind") == "draw" and has_sel()
 	if editing and finger != null and not cancel: follow(finger)
 	finger = null
+	if one.get("kind") == "sweep": end_sweep(cancel)
 	if editing and cancel: put_back()
 	super(cancel); ed = {}
 	if swipe: end_cut(cancel)
 	if drew: end_stroke(cancel)
 	if editing: make_room()
 
+# ---- Picking many ----
+func set_sweeping(on: bool) -> void:
+	keep_color(); sweeping = on; sweep = {}; cutting = false; coloring = false
+	if kind == "point" and picks.size() < 2: tool = "move"
+	redraw(); make_room(); changed.emit()
+func begin_sweep(p: Vector2) -> void: # starting on something picked takes away instead
+	sweep = {"before": picks.duplicate(), "at": p, "to": p, "first": true, "add": true}; var v := PackedVector3Array(); var of := PackedInt32Array()
+	if kind == "face":
+		for f in shape.faces.size(): for k in shape.triangles(f): v.append(shape.points[shape.faces[f][k]]); of.append(f)
+		var net := TriangleMesh.new(); if net.create_from_faces(v): sweep.net = net; sweep.of = of
+func go_on() -> void: # look under the whole way the finger went, a bit each frame
+	if not has_sel() or shape == null or (sweep.at == sweep.to and not sweep.first): return
+	var n := 0; var most := 40 if kind == "face" else 4; var changes := false
+	while n < most and (sweep.first or sweep.at != sweep.to):
+		if not sweep.first: sweep.at = sweep.at.move_toward(sweep.to, (7 if kind == "face" else 14) * UI.S)
+		n += 1; var x: Variant = under(sweep.at)
+		if x != null:
+			if not sweep.has("touched"): sweep.touched = true; sweep.add = not x in picks
+			if sweep.add != (x in picks):
+				changes = true
+				if sweep.add: picks.append(x)
+				else: picks.erase(x)
+		sweep.first = false
+	if changes: redraw(); changed.emit()
+func under(p: Vector2) -> Variant:
+	if kind != "face": return near_at(p)
+	if not sweep.has("net"): return face_at(p)
+	var inv: Transform3D = sel.global_transform.affine_inverse(); var way: Vector3 = (inv.basis * cam.project_ray_normal(p)).normalized(); var h: Dictionary = sweep.net.intersect_ray(inv * cam.project_ray_origin(p), way)
+	if h.is_empty(): return null
+	var f: int = sweep.of[int(h.face_index) * 3]; return f if shape.normal(f).dot(way) < 0 else null
+func end_sweep(cancel: bool) -> void:
+	if sweep.is_empty(): return
+	if cancel: picks = sweep.before
+	else: while sweep.at != sweep.to or sweep.first: go_on()
+	sweep = {}; redraw(); changed.emit()
+func pick_more(how: String) -> void:
+	var got := picks
+	match how:
+		"All": got = Ops.every(shape, kind)
+		"None": got = []
+		"Swap": got = Ops.every(shape, kind).filter(func(x): return not x in picks)
+		"Grow": got = Ops.grow(shape, kind, picks)
+		"Same side": got = Ops.same_side(shape, picks)
+		"Loop":
+			got = Ops.loop(shape, kind, picks)
+			if got.size() == picks.size(): refused.emit({"face": "Pick two faces next to each other first", "edge": "No loop goes on from here", "point": "Pick two points on one line first"}[kind])
+	picks = got; redraw(); changed.emit()
+
 # ---- Cutting ----
 func set_cutting(on: bool) -> void:
-	keep_color(); cutting = on; coloring = false; slash = {}; trail = []
+	keep_color(); cutting = on; sweeping = false; coloring = false; slash = {}; trail = []
 	if on and drawing: picks = []; redraw()
 	make_room(); overlay.queue_redraw(); changed.emit()
 

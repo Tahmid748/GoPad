@@ -1,0 +1,20 @@
+extends Node
+
+const FILE = "user://save.json"
+var data = {"coins": 0, "level": "start", "seen": []}
+
+func save_game():
+	var f = FileAccess.open(FILE, FileAccess.WRITE)
+	if f == null:
+		push_error("Can't save: %s" % FileAccess.get_open_error())
+		return
+	f.store_string(JSON.stringify(data, "\t"))
+	f.close()
+
+func load_game():
+	if not FileAccess.file_exists(FILE):
+		return false
+	var got = JSON.parse_string(FileAccess.get_file_as_string(FILE))
+	if got is Dictionary:
+		data.merge(got, true)
+	return true

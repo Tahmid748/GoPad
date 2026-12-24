@@ -19,7 +19,7 @@ func list() -> void:
 	if g.get_child_count() == 0: var l := UI.label("Nothing in this project yet. Bring one in with the button above.", 16, UI.SUB); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size.x = wide() - 48 * UI.S; c = UI.scroll(l)
 	var foot: Control = null
 	if many: foot = UI.row([UI.label("  Tap them in order" if chosen.is_empty() else "  %d chosen" % chosen.size(), 16, UI.SUB), UI.gap(), UI.button("Use these", "check", finish, "main" if chosen else "fill")])
-	page("Choose " + ("pictures" if many and kind == "Picture" else "a " + kind.to_lower() if kind != "3D model" else "a 3D model"), Callable(), [UI.button("From this PC" if OS.get_name() == "Windows" else "From Files", "folder", outside, "fill")], c, foot)
+	page("Choose " + ("pictures" if many and kind == "Picture" else "a " + kind.to_lower() if kind != "3D model" else "a 3D model"), Callable(), ([UI.button("Photos", "image", outside.bind(true), "fill")] if kind == "Picture" and Ops.on_device and not Ops.android else []) + [UI.button("From this PC" if OS.get_name() == "Windows" else "Files" if UI.phone else "From Files", "folder", outside, "fill")], c, foot)
 
 func choice(f: String) -> Button:
 	var b := tile(f, false); b.get_child(b.get_child_count() - 1).queue_free() # no "..." here
@@ -35,10 +35,23 @@ func finish() -> void:
 	if chosen.is_empty(): return
 	var cb := done; var c := chosen.duplicate(); shell.sheet.hide(); cb.call(c)
 
-func outside() -> void:
-	if Ops.on_device and not Ops.android: shell.toast("In the Files app, put it in this project's folder. It then shows up here"); return
+func outside(photos := false) -> void:
+	if Ops.on_device and not Ops.android: from_ios(photos); return
 	var ext := TYPES.keys().filter(func(k): return TYPES[k][0] == kind).map(func(k): return "*." + k)
 	DisplayServer.file_dialog_show("Choose", "" if Ops.android else OS.get_system_dir(OS.SYSTEM_DIR_PICTURES if kind == "Picture" else OS.SYSTEM_DIR_DOCUMENTS), "", false, DisplayServer.FILE_DIALOG_MODE_OPEN_FILES if many else DisplayServer.FILE_DIALOG_MODE_OPEN_FILE, [] if Ops.android and not kind in ["Picture", "Sound"] else [",".join(ext) + ";" + kind], func(good, paths, _i): if good: bring.call_deferred(Array(paths)))
+# Godot can't open Apple's own pages for choosing, so gopad_start.mm does: it looks for GOPAD_PICK, and answers with copies in GOPAD_PICKED.
+func from_ios(photos: bool) -> void:
+	var ext := TYPES.keys().filter(func(k): return TYPES[k][0] == kind)
+	OS.unset_environment("GOPAD_PICKED"); OS.set_environment("GOPAD_PICK", "%s|%d|%s" % ["photos" if photos else "pictures" if kind == "Picture" else "files", int(many), ",".join(ext)])
+	var got := ""
+	while got == "":
+		await get_tree().process_frame
+		if not is_inside_tree(): return
+		got = OS.get_environment("GOPAD_PICKED")
+	OS.unset_environment("GOPAD_PICKED")
+	var good := Array(got.split("\n", false)).filter(func(p): return p.get_extension().to_lower() in ext)
+	if good: bring(good)
+	elif got != "-": shell.toast("GoPad can't use that file here")
 # Copies files into the project and waits until Godot can use them.
 func bring(paths: Array) -> void:
 	var got := []; var d: String = FOLDER[kind]; DirAccess.make_dir_recursive_absolute(d)

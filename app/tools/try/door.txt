@@ -1,0 +1,23 @@
+extends Area3D
+
+@export var locked = false
+@onready var start = position
+var inside = 0
+
+func _ready():
+	body_entered.connect(_on_body_entered)
+	body_exited.connect(_on_body_exited)
+
+func _on_body_entered(body):
+	if locked or not body.is_in_group("player"):
+		return
+	inside += 1
+	move(Vector3.UP * 2.5)
+
+func _on_body_exited(body):
+	inside = maxi(inside - 1, 0)
+	if inside == 0:
+		move(Vector3.ZERO)
+
+func move(by):
+	create_tween().tween_property(self, "position", start + by, 0.4)

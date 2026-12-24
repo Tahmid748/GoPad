@@ -1,0 +1,12 @@
+extends Node3D
+
+func _ready():
+	var here := get_node(".") as Node3D
+	var kids: Array[Node] = get_children()
+	for kid: Node in kids:
+		if kid is MeshInstance3D and kid.visible:
+			kid.rotate_y(deg_to_rad(45))
+	if get_parent() != null:
+		get_parent().call_deferred("add_child", Node3D.new())
+	print(here.name, kids.map(func(k): return k.name))
+	assert(here == self, "it is this one")

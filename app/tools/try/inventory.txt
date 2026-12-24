@@ -1,0 +1,29 @@
+class_name TryInventory
+extends Resource
+
+signal changed_slot(index: int)
+
+class Slot:
+	var name := ""
+	var count := 0
+	func _init(n: String, c := 1):
+		name = n
+		count = c
+
+@export var size := 8
+var slots: Array[Slot] = []
+
+func add(item: String, count := 1) -> bool:
+	for i in slots.size():
+		if slots[i].name == item:
+			slots[i].count += count
+			changed_slot.emit(i)
+			return true
+	if slots.size() >= size:
+		return false
+	slots.append(Slot.new(item, count))
+	changed_slot.emit(slots.size() - 1)
+	return true
+
+func total() -> int:
+	return slots.reduce(func(sum, s): return sum + s.count, 0)

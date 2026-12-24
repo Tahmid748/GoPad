@@ -1,0 +1,17 @@
+extends Node2D
+
+var fingers = {}
+
+func _input(event):
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			fingers[event.index] = event.position
+		else:
+			fingers.erase(event.index)
+	elif event is InputEventScreenDrag:
+		fingers[event.index] = event.position
+	queue_redraw()
+
+func _draw():
+	for i in fingers:
+		draw_circle(fingers[i], 40, Color.from_hsv(i / 5.0, 0.7, 1))

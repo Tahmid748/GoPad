@@ -1,0 +1,22 @@
+extends Node3D
+
+@export var what: PackedScene
+@export var every = 2.0
+@export var most = 10
+var made = []
+
+func _ready():
+	var timer = Timer.new()
+	timer.wait_time = every
+	timer.autostart = true
+	add_child(timer)
+	timer.timeout.connect(_on_timer_timeout)
+
+func _on_timer_timeout():
+	made = made.filter(func(x): return is_instance_valid(x))
+	if made.size() >= most or what == null:
+		return
+	var one = what.instantiate()
+	add_child(one)
+	one.position = Vector3(randf_range(-5, 5), 0, randf_range(-5, 5))
+	made.append(one)

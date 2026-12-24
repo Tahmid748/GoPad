@@ -1,0 +1,24 @@
+extends CharacterBody2D
+
+const SPEED = 300.0
+const JUMP = -420.0
+var coins := 0
+var double_jump = true
+
+func _physics_process(delta):
+	if not is_on_floor():
+		velocity += get_gravity() * delta
+	else:
+		double_jump = true
+	if Input.is_action_just_pressed("jump"):
+		if is_on_floor():
+			velocity.y = JUMP
+		elif double_jump:
+			double_jump = false
+			velocity.y = JUMP * 0.8
+	var way = Input.get_axis("left", "right")
+	if way:
+		velocity.x = way * SPEED
+	else:
+		velocity.x = move_toward(velocity.x, 0, SPEED)
+	move_and_slide()

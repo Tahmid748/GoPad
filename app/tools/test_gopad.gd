@@ -153,7 +153,7 @@ func run_ipad() -> void:
 		g.tree.scroll_to_item(it, true); await wait(3)
 		var y0: float = g.tree.get_scroll().y
 		await click(px(g.tree.global_position + g.tree.get_item_area_rect(it, 0).get_center())); await wait(4)
-		ok("tapping %s opens settings" % want, g.sel == r.get_node(want) and g.settings.visible, g.sel); ok("list stays put", absf(g.tree.get_scroll().y - y0) < 2, [y0, g.tree.get_scroll().y])
+		ok("tapping %s picks it, without opening settings" % want, g.sel == r.get_node(want) and not g.settings.visible, g.sel); ok("list stays put", absf(g.tree.get_scroll().y - y0) < 2, [y0, g.tree.get_scroll().y])
 	await shot("ipad_nodes")
 	var held: Node = g.sel; g.settings.closed.emit(); await wait(2); var mid := px(g.tree.global_position + g.tree.size / 2)
 	await drag(mid, mid - Vector2(0, 90)); await wait(3); ok("scrolling the list picks nothing", g.sel == held and not g.settings.visible)

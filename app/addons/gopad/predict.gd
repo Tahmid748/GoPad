@@ -33,7 +33,7 @@ var dollar: Array[Dictionary] = []
 func _init(c: CodeEdit) -> void:
 	code = c; mouse_filter = MOUSE_FILTER_IGNORE; set_anchors_preset(PRESET_FULL_RECT); clip_contents = true; code.add_child(self); draw.connect(draw_best)
 	row.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; row.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER; row.custom_minimum_size.y = 46 * UI.S; row.add_child(chips); chips.add_theme_constant_override("separation", int(6 * UI.S))
-	for w in LIKED: liked[w] = true
+	UI.steady(row); for w in LIKED: liked[w] = true
 	code.text_changed.connect(ask_soon); code.caret_changed.connect(ask_soon)
 
 func ask_soon() -> void: stale = true
@@ -83,9 +83,15 @@ func ask() -> void:
 	row.scroll_horizontal = 0
 	if names and tail.strip_edges() == "": best = names[0]
 
+# Typing on in one line leaves the rest of the script as it was, so what was learned from it is kept.
+var learned := "" # the script without this line, when "now" was made
+var asked := {} # the last question to Godot: {key, part, got}
 func guess_now() -> RefCounted: # what other scripts taught, plus this one as it is now
+	var all := code.text.split("\n"); all.remove_at(code.get_caret_line()); var rest := "\n".join(all)
+	if now != null and rest == learned: return now
+	learned = rest
 	var g: RefCounted = Guess.new(); g.words = guess.words.duplicate(); g.known = guess.known.duplicate(); g.follows = guess.follows.duplicate(true); g.after_dot = guess.after_dot.duplicate(true)
-	var all := code.text.split("\n"); all.remove_at(code.get_caret_line()); g.learn("\n".join(all)); return g
+	g.learn(rest); return g
 
 # Only lines that really work in this script, at most two.
 func checked(list: Array, at: int) -> Array:
@@ -131,7 +137,11 @@ func words(at: int, col: int, head: String, tail: String, quoted: bool) -> Array
 	if free: return []
 	var owner := RegEx.create_from_string("(\\w+)\\.$").search(before); var mates: Dictionary = g.after_dot.get(owner.get_string(1), {}) if owner else {}
 	var untyped := not "->" in code.text
-	for o in from_godot(at, head, tail):
+	# Every further letter only narrows the same list down, so Godot is asked once a word.
+	var key := [at, before, tail.substr(to - col), learned.hash(), facts.hash()]; var got: Array
+	if not quoted and part != "" and asked.get("key") == key and part.begins_with(asked.part): got = asked.got.filter(func(o): return part.to_lower().is_subsequence_of(o.insert_text.to_lower()))
+	else: got = from_godot(at, head, tail); asked = {"key": key, "part": part, "got": got}
+	for o in got:
 		var put: String = o.insert_text; var a := from; var b := to; var name := put.get_slice("(", 0)
 		if put[0] in ["\"", "'"]: # a whole string: an action, a path. Replace what is there, quotes and all
 			name = put.substr(1, put.length() - 2)
@@ -165,13 +175,15 @@ func words(at: int, col: int, head: String, tail: String, quoted: bool) -> Array
 static func ranked(out: Array) -> Array: out.sort_custom(func(a, b): return a.score > b.score); return out.slice(0, 12)
 
 # mas finds move_and_slide.
+static var snakes := {} # name -> [its snake_case, the first letters of its words]
 static func match_of(name: String, part: String) -> float:
 	if part == "": return 0
 	var n := name.to_lower().trim_prefix("_" if not part.begins_with("_") else ""); var p := part.to_lower()
 	if n.begins_with(p): return 100.0 + (8 if name.begins_with(part) else 0)
-	var firsts := ""; for w in name.to_snake_case().split("_", false): firsts += w[0]
-	if p.length() > 1 and firsts.begins_with(p): return 85
-	return 60.0 if ("_" + p) in name.to_snake_case() else 35.0 if p in n else 5.0
+	var k: Array = snakes.get(name, [])
+	if not k: k = [name.to_snake_case(), "".join(Array(name.to_snake_case().split("_", false)).map(func(w): return w[0]))]; snakes[name] = k
+	if p.length() > 1 and k[1].begins_with(p): return 85
+	return 60.0 if ("_" + p) in k[0] else 35.0 if p in n else 5.0
 static func near(where: int) -> float: return 22.0 if where < 256 else maxf(18.0 - (where - 256) * 3, 4) if where < 512 else 10.0 if where < 1024 else 0.0
 
 # ---- Applying ----
@@ -194,7 +206,7 @@ func take(x: Dictionary) -> void:
 
 # ---- Showing ----
 func chip(x: Dictionary, first: bool) -> Button:
-	var b := UI.button(x.show, "sparkle" if x.has("line") else "", take.bind(x), "on" if first else "fill"); b.tooltip_text = x.show; b.custom_minimum_size.y = 42 * UI.S
+	var b := UI.button(x.show, "sparkle" if x.has("line") else "", take.bind(x), "on" if first else "fill"); b.tooltip_text = x.show; b.mouse_filter = MOUSE_FILTER_PASS; b.custom_minimum_size.y = 42 * UI.S # a finger may start on one to slide the row
 	b.add_theme_font_override("font", code.get_theme_font("font")); b.add_theme_font_size_override("font_size", int(16 * UI.S))
 	if not first and not x.has("line") and COLORS.has(x.kind): b.add_theme_color_override("font_color", Color(COLORS[x.kind]))
 	return b

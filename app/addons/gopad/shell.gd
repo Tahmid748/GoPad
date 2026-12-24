@@ -352,12 +352,25 @@ func fill_tray() -> void:
 	var g := GridContainer.new(); g.columns = 3 if layout == "tall" else 6
 	for t in [["Scenes", "scene", open_scenes], ["New scene", "plus", open_files.bind(true)], ["Files", "folder", open_files], ["Scripts", "code", open_side.bind("scripts")],
 			["Console", "console", open_console], ["Save", "save", save_now]]:
-		g.add_child(UI.button(t[0], t[1], use_tool.bind(t[0], t[2]), "tile"))
+		var tile := UI.button(t[0], t[1], use_tool.bind(t[0], t[2]), "tile"); tile.size_flags_horizontal = SIZE_EXPAND_FILL; g.add_child(tile)
 	var sn := CheckButton.new(); sn.text = "Snap to grid"; sn.button_pressed = v3.snap; sn.focus_mode = FOCUS_NONE; sn.custom_minimum_size.y = 46 * UI.S; sn.toggled.connect(func(on): v3.snap = on; v2.snap = on)
 	var home := UI.button("Projects", "back", use_tool.bind("Projects", open_projects)); var name_l := UI.label(ProjectSettings.get_setting("application/config/name", "") + "  ", 15, UI.SUB)
 	name_l.size_flags_horizontal = SIZE_EXPAND_FILL; name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	tray.add_child(UI.row([UI.row([home, name_l]), UI.row(tabs), g, sn], true))
+	var turns := UI.row([UI.label("  Game", 15, UI.SUB)]); var now := game_turn()
+	for t in [["Sideways", DisplayServer.SCREEN_SENSOR_LANDSCAPE], ["Upright", DisplayServer.SCREEN_PORTRAIT], ["Both", DisplayServer.SCREEN_SENSOR]]:
+		var turn_b := UI.button(t[0], "", turn_game.bind(t[1]), "on" if now == t[1] else "fill"); turn_b.size_flags_horizontal = SIZE_EXPAND_FILL; turn_b.tooltip_text = "How a phone is held for this game"; turns.add_child(turn_b)
+	tray.add_child(UI.row([UI.row([home, name_l]), UI.row(tabs), g, turns, sn], true))
 	tray.reset_size()
+
+# How a phone or tablet is held for the game.
+func game_turn() -> int:
+	var way: int = ProjectSettings.get_setting("display/window/handheld/orientation", 0)
+	return DisplayServer.SCREEN_PORTRAIT if way in [1, 3, 5] else DisplayServer.SCREEN_SENSOR if way == 6 else DisplayServer.SCREEN_SENSOR_LANDSCAPE
+func turn_game(way: int) -> void:
+	ProjectSettings.set_setting("display/window/handheld/orientation", way); var w := "display/window/size/viewport_width"; var h := "display/window/size/viewport_height"; var a: int = ProjectSettings.get_setting(w, 1152); var b: int = ProjectSettings.get_setting(h, 648)
+	if way != DisplayServer.SCREEN_SENSOR and (a < b) != (way == DisplayServer.SCREEN_PORTRAIT): ProjectSettings.set_setting(w, b); ProjectSettings.set_setting(h, a) # the game's screen turns along
+	ProjectSettings.save(); fill_tray(); if flat: v2.fit()
+	v2.overlay.queue_redraw()
 
 func use_tool(name: String, what: Callable) -> void:
 	if in_game and not name in ["Save", "Console"]: show_game(false)
@@ -381,7 +394,7 @@ func reshape(what: Node = null) -> void:
 	if why != "": toast(why); return
 	close_editor()
 	if settings.visible: settings.closed.emit()
-	close_side(); tray.hide(); show_reshape(true)
+	close_side(); tray.hide(); own.hide(); show_reshape(true)
 func end_reshape() -> void:
 	if vm.visible:
 		if made != "" or (is_instance_valid(vm.object) and vm.object.is_inside_tree() and v3.bad_view(vm.object)): v3.yaw = vm.yaw; v3.tilt = vm.tilt; v3.target = vm.target; v3.dist = vm.dist; v3.aim() # keep looking from the same side
@@ -805,7 +818,6 @@ func mark_node() -> void: # Godot marks the row a finger lands on. Mark the sele
 		i = i.get_next_in_tree()
 func pick_node(n: Node) -> void:
 	if n != sel: jump_to(n)
-	if not settings.visible: open_settings()
 
 func files(dir: String, ext: String) -> Array:
 	var out := []

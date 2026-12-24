@@ -156,6 +156,10 @@ static func trash(paths: Array) -> String:
 		for s in SIDE: if FileAccess.file_exists(p + s): throw(ProjectSettings.globalize_path(p + s))
 	scan(); return ""
 
+# Makes a folder and those above it. Godot's own way starts at the top of the device, and iOS refuses even to look there.
+static func make_dirs(d: String) -> bool:
+	if DirAccess.dir_exists_absolute(d): return true
+	var up := d.trim_suffix("/").get_base_dir(); return up != d and make_dirs(up) and DirAccess.make_dir_absolute(d) == OK
 static func scan() -> void:
 	var fs := EditorInterface.get_resource_filesystem()
 	if not fs.is_scanning(): fs.scan()

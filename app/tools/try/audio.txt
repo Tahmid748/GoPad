@@ -1,0 +1,18 @@
+extends AudioStreamPlayer
+
+var queue: Array[AudioStream] = []
+
+func _ready():
+	finished.connect(_on_finished)
+
+func say(sound: AudioStream, loud := 0.0):
+	volume_db = loud
+	if playing:
+		queue.push_back(sound)
+	else:
+		stream = sound
+		play()
+
+func _on_finished():
+	if not queue.is_empty():
+		say(queue.pop_front())
