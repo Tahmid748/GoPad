@@ -30,6 +30,9 @@ var side: PanelContainer
 var settings: PanelContainer
 var sheet: Control
 var toast_l: PanelContainer
+var find_b: PanelContainer # shows up when nothing is in sight
+var next_look := 0
+var level_view := [] # where you were looking in the level before Make
 var playing: Control
 var back_b: Button
 var stage: Control
@@ -155,6 +158,7 @@ func build() -> void:
 	side_tab.size = Vector2(46, 76) * UI.S
 	settings = preload("res://addons/gopad/settings_panel.gd").new(); settings.shell = self; stage.add_child(settings); settings.hide()
 	settings.closed.connect(func(): settings.hide(); settings.full = false; settings.give_back(); refresh())
+	find_b = place(card([UI.button("Back to the object", "fit", func(): sight().find(); find_b.hide(), "main")]), PRESET_CENTER_TOP, Vector2(0, 200)); stage.add_child(find_b); find_b.hide()
 	tray = place(PanelContainer.new(), PRESET_CENTER_TOP, Vector2(0, 80)); stage.add_child(tray); tray.hide()
 	code = preload("res://addons/gopad/script_view.gd").new(); stage.add_child(code); code.hide()
 	code.closed.connect(func(): code.hide(); refresh()); code.play_wanted.connect(play); code.saved.connect(live.script)
@@ -198,7 +202,11 @@ func toast(t: String) -> void:
 	var low := (142 if vm.visible and made != "" else 82) * UI.S; toast_l.offset_bottom += low - toast_l.offset_top; toast_l.offset_top = low # clear of the switch in Make
 	toast_l.get_child(0).get_child(0).text = t; toast_l.show(); toast_t = Time.get_ticks_msec() + 1700
 
+func sight() -> Control: return vm if vm.visible else v3
 func _process(_d: float) -> void:
+	if find_b and Time.get_ticks_msec() > next_look:
+		next_look = Time.get_ticks_msec() + 300; var lost: bool = sight().is_visible_in_tree() and not in_game and not code.visible and sight().one.is_empty() and sight().multi.is_empty() and sight().lost()
+		if lost != find_b.visible: find_b.visible = lost; find_b.get_child(0).get_child(0).text = "Back to the object" if made != "" or vm.visible else "Back to the level"
 	if toast_l and toast_l.visible and Time.get_ticks_msec() > toast_t: toast_l.hide()
 	if undo_b and root():
 		var h := hist() # Redo only shows when there is something to redo
@@ -277,7 +285,9 @@ func reshape(what: Node = null) -> void:
 	if settings.visible: settings.closed.emit()
 	close_side(); tray.hide(); show_reshape(true)
 func end_reshape() -> void:
-	if vm.visible: vm.stop(); show_reshape(false)
+	if vm.visible:
+		if made != "": v3.yaw = vm.yaw; v3.tilt = vm.tilt; v3.target = vm.target; v3.dist = vm.dist; v3.aim() # keep looking from the same side
+		vm.stop(); show_reshape(false)
 # A new shape and the collision that goes with it are one step in the history.
 func commit_shape(what: String, n: Node, before: Dictionary) -> void:
 	live.sync.call_deferred()
@@ -313,7 +323,7 @@ func start_making(shape: String) -> void:
 	if f == "": toast("Couldn't make it")
 	else: edit_made(f, true)
 func edit_made(f: String, fresh := false) -> void:
-	if made == "": made_from = root().scene_file_path if root() else ""
+	if made == "": made_from = root().scene_file_path if root() else ""; level_view = [v3.yaw, v3.tilt, v3.target, v3.dist]
 	sheet.hide(); save(); made = f; made_new = fresh
 	if root() and root().scene_file_path == f: on_scene_changed(root())
 	else: EditorInterface.open_scene_from_path(f)
@@ -342,6 +352,7 @@ func drop_made() -> void: # a new one never had a name, so its file goes too
 	if was: DirAccess.remove_absolute(f); EditorInterface.get_resource_filesystem().update_file(f)
 func back_to_level() -> void:
 	sheet.hide(); var f := made; made = ""; made_new = false; busy_files = true
+	if level_view: v3.yaw = level_view[0]; v3.tilt = level_view[1]; v3.target = level_view[2]; v3.dist = level_view[3]; level_view = []; v3.aim()
 	if f != "": Ops.close([f])
 	busy_files = false; var to := made_from if made_from != "" and FileAccess.file_exists(made_from) else Ops.main_scene()
 	if to != "": EditorInterface.open_scene_from_path(to)
@@ -379,7 +390,7 @@ func fit_bar() -> void:
 
 func refresh() -> void:
 	if bar == null: return
-	var r := root(); v3.preview_light()
+	var r := root(); v3.preview_light(); v3.making = made != ""
 	empty_l.text = "No scene open. Tap + to make one." if r == null else "Nothing here yet. Tap + to add something." if r.get_child_count() == 0 else ""; empty_l.visible = not in_game
 	pill.text = "Make" if made != "" else String(r.name) if r else "No level open"; look_play()
 	if editor: editor.refresh()
@@ -788,11 +799,11 @@ func _input(e: InputEvent) -> void:
 	elif vm.visible and not cmd:
 		if e.keycode == KEY_ESCAPE: end_reshape()
 		elif e.keycode in [KEY_DELETE, KEY_BACKSPACE] and vm.shape and vm.picks: vm.delete()
-		elif e.keycode == KEY_F: vm.look_at_it() # other keys stop here, or Godot's own Delete would answer
+		elif e.keycode == KEY_F: vm.find() # other keys stop here, or Godot's own Delete would answer
 	elif cmd and e.keycode == KEY_S: save(); toast("Saved")
 	elif cmd and e.keycode == KEY_D and not vm.visible and sel and sel != root(): copy()
 	elif e.keycode in [KEY_DELETE, KEY_BACKSPACE] and sel and sel != root() and not v3.locked(sel): remove()
-	elif e.keycode == KEY_F and sel is Node3D: v3.focus_on(sel)
+	elif e.keycode == KEY_F and not flat and root() is Node3D: v3.find()
 	elif e.keycode == KEY_ESCAPE:
 		if leaving: pass
 		elif editor: close_editor()

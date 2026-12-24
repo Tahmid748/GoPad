@@ -22,7 +22,6 @@ var kind := "face" # what a tap picks: face, edge or point
 var kinds: PanelContainer # the switch for it
 var picks := [] # face numbers, edges as Vector2i with the smaller point first, or point numbers
 var tool := "pull"
-var making := false # in Make a 3D object
 var cutting := false # a swipe across the shape cuts it
 var slash := {} # the swipe so far: from, to, what it would cut
 var shade: ColorRect
@@ -137,9 +136,9 @@ func line_mesh() -> ArrayMesh:
 # ---- Camera ----
 func aim() -> void:
 	super(); front_cam.global_transform = cam.global_transform
-func zoom(f: float, _at: Vector2) -> void: dist = clampf(dist / f, .3, 120); aim()
-func look(d: Vector2) -> void: # also from below, to reach the underside
-	yaw -= d.x * .007 / UI.S; tilt = clampf(tilt + d.y * .006 / UI.S, -1.5, 1.5); aim()
+func zoom(f: float, _at: Vector2) -> void: dist = clampf(dist / f, .3, farthest()); aim()
+func what() -> Node: return sel if has_sel() else object
+func find() -> void: look_at_it()
 func look_at_it(n: Node = null) -> void:
 	var b := bounds(n if n else sel if sel else parts[0]); target = b.get_center(); dist = clampf(b.size.length() * 2.4, .4, 60); aim()
 

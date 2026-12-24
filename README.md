@@ -25,7 +25,7 @@ Open the drop-down at the top and tap **Projects**. New projects go in `Document
 | Click, drag | One finger: tap, drag |
 | Click and hold still | Touch and hold |
 | Alt + drag | Pinch with two fingers |
-| Alt + Shift + drag | Slide two fingers |
+| Shift + drag | Slide two fingers, to move the view |
 | Alt + click | Two-finger tap (undo) |
 | Alt + Shift + click | Three-finger tap (redo) |
 | Tap a text field | On-screen keyboard |

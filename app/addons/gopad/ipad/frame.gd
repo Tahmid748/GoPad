@@ -23,6 +23,8 @@ var pick: OptionButton
 var keyboard: PanelContainer
 var body := Rect2()
 var fingers := {}
+var sliding := false # Shift alone: two fingers side by side, once the mouse moves
+var held_at: Variant = null
 var began := Vector2.ZERO
 var third := false
 var last := Vector2.ZERO
@@ -75,7 +77,7 @@ func build_top() -> void:
 	zoom.select(scale_pick); zoom.item_selected.connect(func(i): scale_pick = i; setting("ipad_size", i); arrange())
 	var hw := CheckButton.new(); hw.text = "PC keyboard"; hw.focus_mode = FOCUS_NONE; hw.tooltip_text = "On: type with your PC keyboard, like an iPad with a keyboard attached.\nOff: use the on-screen keyboard."
 	hw.toggled.connect(func(on): keyboard.enabled = not on)
-	var help := UI.button("?", "", func(): pass); help.tooltip_text = "Click: tap\nDrag: one finger\nHold still: touch and hold\nAlt + drag: pinch with two fingers\nAlt + Shift + drag: slide two fingers\nAlt + click: two-finger tap (undo)\nAlt + Shift + click: three-finger tap (redo)\nDrag the iPad's edge to move it"
+	var help := UI.button("?", "", func(): pass); help.tooltip_text = "Click: tap\nDrag: one finger\nHold still: touch and hold\nAlt + drag: pinch with two fingers\nShift + drag: slide two fingers, to move the view\nAlt + click: two-finger tap (undo)\nAlt + Shift + click: three-finger tap (redo)\nDrag the iPad's edge to move it"
 	top.add_child(UI.row([pick, zoom, UI.button("", "turn", func(): upright = not upright; setting("upright", upright); arrange()), hw, help, UI.button("", "x", quit)]))
 
 func quit() -> void:
@@ -175,19 +177,25 @@ func on_glass(e: InputEvent) -> void:
 	if e is InputEventMouseButton:
 		var p: Vector2 = e.position / k
 		if e.button_index != MOUSE_BUTTON_LEFT: pass # an iPad has no right click: hold the left button instead
+		elif e.pressed and fingers.is_empty() and e.shift_pressed and not e.alt_pressed: held_at = p
+		elif not e.pressed and held_at != null: held_at = null; finger(0, p, true); lift() # it never moved: a plain tap
 		elif e.pressed and fingers.is_empty():
 			last = p; began = p; third = e.alt_pressed and e.shift_pressed; finger(0, p, true)
 			if e.alt_pressed: finger(1, twin(p, e.shift_pressed), true)
 		elif not e.pressed:
 			if third and p.distance_to(began) < 6: finger(2, p + Vector2(0, 90 if p.y < points().y / 2 else -90), true)
 			lift()
+	elif e is InputEventMouseMotion and held_at != null:
+		var p: Vector2 = e.position / k
+		if p.distance_to(held_at) > 4: last = p; began = p; third = false; sliding = true; held_at = null; finger(0, p, true); finger(1, twin(p, true), true)
 	elif e is InputEventMouseMotion and fingers.has(0):
 		var p: Vector2 = e.position / k; slide(0, p)
-		if fingers.has(1): slide(1, fingers[1] + p - last if e.shift_pressed else twin(p, false))
+		if fingers.has(1): slide(1, fingers[1] + p - last if e.shift_pressed or sliding else twin(p, false))
 		last = p
 	holder.accept_event()
 func twin(p: Vector2, side: bool) -> Vector2: return p + Vector2(90 if p.x < points().x / 2 else -90, 0) if side else points() - p
 func lift() -> void:
+	sliding = false; third = false
 	var ids := fingers.keys(); ids.reverse()
 	for i in ids: finger(i, fingers[i], false)
 

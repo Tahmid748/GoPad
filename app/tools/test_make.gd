@@ -2,6 +2,11 @@
 extends "res://tools/test_files.gd"
 # Making a 3D object and saving it to Ready-made. Run with --gopad-ipad --make.
 
+func shift_drag(a: Vector2, b: Vector2) -> void:
+	for i in 12:
+		var e: InputEventMouse = InputEventMouseButton.new() if i in [0, 11] else InputEventMouseMotion.new(); e.position = px(a.lerp(b, clampf((i - 1) / 9.0, 0, 1))); e.shift_pressed = true
+		if e is InputEventMouseButton: e.button_index = MOUSE_BUTTON_LEFT; e.pressed = i == 0
+		w.push_input(e, true); await wait(1)
 func run_ipad() -> void:
 	g.frame.index = 1; g.frame.arrange(); await wait(6); var level: String = g.root().scene_file_path
 	await tap(g.add_b); await wait(6); ok("nodes come first", find("Path3D", g.sheet) != null or find("MeshInstance3D", g.sheet) != null); await shot("m_add"); g.sheet.hide()
@@ -15,6 +20,18 @@ func run_ipad() -> void:
 	ok("saved under its name", FileAccess.file_exists("res://objects/rocket.tscn") and not FileAccess.file_exists(draft)); ok("back in the level", g.root() and g.root().scene_file_path == level and g.made == "" and g.play_b.text == "Play", g.root().scene_file_path if g.root() else "none")
 	var n: Node = load("res://objects/rocket.tscn").instantiate(); ok("solid, with both shapes", n.name == "Rocket" and n.get_node_or_null("Collision") != null and n.get_node("Collision").shape is ConcavePolygonShape3D and n.has_node("Cylinder") and n.has_node("Cone"), n.get_children()); n.free()
 	await tap(g.add_b); await wait(6); await b_in("Ready-made"); await wait(20); await shot("m_ready"); ok("in Ready-made", find_tile("Rocket") != null); await tap(find_tile("Rocket")); await wait(6); ok("goes in the level", g.sel != null and g.sel.name.begins_with("Rocket") and g.root().scene_file_path == level)
+	# Getting around in Make, and back
+	await tap(g.pill); await tap(find("Make", g.tray)); await wait(20); await tap(find_tile("Cube")); await settle(); await wait(20); g.vm.tilt = .1; g.vm.yaw = 0; g.vm.aim(); await tap(find("Arrange", g.bar)); await wait(6); var v: Control = g.v3; var cube: Node3D = g.sel; ok("Arrange looks from the same side", is_equal_approx(v.tilt, .1) and is_equal_approx(v.yaw, 0), [v.tilt, v.yaw])
+	var at: Vector2 = v.cam.unproject_position(v.bounds(cube).get_center()); var was := cube.position; await drag(px(at), px(at + Vector2(60, -120))); await wait(3); var by := cube.position - was; ok("drag moves it up and across, never away", by.y > .2 and by.x > .1 and absf(by.z) < .001 and by.length() < 3, by); await shot("m_drag")
+	g.select(null); was = cube.position; var yaw: float = v.yaw; at = v.cam.unproject_position(v.bounds(cube).get_center()); await drag(px(at), px(at + Vector2(80, 0))); ok("a shape you didn't tap stays put", cube.position == was and v.yaw != yaw)
+	for i in 4: await drag(px(Vector2(200, 650)), px(Vector2(200, 350)))
+	ok("can look from below", v.tilt < -.6, v.tilt); await shot("m_below"); v.tilt = .1; v.yaw = 0; v.aim(); var from: Vector3 = v.target
+	await shift_drag(Vector2(500, 400), Vector2(500, 500)); ok("Shift and drag moves up and down", v.target.y > from.y + .2 and absf(v.target.z - from.z) < .2, v.target - from); from = v.target; await shift_drag(Vector2(500, 400), Vector2(600, 400)); ok("and sideways", v.target.x < from.x - .2, v.target - from)
+	v.target = Vector3(80, 0, 0); v.aim(); await g.get_tree().create_timer(.5).timeout; await wait(2); ok("a way back shows up", g.find_b.visible); await shot("m_lost"); await tap(find("Back to the object", g.find_b)); await g.get_tree().create_timer(.5).timeout; ok("and brings you back", not v.lost() and not g.find_b.visible and v.target.length() < 4, v.target)
+	for i in 60: v.zoom(.8, Vector2.ZERO)
+	ok("can't get endlessly far", v.dist < 20, v.dist); v.find(); g.select(cube); g.reshape(); await wait(6); g.vm.target = Vector3(0, 50, 0); g.vm.aim(); await g.get_tree().create_timer(.5).timeout; ok("also in Reshape", g.find_b.visible); await tap(find("Back to the object", g.find_b)); await wait(4); ok("back in Reshape", not g.vm.lost())
+	await tap(g.pill); await wait(3); await tap(find("3D level", g.tray)); await wait(4); await b_in("Throw this object away"); await settle(); await wait(20)
+	await g.get_tree().create_timer(.5).timeout; ok("level can be seen", not g.v3.lost() and not g.find_b.visible, [g.v3.lost(), g.find_b.visible, g.v3.bounds(g.root()), g.v3.target, g.v3.dist, g.v3.size, g.made, g.root().name]); v.target = Vector3(70, 0, 70); v.aim(); await g.get_tree().create_timer(.5).timeout; await wait(2); ok("lost over the sea", g.find_b.visible); await tap(find("Back to the level", g.find_b)); await g.get_tree().create_timer(.5).timeout; ok("back to the level", not g.find_b.visible); await shot("m_back"); g.add_at = v.cam.unproject_position(Vector3(4, 0, 3)); g.add_object("res://objects/cube.tscn"); await wait(4); v.tilt = .06; v.focus_on(g.sel); await wait(3); was = g.sel.position; at = v.cam.unproject_position(v.bounds(g.sel).get_center()); await drag(px(at), px(at + Vector2(0, -60))); ok("a low view doesn't fling things in a level", g.sel.position.distance_to(was) < 8, g.sel.position - was); g.undo(); g.undo(); v.tilt = .5; v.aim(); await wait(4)
 	# Throw one away
 	await tap(g.pill); await tap(find("Make", g.tray)); await wait(20); await tap(find_tile("Ball")); await settle(); draft = g.made; await tap(g.pill); await wait(3); await tap(find("3D level", g.tray)); await wait(4); await shot("m_leave"); await b_in("Throw this object away"); await settle(); await wait(10)
 	ok("thrown away", not FileAccess.file_exists(draft) and g.root().scene_file_path == level and g.made == "", [draft, g.root().scene_file_path if g.root() else "none"])

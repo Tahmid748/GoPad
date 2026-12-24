@@ -11,6 +11,7 @@ var yaw := .5
 var tilt := .5
 var tris := {}
 var ed := {}
+var making := false # in Make a 3D object: one object in empty space, so there is no floor to keep to
 var lamps := [] # only for looking, in scenes without a light or sky of their own
 var plain: Environment
 
@@ -64,20 +65,48 @@ func aim() -> void:
 
 func look(d: Vector2) -> void:
 	yaw -= d.x * .007 / UI.S
-	tilt = clampf(tilt + d.y * .006 / UI.S, .03, 1.5)
+	tilt = clampf(tilt + d.y * .006 / UI.S, -1.5, 1.5) # also from below
 	aim()
 func pan(d: Vector2) -> void:
 	var k := dist / size.y * .78
-	target -= Vector3(cos(yaw), 0, -sin(yaw)) * d.x * k + Vector3(sin(yaw), 0, cos(yaw)) * d.y * k
+	target -= Vector3(cos(yaw), 0, -sin(yaw)) * d.x * k
+	if making or tilt < .35: target += cam.global_basis.y * d.y * k # up and down as you see it
+	else: target -= Vector3(sin(yaw), 0, cos(yaw)) * d.y * k # from above: across the ground
 	aim()
 func zoom(f: float, _at: Vector2) -> void:
-	dist = clampf(dist / f, .5, 120)
+	dist = clampf(dist / f, .5, farthest())
 	aim()
+func farthest() -> float: return maxf(8, bounds(root).size.length() * 8) if making and live() else 120.0
 func focus_on(n: Node) -> void:
 	var b := bounds(n)
 	target = b.get_center()
 	dist = clampf(b.size.length() * 3.0, 4, 40)
 	aim()
+
+# True when there is something to see but it is off the screen or no more than a speck.
+func what() -> Node: return root
+func things() -> AABB: # everything worth looking at: huge things like the sea don't count
+	if what() != root or making: return bounds(what())
+	var out := AABB()
+	for n in root.get_children():
+		if not n is Node3D or n is Light3D or n is Camera3D or not n.visible: continue
+		var b := bounds(n); if b.size.length() < 60: out = b if out.size == Vector3.ZERO else out.merge(b)
+	return out
+var seen_from := Transform3D()
+var was_lost := false
+func lost() -> bool:
+	if not live() or not what() is Node3D or (what() == root and root.get_child_count() == 0): return false
+	if what() == root and not making and cam.global_transform == seen_from: return was_lost # a level can be big: look again only when you move
+	seen_from = cam.global_transform; was_lost = false
+	var b := things(); if b.size == Vector3.ZERO: return false
+	was_lost = b.size.length() * px_at(b.get_center()) < size.y * .1 or cam.get_frustum().any(func(p): return range(8).all(func(i): return p.is_point_over(b.get_endpoint(i))))
+	return was_lost
+func px_at(p: Vector3) -> float: return size.y / (2 * tan(deg_to_rad(cam.fov) / 2) * maxf(p.distance_to(cam.global_position), .05)) # screen distance for one metre there
+func find() -> void:
+	seen_from = Transform3D()
+	if making: focus_on(root)
+	elif has_sel() and sel is Node3D: focus_on(sel)
+	else: var b := things(); target = b.get_center(); dist = clampf(b.size.length(), 4, 60); aim()
 
 func bounds(n: Node) -> AABB:
 	var out := AABB(); var first := true
@@ -126,7 +155,7 @@ func pick(p: Vector2) -> Node:
 	var mark: Node = Outlines.icon_at(self, p); if mark: return mark
 	var h := hit(p)
 	return top_object(h.node) if h else null
-func can_drag(n: Node) -> bool: return n is Node3D
+func can_drag(n: Node) -> bool: return n is Node3D and (not making or n == sel) # in Make a drag looks around until you tap a shape
 func ground(p: Vector2) -> Vector3:
 	var h := hit(p)
 	if h: return h.point
@@ -165,6 +194,11 @@ func start_edit(p: Vector2, mode: String) -> void:
 	var h := hit(p) if mode == "move" else {}
 	var y: float = h.point.y if h else sel.global_position.y
 	ed = {"mode": mode, "at": p, "pos": sel.global_position, "rot": sel.rotation, "scale": sel.scale, "y": y, "from": on_plane(p, y), "solids": []}
+	var toward := cam.global_basis.z; ed.flat = absf(toward.y) < .25 # nearly level with the floor, where a small drag would send things far away
+	if making: # along the side you are looking at: up and down from the front, across from above
+		var n := Vector3.RIGHT if absf(toward.x) > maxf(absf(toward.y), absf(toward.z)) else Vector3.UP if absf(toward.y) > absf(toward.z) else Vector3.BACK
+		ed.plane = Plane(n, n.dot(h.point if h else ed.pos)); ed.from = ed.plane.intersects_ray(cam.project_ray_origin(p), cam.project_ray_normal(p))
+	ed.depth = maxf((ed.pos - cam.global_position).dot(-toward), .1); ed.up = -1.0 if toward.y < 0 else 1.0
 	ed.axis = side_axis()
 	var way := cam.unproject_position(ed.pos + ed.axis) - cam.unproject_position(ed.pos)
 	ed.pull = way / maxf(way.length_squared(), 1.0) # finger distance to level distance
@@ -181,9 +215,19 @@ func edit(p: Vector2) -> void:
 	var d: Vector2 = p - ed.at; var s := func(v, g): return snappedf(v, g) if snap else v
 	match ed.mode:
 		"move":
-			var w = on_plane(p, ed.y)
-			if w == null or ed.from == null: return
-			var n: Vector3 = ed.pos + w - ed.from
+			if making:
+				var to: Variant = ed.plane.intersects_ray(cam.project_ray_origin(p), cam.project_ray_normal(p))
+				if to != null and ed.from != null: sel.global_position = ed.pos + ((to - ed.from).snapped(Vector3.ONE * .1) if snap else to - ed.from)
+				return
+			var by: Vector3
+			if ed.flat:
+				var k: float = 2 * tan(deg_to_rad(cam.fov) / 2) * ed.depth / size.y
+				by = Vector3(cos(yaw), 0, -sin(yaw)) * d.x * k + Vector3(sin(yaw), 0, cos(yaw)) * d.y * k * 4 * ed.up
+			else:
+				var w = on_plane(p, ed.y)
+				if w == null or ed.from == null: return
+				by = w - ed.from
+			var n: Vector3 = ed.pos + by.limit_length(ed.depth * 3)
 			n.x = s.call(n.x, .5); n.z = s.call(n.z, .5); n.y = ed.pos.y
 			if snap and not (sel is Light3D or sel is Camera3D):
 				var t := top_at(n.x, n.z)
