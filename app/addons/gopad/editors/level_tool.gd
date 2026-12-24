@@ -23,17 +23,21 @@ func show_card(title: String, hint: String, bad: bool, kids: Array) -> void:
 	var room := size.x - 40 * UI.S; var head := [UI.label(" " + title, 17, UI.INK, true)]
 	if bad: var i := TextureRect.new(); i.texture = UI.icon("warn", 20); i.modulate = UI.ACCENT; i.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED; head.append(i)
 	var h := UI.label(hint, 15, UI.ACCENT if bad else UI.SUB); h.size_flags_horizontal = SIZE_EXPAND_FILL; h.name = "Hint"; head.append(h)
+	var under := UI.phone and not UI.wide and hint != "" # upright, a hint gets its own line
+	if under: head.erase(h); head.append(UI.gap()); h.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; h.custom_minimum_size.x = room - 8 * UI.S
 	head.append(UI.button("Done", "check", shell.close_editor, "main"))
 	var tools := HFlowContainer.new(); for c in ["h_separation", "v_separation"]: tools.add_theme_constant_override(c, int(6 * UI.S))
 	tools.alignment = FlowContainer.ALIGNMENT_CENTER
 	for k in kids: tools.add_child(k)
-	var top := UI.row(head); top.add_theme_constant_override("separation", int(10 * UI.S)); card.add_child(UI.row([top, tools] if kids else [top], true))
+	var top := UI.row(head); top.add_theme_constant_override("separation", int(10 * UI.S)); card.add_child(UI.row([top] + ([h] if under else []) + ([tools] if kids else []), true))
+	if not kids: tools.queue_free()
 	add_child(card); shell.place(card, PRESET_CENTER_BOTTOM, Vector2.ZERO)
 	var low := maxf(12 * UI.S, UI.safe_bottom(self)); card.offset_top = -low; card.offset_bottom = -low
 	var wide := 0.0
 	for k in kids: wide += k.get_combined_minimum_size().x + 6 * UI.S
 	tools.custom_minimum_size.x = minf(wide, room)
-	if top.get_combined_minimum_size().x > room: h.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; h.custom_minimum_size.x = 40 * UI.S; top.custom_minimum_size.x = room
+	if under: top.custom_minimum_size.x = room
+	elif top.get_combined_minimum_size().x > room: h.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; h.custom_minimum_size.x = 40 * UI.S; top.custom_minimum_size.x = room
 	card.resized.connect(func(): shell.arrange.call_deferred())
 
 func tool_b(text: String, ic: String, cb: Callable, on := false, off := false) -> Button:

@@ -12,7 +12,7 @@ func _enter_tree() -> void:
 		add_autoload_singleton(HELPER, "res://addons/gopad/ipad/game.gd")
 	shell = preload("res://addons/gopad/shell.gd").new()
 	shell.plugin = self
-	if Array(OS.get_cmdline_user_args()).any(func(a): return a.begins_with("--gopad-ipad")):
+	if Array(OS.get_cmdline_user_args()).any(func(a): return a.begins_with("--gopad-ipad") or a.begins_with("--gopad-iphone")):
 		frame = preload("res://addons/gopad/ipad/frame.gd").new()
 		EditorInterface.get_base_control().add_child(frame)
 		frame.host(shell)
@@ -27,7 +27,7 @@ func _run_scene(_scene: String, args: PackedStringArray) -> PackedStringArray:
 	if not is_instance_valid(shell) or not shell.stage.visible: return args
 	if "--gopad-test" in OS.get_cmdline_user_args(): args.append_array(["--audio-driver", "Dummy"]) # tests are silent
 	var level: Node = shell.root()
-	args.append_array(["--", "--gopad-game=" + ("ipad" if is_instance_valid(frame) else "window"), "--gopad-level=" + (level.scene_file_path if level else "")])
+	args.append_array(["--", "--gopad-game=" + (frame.key if is_instance_valid(frame) else "window"), "--gopad-level=" + (level.scene_file_path if level else "")])
 	if "--gopad-test" in OS.get_cmdline_user_args(): args.append("--gopad-test")
 	return args
 

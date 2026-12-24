@@ -18,12 +18,12 @@ var page: ScrollContainer
 
 func setup(s: Control, into: Node) -> void:
 	shell = s; parent = into; size_flags_vertical = SIZE_EXPAND_FILL
-	where = HFlowContainer.new(); add_child(where); draw_where()
+	var top := VBoxContainer.new(); where = HFlowContainer.new(); (top if UI.phone else self).add_child(where); draw_where() # on a phone only the search box stays when you scroll
 	box = LineEdit.new(); box.placeholder_text = "Search, for example jump, coin or light"; box.custom_minimum_size.y = 46 * UI.S; box.clear_button_enabled = true; box.text_changed.connect(func(_t): fill()); add_child(box)
-	groups = HFlowContainer.new(); add_child(groups)
+	groups = HFlowContainer.new(); (top if UI.phone else self).add_child(groups)
 	for f in [where, groups]: for k in ["h_separation", "v_separation"]: f.add_theme_constant_override(k, int(6 * UI.S))
 	for g in ["Common"] + Notes.ALL.keys().filter(func(k): return k != "For experts"): groups.add_child(UI.button(g, "", func(): group = g; box.text = ""; fill(), "fill"))
-	rows = VBoxContainer.new(); page = UI.scroll(rows); add_child(page); fill()
+	rows = VBoxContainer.new(); top.add_child(rows); page = UI.scroll(top); add_child(page); fill()
 
 func draw_where() -> void:
 	for c in where.get_children(): where.remove_child(c); c.queue_free()
@@ -64,7 +64,7 @@ static func kinds() -> Array:
 
 func part(title: String, list: Array) -> void:
 	if title != "": rows.add_child(UI.label("  " + title, 14, UI.SUB, true))
-	var g := GridContainer.new(); g.columns = 2; rows.add_child(g)
+	var g := GridContainer.new(); g.columns = 1 if UI.phone and not UI.wide else 2; rows.add_child(g)
 	for t in list: g.add_child(row(t, Notes.note(t) if ClassDB.class_exists(t) else "Yours"))
 	if list.is_empty(): rows.remove_child(g); g.queue_free()
 

@@ -1,5 +1,5 @@
 {
-  "note": "Screen sizes are in points, portrait. pixels = points x 2. corner and bezel are in points. Add a line to add a model.",
+  "note": "Screen sizes are in points, portrait. iPad pixels = points x 2. corner and bezel are in points. Add a line to add a model. For iPhones, safe is the space kept free at the top (at the sides when turned), and island is the width, height and distance from the top of the Dynamic Island or notch.",
   "devices": [
     { "name": "iPad Pro 13-inch", "size": [1032, 1376], "corner": 30, "bezel": 34 },
     { "name": "iPad Pro 11-inch", "size": [834, 1210], "corner": 30, "bezel": 34 },
@@ -9,5 +9,15 @@
     { "name": "iPad mini", "size": [744, 1133], "corner": 21, "bezel": 42 },
     { "name": "iPad 9th gen", "size": [810, 1080], "corner": 0, "bezel": 38, "home_button": true },
     { "name": "iPad Pro 11-inch (2018-2022)", "size": [834, 1194], "corner": 18, "bezel": 42 }
+  ],
+  "phones": [
+    { "name": "iPhone 17 Pro Max", "size": [440, 956], "corner": 62, "bezel": 9, "dpi": 153, "safe": 62, "island": [125, 37, 14] },
+    { "name": "iPhone 17, 17 Pro, 16 Pro", "size": [402, 874], "corner": 62, "bezel": 9, "dpi": 153, "safe": 62, "island": [125, 37, 14] },
+    { "name": "iPhone Air", "size": [420, 912], "corner": 62, "bezel": 9, "dpi": 153, "safe": 68, "island": [125, 37, 20] },
+    { "name": "iPhone 16 Plus, 15 Plus", "size": [430, 932], "corner": 55, "bezel": 11, "dpi": 153, "safe": 59, "island": [125, 37, 11] },
+    { "name": "iPhone 16, 15, 14 Pro", "size": [393, 852], "corner": 55, "bezel": 11, "dpi": 153, "safe": 59, "island": [125, 37, 11] },
+    { "name": "iPhone 16e, 14, 13", "size": [390, 844], "corner": 47, "bezel": 13, "dpi": 153, "safe": 47, "island": [160, 32, 0] },
+    { "name": "iPhone 13 mini", "size": [375, 812], "corner": 44, "bezel": 13, "dpi": 159, "safe": 50, "island": [160, 34, 0] },
+    { "name": "iPhone SE", "size": [375, 667], "corner": 0, "bezel": 28, "dpi": 163, "safe": 20, "home_button": true }
   ]
 }

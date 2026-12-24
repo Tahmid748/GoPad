@@ -50,7 +50,7 @@ static func trouble(d: String) -> String: # why GoPad can't open it, or ""
 	if not is_project(d): return "There is no Godot project in that folder"
 	var c := read(d)
 	if int(c.get_value("", "config_version", 0)) < 5: return "It was made with Godot 3. Open it once in Godot 4 first"
-	if "C#" in c.get_value("application", "config/features", PackedStringArray()): return "It uses C#, which can't run on an iPad"
+	if "C#" in c.get_value("application", "config/features", PackedStringArray()): return "It uses C#, which can't run on an iPad or iPhone"
 	return ""
 
 static func rename(d: String, name: String) -> void:

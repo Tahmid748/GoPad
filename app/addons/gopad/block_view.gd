@@ -49,8 +49,8 @@ func layer(paint_it: Callable) -> Control:
 	var c := Control.new(); c.clip_contents = true; c.mouse_filter = MOUSE_FILTER_IGNORE; c.draw.connect(paint_it); add_child(c); return c
 
 func narrow() -> bool: return size.x < 760 * UI.S
-func strip_w() -> float: return 104 * UI.S
-func tray_w() -> float: return strip_w() + (290 * UI.S if tray_open or not narrow() else 0.0)
+func strip_w() -> float: return (78 if UI.phone else 104) * UI.S
+func tray_w() -> float: return strip_w() + (minf(290 * UI.S, size.x - strip_w() - 24 * UI.S) if tray_open or not narrow() else 0.0)
 func board_x() -> float: return strip_w() if narrow() else tray_w()
 
 func say(t: String) -> void:
@@ -272,7 +272,7 @@ func paint_tray() -> void:
 	for i in List.GROUPS.size():
 		var r := strip_rect(i); var c := Color(List.GROUPS[i][1]); var on: bool = i == group and tray_w() > strip_w()
 		if on: tray.draw_style_box(UI.box(UI.FIELD2, 12), r)
-		var f := UI.font(on); var px := int(13 * UI.S); var w := f.get_string_size(List.GROUPS[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+		var f := UI.font(on); var px := int((11 if UI.phone else 13) * UI.S); var w := f.get_string_size(List.GROUPS[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 		var tight := r.size.y < 44 * UI.S; var dot := Vector2(r.position.x + 10 * UI.S, r.get_center().y) if tight else Vector2(r.get_center().x, r.position.y + r.size.y * .32)
 		tray.draw_circle(dot, (5 if tight else 8) * UI.S, c.lightened(.1), true, -1, true)
 		tray.draw_string(f, (Vector2(r.position.x + 20 * UI.S, r.get_center().y + 5 * UI.S) if tight else Vector2(r.get_center().x - w / 2, r.end.y - 7 * UI.S)).round(), List.GROUPS[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, px, UI.INK if on else UI.SUB)

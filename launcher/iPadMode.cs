@@ -1,4 +1,4 @@
-// Opens GoPad in iPad Mode: finds Godot 4.8 and shows the Projects screen. Your last project is loaded behind it, so opening that one is instant.
+// Opens GoPad in iPad Mode, or in iPhone Mode when built with IPHONE defined: finds Godot 4.8 and shows the Projects screen. Your last project is loaded behind it, so opening that one is instant.
 // Build with launcher/build.cmd. Needs nothing but Windows.
 using System;
 using System.Diagnostics;
@@ -9,6 +9,11 @@ using System.Windows.Forms;
 static class IPadMode
 {
     const string Need = "4.8";
+#if IPHONE
+    const string Title = "GoPad iPhone Mode", Flag = "--gopad-iphone";
+#else
+    const string Title = "GoPad iPad Mode", Flag = "--gopad-ipad";
+#endif
     static readonly string Home = AppDomain.CurrentDomain.BaseDirectory;
     static readonly string Saved = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GoPad", "godot.txt");
     // GoPad itself keeps this list, in Godot's own settings folder.
@@ -27,7 +32,7 @@ static class IPadMode
 
         // "--position x,y" goes to Godot itself. Everything else goes to GoPad.
         // Godot opens on the main monitor unless told otherwise.
-        string engine = " --screen " + Math.Max(0, Array.FindIndex(Screen.AllScreens, x => x.Primary)), own = " --gopad-ipad --gopad-projects";
+        string engine = " --screen " + Math.Max(0, Array.FindIndex(Screen.AllScreens, x => x.Primary)), own = " " + Flag + " --gopad-projects";
         for (int i = 0; i < args.Length; i++)
             if (args[i] == "--position" && i + 1 < args.Length) engine = " --position " + args[++i];
             else own += " \"" + args[i] + "\"";
@@ -50,14 +55,20 @@ static class IPadMode
             int at = lines.FindIndex(l => l.StartsWith("last=\""));
             if (at < 0) return null;
             string dir = lines[at].Substring(6).TrimEnd('"');
+            bool source = dir != "" && File.Exists(Path.Combine(dir, "..", "launcher", "iPadMode.cs")); // GoPad's own code is never overwritten
+            if (source && !Same(dir, own)) return null; // another copy of the source may not know this mode
             lines[at] = "last=\"\"";
             File.WriteAllLines(Projects, lines);
             if (dir == "" || !File.Exists(Path.Combine(dir, "project.godot")) || !Directory.Exists(Path.Combine(dir, "addons", "gopad"))) return null;
-            bool source = File.Exists(Path.Combine(dir, "..", "launcher", "iPadMode.cs")); // GoPad's own code is never overwritten
             if (!source) Copy(Path.Combine(own, "addons", "gopad"), Path.Combine(dir, "addons", "gopad"));
             return dir;
         }
         catch (Exception) { return null; }
+    }
+
+    static bool Same(string a, string b)
+    {
+        return string.Equals(Path.GetFullPath(a).TrimEnd('\\', '/'), Path.GetFullPath(b).TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase);
     }
 
     static void Copy(string from, string to)
@@ -79,8 +90,9 @@ static class IPadMode
         string fromEnv = Environment.GetEnvironmentVariable("GODOT");
         if (Good(fromEnv)) return fromEnv;
         if (File.Exists(Saved)) { string s = File.ReadAllText(Saved).Trim(); if (Good(s)) return s; }
-        var places = new[] { Home, Path.Combine(Home, "Engine"), Path.Combine(Home, "..", "Engine"), Path.Combine(Home, "..") }
-            .Concat((Environment.GetEnvironmentVariable("PATH") ?? "").Split(';'));
+        var near = new System.Collections.Generic.List<string>(); // this folder and every one above it, each with its Engine folder
+        for (var d = new DirectoryInfo(Home); d != null; d = d.Parent) { near.Add(d.FullName); near.Add(Path.Combine(d.FullName, "Engine")); }
+        var places = near.Concat((Environment.GetEnvironmentVariable("PATH") ?? "").Split(';'));
         foreach (string place in places)
         {
             try
@@ -112,5 +124,5 @@ static class IPadMode
         }
     }
 
-    static int Fail(string text) { MessageBox.Show(text, "GoPad iPad Mode", MessageBoxButtons.OK, MessageBoxIcon.Warning); return 1; }
+    static int Fail(string text) { MessageBox.Show(text, Title, MessageBoxButtons.OK, MessageBoxIcon.Warning); return 1; }
 }

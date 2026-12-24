@@ -196,22 +196,23 @@ func run_game(ipad: bool) -> void:
 		await g.get_tree().create_timer(.5).timeout
 	var s := await game(); s = await game()
 	if s.is_empty(): ok("game starts", false); return
+	var own := 1 if g.frame and g.frame.island().size.x > 0 else 0 # an iPhone's island shows through too
 	var box := Rect2i(Vector2i(g.game_box.global_position) + w.position, g.game_box.size)
 	ok("game is embedded in place", s.embedded and Rect2i(s.rect[0], s.rect[1], s.rect[2], s.rect[3]) == box, [s.rect, box]); ok("touch in game", s.touch == ipad); snap("game_playing")
 	w.gui_embed_subwindows = true # already embedded; back to a mode where simulated hovering counts
-	ok("button says Stop", g.play_b.text == "Stop"); await hit_b(g.pill); s = await game(); ok("openings for buttons", s.holes == 3, s.holes); snap("game_menu")
+	ok("button says Stop", g.play_b.text == "Stop"); await hit_b(g.pill); s = await game(); ok("openings for buttons", s.holes == 3 + own, s.holes); snap("game_menu")
 	await hit_b(find("3D level", g.tray)); s = await game(); var slime: String = s.slime; s = await game(); ok("3D pauses the game", not g.in_game and g.v3.visible and s.slime == slime and slime != "", [slime, s.slime]); snap("game_3d")
 	var was := c.position; g.select(c); await wait(3); var a := px(at(c)) if ipad else at(c)
 	mouse(a, true)
 	for i in range(1, 9): var m := InputEventMouseMotion.new(); m.position = a + Vector2(14 * i, 4 * i); m.button_mask = 1; w.push_input(m, true); await wait(1)
 	s = await game(); ok("game follows while dragging", c.position != was and near(s.crate, c.position), [s.crate, c.position]); mouse(a + Vector2(112, 32), false)
-	await hit_b(g.undo_b); s = await game(); ok("undo reaches game", near(s.crate, was), s.crate)
+	await wait(5); await hit_b(g.undo_b); s = await game(); ok("undo reaches game", near(s.crate, was), s.crate)
 	g.select(c); g.copy(); await wait(3); s = await game(); var twin := String(g.sel.name); ok("added object appears in game", twin in s.names, twin)
 	g.remove(); s = await game(); ok("deleted object leaves game", not twin in s.names); g.undo(); s = await game(); ok("undo brings it back in game", twin in s.names); g.undo()
 	var mesh: MeshInstance3D = c.get_node("Main"); var mat := StandardMaterial3D.new(); mat.albedo_color = Color("3366ff"); g.set_prop("Color", mesh, {"surface_material_override/0": mat}); s = await game(); ok("color reaches game", s.color == "3366ff", s.color); g.undo()
 	g.set_prop("Speed", r.get_node("Player"), {"speed": 8.0}); s = await game(); ok("script value reaches game", s.speed == 8.0, s.speed); g.undo()
 	g.open_script("res://scripts/player.gd"); await wait(4); g.code.code.text += "\nvar gopad_mark = 7\n"; g.code.code.text = g.code.code.text.replace("22.0 * delta", "11.0 * delta"); g.code.dirty = true; g.code.check(); g.code.leave(); s = await game(); ok("script change keeps game running", s.speed == 5.0 and s.slime == slime, s.slime)
-	await hit_b(g.pill); await hit_b(find("Game", g.tray)); s = await game(); ok("back to the game", g.in_game and s.holes == 2, s.holes); ok("game resumes", s.slime != slime, [slime, s.slime]); snap("game_back")
+	await hit_b(g.pill); await hit_b(find("Game", g.tray)); s = await game(); ok("back to the game", g.in_game and s.holes == 2 + own, s.holes); ok("game resumes", s.slime != slime, [slime, s.slime]); snap("game_back")
 	if ipad:
 		g.frame.index = 5; g.frame.arrange(); s = await game(); s = await game(); box = Rect2i(Vector2i(g.game_box.global_position) + w.position, g.game_box.size)
 		ok("game follows iPad size", Rect2i(s.rect[0], s.rect[1], s.rect[2], s.rect[3]) == box, [s.rect, box]); snap("game_mini")

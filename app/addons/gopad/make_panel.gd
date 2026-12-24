@@ -52,12 +52,12 @@ static func make_solid(r: Node3D) -> void:
 	elif all.is_empty(): c.free()
 
 func home() -> void:
-	var v := VBoxContainer.new(); var cols := maxi(2, int((wide() - 32 * UI.S) / (126 * UI.S)))
-	v.add_child(UI.label("  Start with", 15, UI.SUB, true)); var g := GridContainer.new(); g.columns = cols; v.add_child(g)
+	var v := VBoxContainer.new(); var cols := columns()
+	v.add_child(UI.label("  Start with", 15, UI.SUB, true)); var g := GridContainer.new(); g.columns = cols; g.set_meta("cell", true); v.add_child(g)
 	for s in SHAPES: g.add_child(shell.tile(s, shell.shape_picture(s), shell.start_making.bind(s)))
 	var mine := Ops.files(DIR).filter(func(f): return f.get_extension() == "tscn" and ClassDB.is_parent_class(Ops.scene_kind(f)[0], "Node3D"))
 	if mine:
-		v.add_child(UI.label("  Or change one you have", 15, UI.SUB, true)); var h := GridContainer.new(); h.columns = cols; v.add_child(h)
+		v.add_child(UI.label("  Or change one you have", 15, UI.SUB, true)); var h := GridContainer.new(); h.columns = cols; h.set_meta("cell", true); v.add_child(h)
 		for f in mine: h.add_child(shell.tile(Ops.title(f), shell.picture(f), shell.edit_made.bind(f)))
 	page("Make a 3D object", Callable(), [], UI.scroll(v))
 

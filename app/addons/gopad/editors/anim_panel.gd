@@ -26,11 +26,14 @@ func home() -> void:
 		var holder: Node = ed.node.get_parent() if ed.node != shell.root() else ed.node
 		v.add_child(UI.row([c, UI.button("Copy line", "copy", func(): DisplayServer.clipboard_set(code); shell.toast("Copied"), "fill")]))
 		v.add_child(UI.label("Put this line in the script of %s, where it should start." % holder.name, 14, UI.SUB))
+		if UI.phone: v.get_child(-1).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	page("Animations", Callable(), [UI.button("New", "plus", new_page, "main")], UI.scroll(v))
 
 func part(t: String) -> Label: return UI.label(t, 15, UI.SUB, true)
 func wide_row(kids: Array) -> Control:
-	for k in kids: k.size_flags_horizontal = SIZE_EXPAND_FILL
+	for k in kids:
+		k.size_flags_horizontal = SIZE_EXPAND_FILL
+		if UI.phone and not UI.wide and k is Button: k.icon = null
 	return UI.row(kids)
 func number(label: String, v: float, step: float, low: float, cb: Callable) -> Control:
 	var n := Num.new(); n.step = step; n.low = low; n.setup(label); n.show_value(v); n.changed.connect(cb); return n

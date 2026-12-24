@@ -6,7 +6,7 @@ const UI := preload("res://addons/gopad/ui.gd")
 const SWATCHES := ["ef5b45", "e59a5c", "ffc93c", "74b84a", "3d8062", "4fa8d8", "8f86d8", "d8647f", "f4f1ec", "55535c"] # quick ones; "Any color" opens the full picker
 
 static func tools(v: Control, done: Callable) -> Array:
-	var kids := []; var n: int = v.picks.size(); var tight: bool = v.size.x < 1080 * UI.S # icons only when there is little room
+	var kids := []; var n: int = v.picks.size(); var tight: bool = v.size.x < 1080 * UI.S or UI.phone # icons only when there is little room
 	if v.shape == null: kids.append(UI.label("  Tap the part to reshape  ", 16, UI.INK, true))
 	elif v.cutting:
 		var small: bool = v.size.x < 800 * UI.S; var spots: int = v.trail.size()

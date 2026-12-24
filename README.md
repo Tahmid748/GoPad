@@ -9,14 +9,14 @@ The source is free to build and sideload. A paid App Store version is planned fo
 ## Try it
 
 1. Get [Godot 4.8](https://godotengine.org/download) (standard version).
-2. Run `launcher\build.cmd` to build **GoPad iPad Mode.exe**. It uses the compiler that comes with Windows.
-3. Open the EXE. It looks for Godot next to this folder, in a nearby `Engine` folder, in the `GODOT` environment variable and in `PATH`. If it finds none, it asks once.
+2. Run `launcher\build.cmd` to build **GoPad iPad Mode.exe** and **GoPad iPhone Mode.exe**. It uses the compiler that comes with Windows.
+3. Open either EXE. It looks for Godot in this folder and the ones above it, in an `Engine` folder in any of those, in the `GODOT` environment variable and in `PATH`. If it finds none, it asks once.
 
-To open GoPad without the iPad, open `app` in Godot.
+To open GoPad without the iPad or iPhone, open `app` in Godot.
 
 ## Projects
 
-Open the drop-down at the top and tap **Projects**. New projects go in `Documents\GoPad`. Each is a normal Godot project with its own copy of GoPad in `addons/gopad`, updated whenever GoPad opens it. The EXE starts on this screen. **Open from this PC** brings in a project made elsewhere, as a copy if you like.
+Open the drop-down at the top and tap **Projects**. New projects go in `Documents\GoPad`. Each is a normal Godot project with its own copy of GoPad in `addons/gopad`, updated whenever GoPad opens it. The EXEs start on this screen. **Open from this PC** brings in a project made elsewhere, as a copy if you like.
 
 ## iPad Mode
 
@@ -36,7 +36,22 @@ The bar above the iPad picks the model and size, rotates it, and switches to you
 
 **What it can't tell you:** speed, memory use, Pencil feel, and how iPadOS itself behaves. Check those on a real iPad.
 
-To add an iPad model, add a line to `app/addons/gopad/ipad/devices.json`.
+To add an iPad or iPhone model, add a line to `app/addons/gopad/ipad/devices.json`.
+
+## iPhone Mode
+
+The same as iPad Mode, with iPhones: same mouse controls, same bar above it. It starts upright at 200%, because a real-size iPhone is tiny on a monitor. The rotate button turns it, and both ways up have their own layout.
+
+GoPad picks the layout from the space it has, so a real iPhone, iPhone Mode and a very narrow window all get the phone one. iPads keep theirs.
+
+| | Upright | Sideways |
+|---|---|---|
+| Undo, + | At the bottom, near your thumbs | Undo at the top, + at the bottom |
+| Tools for the selected object | A bar with a word under each picture. Slide it if there are more | The same |
+| Settings | A sheet from below | A panel on the right |
+| Code | Status line under the top bar, sliding row of symbols | One row above the keyboard, to leave room for code |
+
+Buttons stay clear of the Dynamic Island, the notch and the home bar.
 
 ## Make, paint and animate
 
@@ -97,9 +112,9 @@ To add a block, add a line to `app/addons/gopad/block_list.gd`. That line puts i
 | `model/` | Reshape, the built-in modeller. See [MODELLER.md](MODELLER.md) |
 | `game_box.gd`, `live.gd` | Embeds the running game; sends level and script changes to it |
 | `ui.gd` | Colors, icons and shared controls |
-| `ipad/` | iPad Mode: frame, keyboard, and the helper that runs inside the game |
+| `ipad/` | iPad and iPhone Mode: frame, keyboard, and the helper that runs inside the game |
 
-`launcher/` holds the EXE's source. `app/tools/` holds the tests and the script that generates the sample level. `prototype/` is the older web mock-up.
+`launcher/` holds the source of both EXEs. `app/tools/` holds the tests and the script that generates the sample level. `prototype/` is the older web mock-up.
 
 ## Test
 
@@ -112,6 +127,7 @@ AT=100,100 sh app/tools/run_test.sh --gopad-ipad --gopad-screen=0 --files
 AT=100,100 sh app/tools/run_test.sh --gopad-ipad --gopad-screen=0 --projects
 AT=100,100 sh app/tools/run_test.sh --gopad-ipad --gopad-screen=0 --blocks
 # also: --model --make --paint --paint2 --animation --animation2 --frames --tiles --points --collision --collide --start --settings --settings_all --predict "--model --cuts"
+AT=100,100 sh app/tools/run_test.sh --gopad-iphone --gopad-screen=0 --iphone # also: --iphone2 "--iphone --play"
 "$GODOT" --headless --path app -s res://tools/test_blocks.gd
 # also: test_nodes.gd test_shape.gd test_unwrap.gd
 ```

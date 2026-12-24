@@ -16,6 +16,16 @@ static var cache := {}
 static var soft_keyboard := 0.0 # height of iPad Mode's keyboard, in points
 
 static var home_bar := 0.0 # space iPad Mode's home bar needs, in points
+static var phone := false # a screen the size of an iPhone. The shell works it out from the space there is
+static var wide := false # a phone held sideways
+static var edges := [0.0, 0.0, 0.0] # left, top, right: what iPhone Mode's Dynamic Island needs, in points
+
+# Left, top and right edges that a phone's island and round corners take.
+static func safe_edges(c: Control) -> Array:
+	if not phone or not OS.has_feature("ios"): return edges
+	var k := c.get_viewport().get_final_transform().get_scale(); var r := DisplayServer.get_display_safe_area(); return [r.position.x / k.x, r.position.y / k.y, (DisplayServer.screen_get_size().x - r.end.x) / k.x]
+static func tile_size() -> Vector2: return Vector2(100, 112) if phone else Vector2(120, 122)
+static func columns(room: float, least := 2, most := 99) -> int: return clampi(int((room + 6 * S) / ((tile_size().x + 6) * S)), least, most)
 
 static func safe_bottom(c: Control) -> float:
 	if home_bar > 0.0 or not OS.has_feature("ios"): return home_bar
@@ -134,6 +144,29 @@ static func style(b: Button, kind: String) -> void:
 		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.custom_minimum_size = Vector2(84, 76) * S
+
+# Something wider than the screen slides sideways under a finger.
+static func slide(child: Control) -> ScrollContainer:
+	var s := ScrollContainer.new(); s.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL; s.scroll_deadzone = int(10 * S); s.add_child(child); child.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for b in child.find_children("*", "BaseButton", true, false): b.mouse_filter = Control.MOUSE_FILTER_PASS
+	return s
+# On a phone, a row that doesn't fit slides, and its Done or close button stays where it is.
+static func squeeze(r: Control, room: float) -> void:
+	if not phone or not r is HBoxContainer or r.get_combined_minimum_size().x <= room: return
+	var kids := r.get_children(); var last: Control = kids[-1]
+	var stays: bool = last is Button and (last.text == "Done" or last.has_meta("stay")); var inner := HBoxContainer.new()
+	if stays: kids.pop_back()
+	if stays and last.text == "Done" and last.icon: last.text = ""; last.tooltip_text = "Done"; last.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	for k in kids: r.remove_child(k); inner.add_child(k)
+	var s := slide(inner); r.add_child(s); r.move_child(s, 0)
+# How buttons look in a phone's bar: the picture on top, a small word below.
+static func small(b: Button) -> Button:
+	if b.text == "": b.text = b.tooltip_text
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER; b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP; b.add_theme_font_size_override("font_size", int(10.5 * S)); b.add_theme_constant_override("h_separation", 0)
+	b.custom_minimum_size = Vector2(44, 50) * S
+	for st in ["normal", "hover", "pressed", "disabled", "hover_pressed"]: var x: StyleBox = (b.get_theme_stylebox(st) if b.has_theme_stylebox_override(st) else box({"normal": Color(0, 0, 0, 0), "hover": FIELD, "pressed": FIELD2, "disabled": Color(0, 0, 0, 0), "hover_pressed": FIELD2}[st])).duplicate(); x.content_margin_left = 1; x.content_margin_right = 1; x.content_margin_top = 4 * S; x.content_margin_bottom = 3 * S; b.add_theme_stylebox_override(st, x)
+	return b
 
 static func label(text: String, size := 16, color := INK, bold := false) -> Label:
 	var l := Label.new()
