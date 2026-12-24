@@ -25,6 +25,16 @@ index 9e5e2f7..55a5118 100644
  	_FORCE_INLINE_ bool is_editor_hint() const { return editor_hint; }
  
  	_FORCE_INLINE_ void set_project_manager_hint(bool p_enabled) { project_manager_hint = p_enabled; }
+diff --git a/drivers/apple_embedded/bridging_header_apple_embedded.h b/drivers/apple_embedded/bridging_header_apple_embedded.h
+index adb730a..fd3e30d 100644
+--- a/drivers/apple_embedded/bridging_header_apple_embedded.h
++++ b/drivers/apple_embedded/bridging_header_apple_embedded.h
+@@ -34,4 +34,5 @@
+ #import "drivers/apple_embedded/godot_app_delegate_service_apple_embedded.h"
+ #import "drivers/apple_embedded/godot_view_apple_embedded.h"
+ #import "drivers/apple_embedded/godot_view_controller.h"
++#import "platform/ios/gopad.h"
+ // IWYU pragma: end_exports.
 diff --git a/drivers/apple_embedded/godot_app_delegate_service_apple_embedded.mm b/drivers/apple_embedded/godot_app_delegate_service_apple_embedded.mm
 index c326680..6baa1eb 100644
 --- a/drivers/apple_embedded/godot_app_delegate_service_apple_embedded.mm
@@ -362,17 +372,6 @@ index a1352e6..9840e6b 100644
  	}
  	{
  		window_vsync_mode = DisplayServerEnums::VSyncMode(int(GLOBAL_DEF_BASIC("display/window/vsync/vsync_mode", DisplayServerEnums::VSyncMode::VSYNC_ENABLED)));
-diff --git a/platform/ios/bridging_header_ios.h b/platform/ios/bridging_header_ios.h
-index dd9db76..a62aeb5 100644
---- a/platform/ios/bridging_header_ios.h
-+++ b/platform/ios/bridging_header_ios.h
-@@ -31,5 +31,6 @@
- #pragma once
- 
- #import "godot_app_delegate_ios.h"
-+#import "gopad.h"
- 
- #import "drivers/apple_embedded/bridging_header_apple_embedded.h"
 diff --git a/platform/ios/main_ios.mm b/platform/ios/main_ios.mm
 index db53b27..e23db7a 100644
 --- a/platform/ios/main_ios.mm
