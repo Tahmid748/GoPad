@@ -97,6 +97,21 @@ func at(n: Node) -> Vector2:
 	return g.viewport_3d.cam.unproject_position(g.viewport_3d.bounds(n).get_center())
 
 
+# Waits until Godot has looked through the files and stays quiet. A tap before that can get lost.
+# Ends on process_frame, not inside the timer's own signal: saving a scene there runs the main loop
+# again, which frees the timer twice and crashes Godot.
+func settle(quiet := .3) -> void:
+	var files := EditorInterface.get_resource_filesystem()
+	var give_up := Time.get_ticks_msec() + 10000
+	var since := Time.get_ticks_msec()
+	while Time.get_ticks_msec() < give_up:
+		await wait(4)
+		if files.is_scanning():
+			since = Time.get_ticks_msec()
+		elif Time.get_ticks_msec() - since > quiet * 1000:
+			return
+
+
 func run(shell: Control) -> void:
 	g = shell
 	w = g.get_window()
@@ -110,6 +125,7 @@ func run(shell: Control) -> void:
 	)
 	OS.low_processor_usage_mode = false
 	await wait(60)
+	await settle(1.0)
 	w.gui_embed_subwindows = true  # with separate windows, Godot ignores simulated hovering
 	if g.frame:
 		await run_ipad()

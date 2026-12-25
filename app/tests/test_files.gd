@@ -52,16 +52,6 @@ func name_it(text: String, button: String) -> void:
 	await wait(10)
 
 
-# Ends on process_frame, not inside the timer's own signal: saving a scene there runs the main loop again, which frees the timer twice and crashes Godot.
-func settle() -> void:
-	for i in 40:
-		await wait(4)
-		if not EditorInterface.get_resource_filesystem().is_scanning():
-			await g.get_tree().create_timer(.3).timeout
-			await wait(1)
-			return
-
-
 func run_ipad() -> void:
 	g.frame.index = 1
 	g.frame.arrange()

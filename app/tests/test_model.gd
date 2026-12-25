@@ -20,7 +20,7 @@ func face_to(d: Vector3) -> int:
 	return -1
 
 
-func settle() -> void:
+func settle_model() -> void:
 	await g.get_tree().create_timer(.3).timeout
 
 
@@ -33,7 +33,7 @@ func on_face(i: int) -> Vector2:
 
 
 func pull(k: String, metres: float) -> void:
-	await settle()
+	await settle_model()
 	var a: Dictionary = g.model_viewport.arrows()[k]
 	await drag(p2(a.at), p2(a.at + a.pull * metres))
 
@@ -120,7 +120,7 @@ func run(shell: Control) -> void:
 	await shot(tag + "4_pulling")
 	ok("shape follows the finger", is_equal_approx(tall(), 1.8), tall())
 	mouse(p2(a.at + a.pull * .8), false)
-	await settle()
+	await settle_model()
 	ok("camera makes room for arrows", v.fits())
 	ok(
 		"pull adds walls",
@@ -156,7 +156,7 @@ func run(shell: Control) -> void:
 	await wait(3)
 	ok("dragging back makes no change", mid != kept and m.mesh == kept, [mid, m.mesh])
 	await hit_b(tool_b("Move"))
-	await settle()
+	await settle_model()
 	ok("Move has three arrows", v.arrows().size() == 3 and v.fits(), v.arrows().keys())
 	await shot(tag + "5_move")
 	await pull("across", .3)
@@ -191,7 +191,7 @@ func run(shell: Control) -> void:
 		m.mesh.get_aabb().size.length() > before.length() + .1,
 		[before, m.mesh.get_aabb().size]
 	)
-	await settle()
+	await settle_model()
 	await shot(tag + "6_shape")
 	await pull("out", -5)
 	ok(
@@ -327,7 +327,7 @@ func run(shell: Control) -> void:
 # Builds a chair on one leg from a cube, using every face tool.
 func use(t: String) -> void:
 	await hit_b(tool_b(t))
-	await settle()
+	await settle_model()
 
 
 func tool_b(t: String) -> Button:
@@ -342,7 +342,7 @@ func only(i: int) -> void:
 	g.model_viewport.redraw()
 	g.model_viewport.make_room()
 	g.model_viewport.changed.emit()
-	await settle()
+	await settle_model()
 
 
 func chair(tag: String) -> void:
@@ -353,7 +353,7 @@ func chair(tag: String) -> void:
 	g.sel.position = Vector3(1, 2, 4)
 	var v: Control = g.model_viewport
 	g.reshape()
-	await settle()
+	await settle_model()
 	var m: MeshInstance3D = v.sel
 	await click(on_face(face_to(Vector3.UP)))
 	var top: int = v.picks[0]
@@ -511,7 +511,7 @@ func cuts(tag: String) -> void:
 	await wait()
 	g.sel.position = Vector3(1, 2, 4)
 	g.reshape()
-	await settle()
+	await settle_model()
 	var v: Control = g.model_viewport
 	var m: MeshInstance3D = v.sel
 	var first := m.mesh
@@ -627,7 +627,7 @@ func cuts(tag: String) -> void:
 		),
 		[n, v.shape.points.size(), v.picks]
 	)
-	await settle()
+	await settle_model()
 	await shot(tag + "cut_6_ring")
 	g.undo()
 	await wait()
@@ -638,7 +638,7 @@ func cuts(tag: String) -> void:
 		"Add point adds just one",
 		v.shape.points.size() == n + 1 and v.picks.size() == 1 and v.kind == "point"
 	)
-	await settle()
+	await settle_model()
 	var y: float = v.shape.points[v.picks[0]].y
 	await pull("up", .2)
 	ok("and it can be moved", v.shape.points[v.picks[0]].y > y + .1)
@@ -668,7 +668,7 @@ func connects(tag: String) -> void:
 	await wait()
 	g.sel.position = Vector3(1, 2, 4)
 	g.reshape()
-	await settle()
+	await settle_model()
 	var v: Control = g.model_viewport
 	for d in [Vector3.BACK, Vector3.FORWARD]:
 		await only(face_to(d))
@@ -715,7 +715,7 @@ func connects(tag: String) -> void:
 	g.reshape()
 	await wait(4)
 	await hit_b(find("Points", v.kinds))
-	await settle()
+	await settle_model()
 
 
 func at3(x: float, y: float, z: float) -> Vector2:
@@ -748,7 +748,7 @@ func draws(tag: String) -> void:
 	await wait()
 	g.sel.position = Vector3(1, 2, 4)
 	g.reshape()
-	await settle()
+	await settle_model()
 	var v: Control = g.model_viewport
 	v.yaw = .5
 	v.tilt = .6
@@ -760,7 +760,7 @@ func draws(tag: String) -> void:
 	await shot(tag + "draw_0_empty")
 	for p in [[-.3, .5, -.3], [.3, .5, -.3], [.3, .5, .3]]:
 		await click(at3(p[0], p[1], p[2]))
-		await settle()
+		await settle_model()
 	ok(
 		"taps lay a line on the grid",
 		v.trail.size() == 3 and v.trail[1].at.is_equal_approx(Vector3(.3, .5, -.3)),
@@ -772,9 +772,9 @@ func draws(tag: String) -> void:
 	await wait()
 	ok("undo takes back one point", v.trail.size() == 2 and v.shape.faces.size() == 6)
 	await click(at3(.3, .5, .3))
-	await settle()
+	await settle_model()
 	await click(at3(-.3, .5, -.3))
-	await settle()
+	await settle_model()
 	ok(
 		"tapping the first point closes it",
 		v.shape.faces.size() == 8 and v.shape.is_closed() and v.trail.is_empty(),
@@ -805,9 +805,9 @@ func draws(tag: String) -> void:
 	await hit_b(tool_b("Cut"))
 	ok("Draw is remembered", v.drawing)
 	await click(at3(0, .5, .1))
-	await settle()
+	await settle_model()
 	await click(at3(.2, 0, .5))
-	await settle()
+	await settle_model()
 	ok("a line may go over an edge", v.trail.size() == 2)
 	await shot(tag + "draw_3_over")
 	await hit_b(tool_b("Cut"))
@@ -824,7 +824,7 @@ func draws(tag: String) -> void:
 	await trace(ring)
 	await shot(tag + "draw_4_freehand")
 	mouse(ring[-1], false)
-	await settle()
+	await settle_model()
 	ok(
 		"a freehand loop cuts by itself",
 		(
@@ -847,7 +847,7 @@ func draws(tag: String) -> void:
 	await hit_b(tool_b("Cut"))
 	await trace([at3(-.4, .3, .5), at3(-.1, -.2, .5), at3(.2, .2, .5), at3(.4, -.1, .5)])
 	mouse(at3(.4, -.1, .5), false)
-	await settle()
+	await settle_model()
 	ok(
 		"a freehand line waits for Cut",
 		v.trail.size() >= 4 and v.shape.faces.size() == 6,
@@ -863,7 +863,7 @@ func draws(tag: String) -> void:
 	ok("back to swiping", not v.drawing)
 	await hit_b(find("Finish cutting", g.bar))
 	await hit_b(find("Points", v.kinds))
-	await settle()
+	await settle_model()
 
 
 func edge_pulls(tag: String) -> void:
@@ -875,7 +875,7 @@ func edge_pulls(tag: String) -> void:
 	await wait()
 	g.sel.position = Vector3(1, 2, 4)
 	g.reshape()
-	await settle()
+	await settle_model()
 	var v: Control = g.model_viewport
 	v.yaw = .5
 	v.tilt = .5
@@ -942,14 +942,14 @@ func edge_pulls(tag: String) -> void:
 	)
 	await shot(tag + "edge_4_thick")
 	await hit_b(find("Points", v.kinds))
-	await settle()
+	await settle_model()
 
 
 func only2(p: Array) -> void:
 	g.model_viewport.picks = p
 	g.model_viewport.redraw()
 	g.model_viewport.changed.emit()
-	await settle()
+	await settle_model()
 
 
 # A ramp becomes a house: walls pulled down from below, ridge moved to the middle.
@@ -960,7 +960,7 @@ func house(tag: String) -> void:
 	await wait()
 	g.sel.position = Vector3(1, 2, 4)
 	g.reshape()
-	await settle()
+	await settle_model()
 	var v: Control = g.model_viewport
 	var m: MeshInstance3D = v.sel
 	await hit_b(find("Edges", v.kinds))
@@ -973,7 +973,7 @@ func house(tag: String) -> void:
 	)
 	await click(p2(spot + Vector2(0, -12 * v.UI.scale)))
 	ok("tapping near an edge picks it", v.picks == [ridge], [v.picks, ridge])
-	await settle()
+	await settle_model()
 	await shot(tag + "house_2_ridge")
 	ok(
 		"an edge gets Pull, Move, Turn, Resize",
@@ -1007,7 +1007,7 @@ func house(tag: String) -> void:
 			seen = i
 	await click(p2(v.cam.unproject_position(m.global_transform * v.shape.points[seen])))
 	ok("tap picks a point", v.picks == [seen], [v.picks, seen])
-	await settle()
+	await settle_model()
 	ok("one point only moves", tool_b("Turn") == null and tool_b("Move") != null)
 	var y: float = v.shape.points[seen].y
 	await pull("up", .3)
@@ -1047,7 +1047,7 @@ func finish(tag: String) -> void:
 	var solid: CollisionShape3D = n.get_node("Collision")
 	var old := solid.shape
 	g.reshape()
-	await settle()
+	await settle_model()
 	var v: Control = g.model_viewport
 	await shot(tag + "finish_1_bar")
 	await hit_b(tool_b("Snap"))
@@ -1061,7 +1061,7 @@ func finish(tag: String) -> void:
 		is_equal_approx(v.sel.mesh.get_aabb().size.x, 2.0) and v.shape.is_closed(),
 		v.sel.mesh.get_aabb()
 	)
-	await settle()
+	await settle_model()
 	await shot(tag + "finish_2_mirror")
 	ok(
 		"collision follows the shape",

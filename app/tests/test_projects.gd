@@ -25,7 +25,7 @@ func run_ipad() -> void:
 		return
 	g.frame.index = 3
 	g.frame.arrange()
-	await wait(6)
+	await settle()
 	var home: String = ProjectStore.home()
 	ok(
 		"test uses its own folder",
