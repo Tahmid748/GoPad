@@ -15,6 +15,7 @@ const Targets := preload("res://addons/gopad/export/export_targets.gd")
 const ProjectStore := preload("res://addons/gopad/project_manager/project_store.gd")
 const Loading := preload("res://addons/gopad/gui/loading_screen.gd")
 const Row := preload("res://addons/gopad/inspector/property_row.gd")
+const BIG_ICON := "icons/icon_1024x1024"
 const ICON := "application/config/icon"
 const VERSION := "application/config/version"
 
@@ -279,6 +280,10 @@ func make(target: String) -> void:
 		values["package/unique_name"] = Targets.app_id(name)
 	if values.get("application/app_store_team_id", "") == "":
 		values["application/app_store_team_id"] = "ABCDE12345"  # Chosen in Xcode, but Godot wants one.
+	var no_icon: bool = ProjectSettings.get_setting(ICON, "") == ""
+	if target == "xcode" and no_icon and values.get(BIG_ICON, "") == "":
+		values[BIG_ICON] = Share.folder().path_join("icon.png")  # Xcode has to have one.
+		app_icon().save_png(values[BIG_ICON])
 	shell.exporters.notices = Targets.licenses() if target == "android" else ""
 	var why: String = shell.exporters.export(t.system, values, made)
 	over.done()
@@ -310,6 +315,7 @@ func make(target: String) -> void:
 			return Targets.bundle(folder, out, "" if target == "web" else name)
 		why = await run("Packing " + name, job)
 	Archive.remove(folder)
+	DirAccess.remove_absolute(Share.folder().path_join("icon.png"))
 	if why == "":
 		finished(out, target_page.bind(target))
 	else:

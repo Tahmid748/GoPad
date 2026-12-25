@@ -15,7 +15,7 @@ SDK=iphoneos
 rm -rf "$OUT"
 mkdir -p "$OUT" "$WORK"
 if [ ! -f "$WORK/ios.zip" ]; then
-	curl -sSfL --retry 3 -o "$WORK/godot.zip" "${FROM}_macos.universal.zip"
+	curl -sSfL --retry 3 -o "$WORK/godot.zip" "${FROM}_macos.$(uname -m).zip"
 	unzip -q "$WORK/godot.zip" -d "$WORK"
 	curl -sSfL --retry 3 -o "$WORK/templates.tpz" "${FROM}_export_templates.tpz"
 	unzip -qjo "$WORK/templates.tpz" templates/ios.zip -d "$WORK"
@@ -23,6 +23,7 @@ if [ ! -f "$WORK/ios.zip" ]; then
 fi
 cp -r player "$OUT/project"
 sed -i.bak "s|custom_template/release=.*|custom_template/release=\"$WORK/ios.zip\"|" "$OUT/project/export_presets.cfg"
+echo "icons/icon_1024x1024=\"$PWD/icon.png\"" >>"$OUT/project/export_presets.cfg"
 mkdir "$OUT/xcode"
 "$WORK/Godot.app/Contents/MacOS/Godot" --headless --path "$OUT/project" --export-release iOS "$OUT/xcode/Player.ipa"
 xcodebuild -project "$OUT/xcode/Player.xcodeproj" -scheme Player -sdk $SDK -configuration Release \
