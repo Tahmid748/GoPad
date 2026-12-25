@@ -129,7 +129,7 @@ if __name__ == "__main__":
     fade = '<linearGradient id="f" gradientUnits="userSpaceOnUse" x1="0" y1="1072" x2="0" y2="1122"><stop stop-color="#fff"/><stop offset="1" stop-color="#6b6b6b"/></linearGradient><mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="1600" height="1400"><path d="M0 0H1600V1400H0Z" fill="url(#f)"/></mask>'
     save("logo", 1520, 1090, '<g transform="translate(-40 -245)">' + fade + swarm() + f'<g mask="url(#m)">{gator()}</g>' + word(208, 1196, 19) + "</g>")
     name = word(8, 150, 19, 10); save("name", 1210, 210, name, back=False)
-    app = os.path.join(here, "../../app/addons/gopad/pictures"); res = os.path.join(here, "../../android/app/src/main/res/drawable")
+    app = os.path.join(here, "../../app/addons/gopad/icons"); res = os.path.join(here, "../../platform/android/app/src/main/res/drawable")
     save("icon", 1024, 1024, head, app, False, size=' width="1024" height="1024"'); save("name", 1210, 210, name, app, False, ' width="1210" height="210"')
     write = lambda f, t: open(os.path.join(res, f), "w", newline="\n").write(t)
     write("logo.xml", android(120, 120, head, f'<path android:fillColor="{NAVY}" android:pathData="M120 0H904A120 120 0 0 1 1024 120V904A120 120 0 0 1 904 1024H120A120 120 0 0 1 0 904V120A120 120 0 0 1 120 0Z"/>\n'))
@@ -140,4 +140,4 @@ if __name__ == "__main__":
         from PIL import Image
         for f, w, h in (("icon.svg", 1024, 1024), ("logo.svg", 1520, 1090), ("preview.html", 1880, 980)):
             subprocess.run([sys.argv[sys.argv.index("--png") + 1], "--headless", "--disable-gpu", "--hide-scrollbars", "--mute-audio", "--allow-file-access-from-files", "--user-data-dir=" + os.path.join(out, ".browser"), f"--window-size={w},{h}", "--screenshot=" + os.path.join(out, f.split(".")[0] + ".png"), "file:///" + os.path.join(out, f).replace("\\", "/")], check=True, stderr=subprocess.DEVNULL)
-        im = Image.open(os.path.join(out, "icon.png")).convert("RGB"); im.save(os.path.join(here, "../../ios/icon.png")); im.resize((144, 144), Image.LANCZOS).save(os.path.join(res, "../mipmap-xxhdpi/icon.png"))
+        im = Image.open(os.path.join(out, "icon.png")).convert("RGB"); im.save(os.path.join(here, "../../platform/ios/icon.png")); im.resize((144, 144), Image.LANCZOS).save(os.path.join(res, "../mipmap-xxhdpi/icon.png"))

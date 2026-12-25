@@ -81,15 +81,15 @@ The bar above the iPad picks the model and size, rotates it, and switches to you
 
 **What it can't tell you:** speed, memory use, Pencil feel, and how iPadOS itself behaves. Check those on a real iPad.
 
-To add an iPad or iPhone model, add a line to `app/addons/gopad/ipad/devices.json`.
+To add an iPad or iPhone model, add a line to `app/addons/gopad/simulator/devices.json`.
 
 The iPhone starts upright at 200%, because a real-size iPhone is tiny on a monitor.
 
-To try Play the way the apps do it, build Godot with the patch and run `sh app/tools/run_test.sh --gopad-window=100,100,1180,834 --gopad-inside --inside` with `GODOT` set to it.
+To try Play the way the apps do it, build Godot with the patch and run `sh app/tests/run_test.sh --gopad-window=100,100,1180,834 --gopad-inside --inside` with `GODOT` set to it.
 
 ## Add to it
 
-- **A block:** add a line to `app/addons/gopad/block_list.gd`. That line puts it in the tray and recognises it in existing scripts.
+- **A block:** add a line to `app/addons/gopad/script/blocks/block_library.gd`. That line puts it in the tray and recognises it in existing scripts.
 - **A node editor:** extend `editors/editor.gd` and add a line to `editors/list.gd`.
 
 ## Where things are
@@ -122,15 +122,15 @@ To try Play the way the apps do it, build Godot with the patch and run `sh app/t
 From Git Bash. Set `GODOT` to your Godot console EXE first. Tests send simulated input to GoPad Engine's own window and don't take over your mouse. They run on a temporary copy, so your level is safe, and play no sound. Set `RUN` to a different name for each run if you run several at once.
 
 ```sh
-AT=100,100 sh app/tools/run_test.sh --gopad-window=100,100,1180,900
-AT=100,100 sh app/tools/run_test.sh --gopad-ipad --gopad-screen=0
-AT=100,100 sh app/tools/run_test.sh --gopad-ipad --gopad-screen=0 --files
-AT=100,100 sh app/tools/run_test.sh --gopad-ipad --gopad-screen=0 --projects
-AT=100,100 sh app/tools/run_test.sh --gopad-ipad --gopad-screen=0 --blocks
+AT=100,100 sh app/tests/run_test.sh --gopad-window=100,100,1180,900
+AT=100,100 sh app/tests/run_test.sh --gopad-ipad --gopad-screen=0
+AT=100,100 sh app/tests/run_test.sh --gopad-ipad --gopad-screen=0 --files
+AT=100,100 sh app/tests/run_test.sh --gopad-ipad --gopad-screen=0 --projects
+AT=100,100 sh app/tests/run_test.sh --gopad-ipad --gopad-screen=0 --blocks
 # also: --model --make --paint --paint2 --animation --animation2 --frames --tiles --points --collision --collide --start --settings --settings_all --predict --mistake --console --device "--model --cuts"
 # random taps, drags and typing for 42 seconds, on iPad or iPhone: "--monkey --seed=1" (the same number picks the same device and taps)
-AT=100,100 sh app/tools/run_test.sh --gopad-iphone --gopad-screen=0 --iphone # also: --iphone2 "--iphone --play"
-"$GODOT" --headless --path app -s res://tools/test_blocks.gd
+AT=100,100 sh app/tests/run_test.sh --gopad-iphone --gopad-screen=0 --iphone # also: --iphone2 "--iphone --play"
+"$GODOT" --headless --path app -s res://tests/test_blocks.gd
 # also: test_nodes.gd test_shape.gd test_unwrap.gd
 ```
 

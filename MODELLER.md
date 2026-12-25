@@ -112,7 +112,7 @@ Passed on the PC on 2026-12-23, as separate automated checks: reshaping in iPad 
 - **Touch:** simulated taps and drags through the existing `run_test.sh`, in a window and in iPad Mode.
 - **Speed:** a 2,000-face shape should update within 16 ms during a drag on the PC. If it can't, bake only the changed faces, then consider moving `shape.gd` and `ops.gd` to C++. The real limit is set on an iPad.
 
-Run the shape tests without a window: `Godot --headless --path app --script res://tools/test_shape.gd`
+Run the shape tests without a window: `Godot --headless --path app --script res://tests/test_shape.gd`
 
 Run the touch tests by adding `--model` to any `run_test.sh` command in `DEVELOPING.md`. Tests play no sound. `RUN=3d` in front keeps a run apart from another one going on at the same time.
 
@@ -163,6 +163,6 @@ Select an object, tap **Paint**, drag a finger over it. A finger beside it looks
 | `paint_tips.gd` | Round stamps and patterns |
 | `paint_sheet.gd` | Picture files, undo, clearing away |
 
-**Tests:** `res://tools/test_unwrap.gd` without a window, `--paint` and `--paint2` with `run_test.sh`.
+**Tests:** `res://tests/test_unwrap.gd` without a window, `--paint` and `--paint2` with `run_test.sh`.
 
 **Limits:** bumps and other extra textures on imported models are dropped, because they were laid out for the old picture. Objects with their own shader, animated shapes, and parts that belong to another file (player, slimes) can't be painted. If a small part is in front of a large flat face, paint can reach a little behind it.

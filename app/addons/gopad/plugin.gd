@@ -2,6 +2,8 @@
 extends EditorPlugin
 
 const HELPER := "GoPadPlay"
+const HELPER_PATH := "res://addons/gopad/run/game_helper.gd"
+
 var shell: Control
 var frame: Control
 
@@ -9,13 +11,13 @@ var frame: Control
 func _enter_tree() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
-	if not ProjectSettings.has_setting("autoload/" + HELPER):
-		add_autoload_singleton(HELPER, "res://addons/gopad/ipad/game.gd")
-	shell = preload("res://addons/gopad/shell.gd").new()
+	if ProjectSettings.get_setting("autoload/" + HELPER, "") != "*" + HELPER_PATH:
+		add_autoload_singleton(HELPER, HELPER_PATH)
+	shell = preload("res://addons/gopad/editor_shell.gd").new()
 	shell.plugin = self
 	var matches := func(a): return a.begins_with("--gopad-ipad") or a.begins_with("--gopad-iphone")
 	if Array(OS.get_cmdline_user_args()).any(matches):
-		frame = preload("res://addons/gopad/ipad/frame.gd").new()
+		frame = preload("res://addons/gopad/simulator/device_frame.gd").new()
 		EditorInterface.get_base_control().add_child(frame)
 		frame.host(shell)
 	else:

@@ -467,7 +467,7 @@ func level() -> void:
 	tc.set_anchors_preset(Control.PRESET_FULL_RECT)
 	tc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tc.set_meta("_edit_lock_", true)
-	var ready_ones: Node = load("res://tools/test_level.tscn").instantiate()
+	var ready_ones: Node = load("res://templates/island.tscn").instantiate()
 	for n in ["Stick", "Jump"]:
 		var t: Node = ready_ones.get_node("Screen/Touch controls/" + n).duplicate()
 		tc.add_child(t)

@@ -3,7 +3,7 @@ extends SceneTree
 # Godot --headless --path app -s res://tools/make_templates.gd
 # It overwrites app/templates and the objects listed here, so change them there only if you stop using this.
 
-const Stick := preload("res://addons/gopad/stick.gd")
+const Stick := preload("res://addons/gopad/scene/touch_controls_factory.gd")
 const OBJ := "res://objects/"
 const GRASS := Color("74b84a")
 const DIRT := Color("9a6b45")
@@ -737,7 +737,7 @@ func clouds(top: Node) -> void:
 
 # The Island sample gets the same stick, clouds and sound.
 func island_sample() -> void:
-	var f := "res://tools/test_level.tscn"
+	var f := "res://templates/island.tscn"
 	var top: Node = load(f).instantiate(PackedScene.GEN_EDIT_STATE_MAIN)
 	var t := top.get_node("Screen/Touch controls")
 	for n in ["Stick", "Jump"]:

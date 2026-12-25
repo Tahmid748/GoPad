@@ -5,7 +5,7 @@ Copyright (C) 2026 Gibnian.
 | Part | License |
 |---|---|
 | GoPad: everything not listed below | [GPL-3.0](LICENSE), version 3 only |
-| Parts that end up in games: `app/objects/`, `app/scripts/`, `app/island.tscn`, `app/tools/test_level.tscn`, `app/project.godot`, `app/addons/gopad/ipad/game.gd`, `app/addons/gopad/ipad/keyboard.gd` | [MIT](LICENSE-MIT) |
+| Parts that end up in games: `app/objects/`, `app/scripts/`, `app/island.tscn`, `app/templates/island.tscn`, `app/project.godot`, `app/addons/gopad/run/game_helper.gd`, `app/addons/gopad/run/onscreen_keyboard.gd` | [MIT](LICENSE-MIT) |
 
 ## Your games are yours
 

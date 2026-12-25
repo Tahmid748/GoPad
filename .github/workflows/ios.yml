@@ -41,11 +41,11 @@ jobs:
           pipx install scons
       - run: ccache --version && scons --version
       - name: Build
-        run: bash ios/build.sh ${{ matrix.what == 'sim' && 'sim' || '' }}
+        run: bash platform/ios/build.sh ${{ matrix.what == 'sim' && 'sim' || '' }}
       - name: What went wrong
         if: failure()
         run: >-
-          python3 ios/errors.py "Build" "error:|Error 1|[Uu]ndefined symbol|referenced from|ld: |SCons|not found" ios/out/build.log ios/out/link.log
+          python3 platform/ios/annotate_errors.py "Build" "error:|Error 1|[Uu]ndefined symbol|referenced from|ld: |SCons|not found" platform/ios/out/build.log platform/ios/out/link.log
       - uses: actions/cache/save@v6
         if: always()
         with:
@@ -55,24 +55,24 @@ jobs:
         if: matrix.what != 'sim'
         with:
           name: GoPad
-          path: ios/out/GoPad.ipa
+          path: platform/ios/out/GoPad.ipa
       - name: Open it in the simulator
         if: matrix.what == 'sim'
-        run: bash ios/try.sh
+        run: bash platform/ios/run_simulator.sh
       - name: iPad start
         if: always() && matrix.what == 'sim'
-        run: python3 ios/pictures.py iPad-projects iPad-loading
+        run: python3 platform/ios/annotate_screenshots.py iPad-projects iPad-loading
       - name: iPad running
         if: always() && matrix.what == 'sim'
-        run: python3 ios/pictures.py iPad-2 iPad-4
+        run: python3 platform/ios/annotate_screenshots.py iPad-2 iPad-4
       - name: iPhone start
         if: always() && matrix.what == 'sim'
-        run: python3 ios/pictures.py iPhone-projects iPhone-loading
+        run: python3 platform/ios/annotate_screenshots.py iPhone-projects iPhone-loading
       - name: iPhone running
         if: always() && matrix.what == 'sim'
-        run: python3 ios/pictures.py iPhone-2 iPhone-4
+        run: python3 platform/ios/annotate_screenshots.py iPhone-2 iPhone-4
       - uses: actions/upload-artifact@v7
         if: always() && matrix.what == 'sim'
         with:
           name: Simulator pictures
-          path: ios/out/shots
+          path: platform/ios/out/shots
