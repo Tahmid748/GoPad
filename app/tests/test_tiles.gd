@@ -1,6 +1,7 @@
 @tool
 extends "res://tests/test_frames.gd"
-# Tile layers: making tiles from a picture and painting with them. Run with --gopad-ipad --tiles.
+## Tile layers: making tiles from a picture and painting with them.
+## Run with --gopad-ipad --tiles.
 
 
 # 8 x 4 tiles of 16; the last three are empty

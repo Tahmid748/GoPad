@@ -1,6 +1,7 @@
 @tool
 extends "res://tests/test_files.gd"
-# Animating things. Run with --gopad-ipad --animation.
+## Animating things.
+## Run with --gopad-ipad --animation.
 
 
 func ed() -> Control:

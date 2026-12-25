@@ -1,6 +1,7 @@
 @tool
 extends "res://tests/test_gopad.gd"
-# Drives Reshape with simulated input. Add --model to any run_test.sh command to run this instead.
+## Drives Reshape with simulated input. Add --model to any run_test.sh command to run this
+## instead.
 
 
 func p2(p: Vector2) -> Vector2:
@@ -381,7 +382,7 @@ func chair(tag: String) -> void:
 	await wait()
 	await use("Resize")
 	var a: Dictionary = v.arrows().size
-	await drag(p2(a.at), p2(a.at + Vector2(20, 20) * v.UI.S))
+	await drag(p2(a.at), p2(a.at + Vector2(20, 20) * v.UI.scale))
 	ok(
 		"resize",
 		is_equal_approx(v.shape.area_of(v.shape.faces[top]).length(), .36 * 1.44),
@@ -391,7 +392,7 @@ func chair(tag: String) -> void:
 	await wait()
 	await use("Turn")
 	a = v.arrows().turn
-	await drag(p2(a.at), p2(a.at + Vector2(PI / 12 * 2 / .012, 0) * v.UI.S))
+	await drag(p2(a.at), p2(a.at + Vector2(PI / 12 * 2 / .012, 0) * v.UI.scale))
 	ok(
 		"turn",
 		(
@@ -970,7 +971,7 @@ func house(tag: String) -> void:
 	var spot: Vector2 = v.cam.unproject_position(
 		m.global_transform * ((v.shape.points[ridge.x] + v.shape.points[ridge.y]) / 2)
 	)
-	await click(p2(spot + Vector2(0, -12 * v.UI.S)))
+	await click(p2(spot + Vector2(0, -12 * v.UI.scale)))
 	ok("tapping near an edge picks it", v.picks == [ridge], [v.picks, ridge])
 	await settle()
 	await shot(tag + "house_2_ridge")

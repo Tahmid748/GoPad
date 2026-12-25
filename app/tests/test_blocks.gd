@@ -1,6 +1,10 @@
 extends SceneTree
-# Checks that turning code into blocks and back never changes it, and that editing a block does what it says.
-#   Godot --headless --path app -s res://tests/test_blocks.gd
+## Checks that turning code into blocks and back never changes it, and that editing a block does
+## what it says.
+##
+## [codeblock]
+## godot --headless --path app -s res://tests/test_blocks.gd
+## [/codeblock]
 
 const B := preload("res://addons/gopad/script/blocks/block_parser.gd")
 const List := preload("res://addons/gopad/script/blocks/block_library.gd")

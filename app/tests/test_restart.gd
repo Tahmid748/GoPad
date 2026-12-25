@@ -1,6 +1,7 @@
 @tool
 extends "res://tests/test_files.gd"
-# Closing GoPad while making something, then starting it again. run_test.sh starts it twice for --restart.
+## Closing GoPad while making something, then starting it again. run_test.sh starts it twice for
+## --restart.
 
 const ProjectStore := preload("res://addons/gopad/project_manager/project_store.gd")
 const LEVEL := "res://island.tscn"

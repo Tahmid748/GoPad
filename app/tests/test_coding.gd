@@ -1,6 +1,8 @@
 @tool
 extends "res://tests/test_touch.gd"
-# What people hit on a phone: scrolling code, quotation marks, sliding the suggestions, events that connect themselves, picking many faces. Run with --coding.
+## What people hit on a phone: scrolling code, quotation marks, sliding the suggestions, events
+## that connect themselves, picking many faces.
+## Run with --coding.
 
 const ProjectStore := preload("res://addons/gopad/project_manager/project_store.gd")
 var c: Control

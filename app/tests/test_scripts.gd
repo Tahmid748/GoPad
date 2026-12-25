@@ -1,6 +1,8 @@
 @tool
 extends "res://tests/test_coding.gd"
-# Real scripts of many kinds: they open, become blocks and come back unchanged, get typed in key by key the way a person does, and keep working. Run with --scripts.
+## Real scripts of many kinds: they open, become blocks and come back unchanged, get typed in
+## key by key the way a person does, and keep working.
+## Run with --scripts.
 
 const TRY := "res://tests/samples/"
 const B := preload("res://addons/gopad/script/blocks/block_parser.gd")

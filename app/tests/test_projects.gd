@@ -1,6 +1,7 @@
 @tool
 extends "res://tests/test_files.gd"
-# The project screen. Makes a project, opens it in a new Godot, and carries on there. Run with --gopad-ipad --projects.
+## The project screen. Makes a project, opens it in a new Godot, and carries on there.
+## Run with --gopad-ipad --projects.
 
 const ProjectStore := preload("res://addons/gopad/project_manager/project_store.gd")
 const KID := "GoPad test kid"

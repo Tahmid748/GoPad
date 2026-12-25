@@ -1,6 +1,9 @@
 extends SceneTree
-# Tests how Paint lays objects out and paints on them, without a window. Saves only to user://.
-#   Godot --headless --path app --script res://tests/test_unwrap.gd
+## Tests how Paint lays objects out and paints on them, without a window. Saves only to user://.
+##
+## [codeblock]
+## godot --headless --path app -s res://tests/test_unwrap.gd
+## [/codeblock]
 
 const Shape := preload("res://addons/gopad/modeler/editable_mesh.gd")
 const Ops := preload("res://addons/gopad/modeler/mesh_operations.gd")
@@ -74,9 +77,9 @@ func check(what: String, d: Doc) -> void:
 			for j in 3:
 				var a := t * 3 + j
 				var b := t * 3 + (j + 1) % 3
-				var l := (d.P[a] - d.P[b]).length() * d.k
-				worst = maxf(worst, absf((d.UV[a] - d.UV[b]).length() * d.side - l))
-				if not Rect2(p.rect).has_point(d.UV[a] * d.side):
+				var l := (d.points[a] - d.points[b]).length() * d.k
+				worst = maxf(worst, absf((d.uvs[a] - d.uvs[b]).length() * d.side - l))
+				if not Rect2(p.rect).has_point(d.uvs[a] * d.side):
 					out += 1
 	ok(what + " has even scale", worst < .6, worst)
 	ok(what + " stays inside", out == 0, out)

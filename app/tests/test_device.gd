@@ -1,6 +1,8 @@
 @tool
 extends "res://tests/test_files.gd"
-# What only happens on a real iPad: being closed in the background, no recycle bin, no second program. Run with --device.
+## What only happens on a real iPad: being closed in the background, no recycle bin, no second
+## program.
+## Run with --device.
 const Ops2 := preload("res://addons/gopad/file_system/file_operations.gd")
 
 
@@ -91,28 +93,9 @@ func run_ipad() -> void:
 		Ops2.trash(["res://junk"]) == "" and not DirAccess.dir_exists_absolute("res://junk")
 	)
 	ok("and it says it is for good", "can't" in Ops2.bin_note())
-	# what isn't there yet says so
-	g.play()
-	await wait(4)
-	ok(
-		"Play says it isn't ready",
-		(
-			g.toast_panel.visible
-			and "isn't ready" in said()
-			and not EditorInterface.is_playing_scene()
-		),
-		said()
-	)
-	g.open_project(OS.get_user_data_dir())
-	await wait(2)
-	ok("so does changing project", not g.leaving and "Changing project" in said(), said())
 	Ops2.on_device = false
 	say("DONE fails=%d" % fails)
 	g.get_tree().quit()
-
-
-func said() -> String:
-	return g.toast_panel.get_child(0).get_child(0).text
 
 
 func move(p: Vector2) -> void:

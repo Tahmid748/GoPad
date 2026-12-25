@@ -1,6 +1,7 @@
 @tool
 extends "res://tests/test_gopad.gd"
-# Building a script with blocks: dragging, filling in, undo. Run with --gopad-window=... --blocks, or --gopad-ipad --blocks.
+## Building a script with blocks: dragging, filling in, undo.
+## Run with --gopad-window=... --blocks, or --gopad-ipad --blocks.
 
 const B := preload("res://addons/gopad/script/blocks/block_parser.gd")
 const List := preload("res://addons/gopad/script/blocks/block_library.gd")

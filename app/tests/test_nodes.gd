@@ -1,6 +1,9 @@
 extends SceneTree
-# Makes every kind of node, and tries every setting GoPad shows for it.
-#   Godot --headless --path app -s res://tests/test_nodes.gd
+## Makes every kind of node, and tries every setting GoPad shows for it.
+##
+## [codeblock]
+## godot --headless --path app -s res://tests/test_nodes.gd
+## [/codeblock]
 
 const List := preload("res://addons/gopad/scene/create_node_panel.gd")
 const Notes := preload("res://addons/gopad/scene/node_descriptions.gd")

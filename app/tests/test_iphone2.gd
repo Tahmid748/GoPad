@@ -1,6 +1,8 @@
 @tool
 extends "res://tests/test_iphone.gd"
-# The tools on a phone: Reshape, Paint, Collision, Make and the editors for single kinds of nodes. Run with --gopad-iphone --iphone2.
+## The tools on a phone: Reshape, Paint, Collision, Make and the editors for single kinds of
+## nodes.
+## Run with --gopad-iphone --iphone2.
 
 
 func run_ipad() -> void:

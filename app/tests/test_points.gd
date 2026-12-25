@@ -1,6 +1,7 @@
 @tool
 extends "res://tests/test_files.gd"
-# Edit points: paths, lines and outlines in the level. Run with --gopad-ipad --points.
+## Edit points: paths, lines and outlines in the level.
+## Run with --gopad-ipad --points.
 
 const Outlines := preload("res://addons/gopad/scene/node_gizmos.gd")
 

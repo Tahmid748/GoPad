@@ -1,6 +1,7 @@
 @tool
 extends "res://tests/test_settings.gd"
-# The settings page of every kind of node, then 2D, UI and script settings. Run with --gopad-ipad --settings_all.
+## The settings page of every kind of node, then 2D, UI and script settings.
+## Run with --gopad-ipad --settings_all.
 
 const CODE := 'extends Node2D\nenum Mood {CALM, ANGRY}\n@export var title := "Bob"\n@export var mood: Mood\n@export_range(0, 10, 1) var lives := 3\n@export var awake := true\n@export var speed := 4.5\n@export var home: Vector2\n@export var skin := Color.RED\n@export var face: Texture2D\n@export var friend: Node2D\n@export var words: PackedStringArray\n@export_enum("Red", "Blue") var team: String = "Red"\n'
 

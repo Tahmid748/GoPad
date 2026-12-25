@@ -1,6 +1,7 @@
 @tool
 extends "res://tests/test_files.gd"
-# Making a 3D object and saving it to Ready-made. Run with --gopad-ipad --make.
+## Making a 3D object and saving it to Ready-made.
+## Run with --gopad-ipad --make.
 
 
 func shift_drag(a: Vector2, b: Vector2) -> void:

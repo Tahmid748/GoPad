@@ -1,6 +1,8 @@
 @tool
 extends "res://tests/test_paint.gd"
-# More on painting: reshaping, sharp pixels, pictures, round shapes, small screens and the running game. Run with --gopad-ipad --paint2.
+## More on painting: reshaping, sharp pixels, pictures, round shapes, small screens and the
+## running game.
+## Run with --gopad-ipad --paint2.
 
 
 func run_ipad() -> void:

@@ -1,6 +1,7 @@
 @tool
 extends "res://tests/test_gopad.gd"
-# Loading screens, and changing project the way an iPad has to. Run with --gopad-ipad --loading.
+## Loading screens, and changing project the way an iPad has to.
+## Run with --gopad-ipad --loading.
 
 
 func pause(s: float) -> void:

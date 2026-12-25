@@ -1,6 +1,7 @@
 @tool
 extends "res://tests/test_files.gd"
-# Animated sprites: adding pictures, cutting a sheet, animations. Run with --gopad-ipad --frames.
+## Animated sprites: adding pictures, cutting a sheet, animations.
+## Run with --gopad-ipad --frames.
 
 const Pick := preload("res://addons/gopad/file_system/file_picker.gd")
 const LEVEL := "res://my_level.tscn"

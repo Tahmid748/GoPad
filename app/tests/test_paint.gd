@@ -1,6 +1,7 @@
 @tool
 extends "res://tests/test_files.gd"
-# Painting on 3D objects with simulated fingers. Run with --gopad-ipad --paint.
+## Painting on 3D objects with simulated fingers.
+## Run with --gopad-ipad --paint.
 
 const Sheet := preload("res://addons/gopad/modeler/paint/paint_texture.gd")
 const Doc := preload("res://addons/gopad/modeler/paint/paint_document.gd")

@@ -1,6 +1,7 @@
 @tool
 extends "res://tests/test_inside.gd"
-# The game's own stick and Jump button, with real fingers while it plays. Run with --gopad-window=... --gopad-inside --gopad-touch --stick on GoPad's build of Godot.
+## The game's own stick and Jump button, with real fingers while it plays.
+## Run with --gopad-window=... --gopad-inside --gopad-touch --stick on GoPad's build of Godot.
 
 
 func real(i: int, p: Vector2, down: bool) -> void:

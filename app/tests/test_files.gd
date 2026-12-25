@@ -1,6 +1,7 @@
 @tool
 extends "res://tests/test_gopad.gd"
-# New nodes, new scenes and organising files. Run with --gopad-ipad --files.
+## New nodes, new scenes and organising files.
+## Run with --gopad-ipad --files.
 
 const Ops := preload("res://addons/gopad/file_system/file_operations.gd")
 

@@ -1,6 +1,7 @@
 @tool
 extends "res://tests/test_files.gd"
-# A game that hits a mistake: while starting, while running, and playing on. Run with --mistake, for iPad or iPhone Mode.
+## A game that hits a mistake: while starting, while running, and playing on.
+## Run with --mistake, for iPad or iPhone Mode.
 
 
 func run_ipad() -> void:

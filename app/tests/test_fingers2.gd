@@ -1,6 +1,7 @@
 @tool
 extends "res://tests/test_fingers.gd"
-# Lists, two fingers, slow drags, Scenes, blocks and the game's own stick. Run with --fingers2, for iPad or iPhone Mode.
+## Lists, two fingers, slow drags, Scenes, blocks and the game's own stick.
+## Run with --fingers2, for iPad or iPhone Mode.
 
 
 func run_ipad() -> void:

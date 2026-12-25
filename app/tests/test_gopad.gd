@@ -1,7 +1,11 @@
 @tool
 extends RefCounted
-# Drives GoPad with simulated input and saves screenshots. Never touches the real mouse or keyboard.
-#   Godot --editor --path app -- --gopad-window=x,y,w,h --gopad-test
+## Drives GoPad with simulated input and saves screenshots. Never touches the real mouse or
+## keyboard.
+##
+## [codeblock]
+## godot --editor --path app -- --gopad-window=x,y,w,h --gopad-test
+## [/codeblock]
 
 var g: Control
 var w: Window
@@ -317,7 +321,6 @@ func run(shell: Control) -> void:
 	g.get_tree().quit()
 
 
-# ---- iPad Mode ----
 func px(p: Vector2) -> Vector2:
 	return g.frame.glass.position + p * g.frame.k
 
@@ -612,7 +615,6 @@ func run_ipad() -> void:
 	g.get_tree().quit()
 
 
-# ---- The embedded game ----
 func game() -> Dictionary:
 	await g.get_tree().create_timer(.4).timeout
 	DirAccess.remove_absolute(OUT + "game.json")

@@ -1,6 +1,8 @@
 @tool
 extends "res://tests/test_animation.gd"
-# Animate, part two: animations made in desktop Godot, 2D and UI, functions, sounds, small and upright iPads, and the game. Run with --gopad-ipad --animation2.
+## Animate, part two: animations made in desktop Godot, 2D and UI, functions, sounds, small and
+## upright iPads, and the game.
+## Run with --gopad-ipad --animation2.
 
 
 func run_ipad() -> void:
@@ -187,17 +189,17 @@ func run_ipad() -> void:
 	await wait(3)
 	b = ed().anim()
 	ok(
-		"sound key brings a player",
+		"sound key uses the level's player",
 		(
-			r.has_node("Sounds")
-			and b.track_get_type(2) == Animation.TYPE_AUDIO
+			b.track_get_type(2) == Animation.TYPE_AUDIO
 			and b.audio_track_get_key_stream(2, 0) != null
-			and ed().rows()[2].node == r.get_node("Sounds")
+			and ed().rows()[2].node is AudioStreamPlayer
+			and not r.has_node("Sounds")
 		)
 	)
 	g.undo()
 	await wait(3)
-	ok("undo sound", not r.has_node("Sounds") and ed().anim().get_track_count() == 2)
+	ok("undo sound", ed().anim().get_track_count() == 2)
 	# Pinch, and an upright iPad
 	var lp: Vector2 = ed().line.global_position
 	var pps: float = ed().line.pps

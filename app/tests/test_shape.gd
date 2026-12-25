@@ -1,6 +1,9 @@
 extends SceneTree
-# Tests the modeller's shapes, without a window. Saves only to user://.
-#   Godot --headless --path app --script res://tests/test_shape.gd
+## Tests the modeller's shapes, without a window. Saves only to user://.
+##
+## [codeblock]
+## godot --headless --path app -s res://tests/test_shape.gd
+## [/codeblock]
 
 const Shape := preload("res://addons/gopad/modeler/editable_mesh.gd")
 const Ops := preload("res://addons/gopad/modeler/mesh_operations.gd")

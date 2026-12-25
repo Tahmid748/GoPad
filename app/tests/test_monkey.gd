@@ -1,7 +1,9 @@
 @tool
 extends "res://tests/test_iphone.gd"
-# Taps, drags, types and turns at random, and writes down every error it causes. --seed=N picks the run, so a bad one can be repeated.
-# Stays away from what reaches outside the test copy: file pickers, other projects, and deleting files.
+## Taps, drags, types and turns at random, and writes down every error it causes. --seed=N picks
+## the run, so a bad one can be repeated.
+## Stays away from what reaches outside the test copy: file pickers, other projects, and
+## deleting files.
 
 
 class Ear:

@@ -1,6 +1,7 @@
 @tool
 extends "res://tests/test_files.gd"
-# The console, and pausing the game at a line. Run with --console, for iPad or iPhone Mode. --upright or --sideways runs one half.
+## The console, and pausing the game at a line.
+## Run with --console, for iPad or iPhone Mode. --upright or --sideways runs one half.
 
 const COIN := 'extends Area3D\n\nvar worth := 5\n\nfunc _ready():\n\tif name != "Coin": return\n\tprint("hello from the coin")\n\tprint_rich("[b]bold[/b] coin")\n\tpush_warning("careful now")\n\tpush_error("that is bad")\n\tfor i in 3: print("again")\n\nfunc _process(_d):\n\tif name != "Coin": return\n\tvar sum := add(2, 3)\n\tworth = sum\n\nfunc add(a: int, b: int) -> int:\n\tvar both := a + b\n\treturn both\n'
 

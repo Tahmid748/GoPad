@@ -1,6 +1,7 @@
 @tool
 extends "res://tests/test_points.gd"
-# Shape: what is solid, fitted to what you see. Run with --gopad-ipad --collision.
+## Shape: what is solid, fitted to what you see.
+## Run with --gopad-ipad --collision.
 
 
 func handle(axis: int, sign: int) -> Vector2:

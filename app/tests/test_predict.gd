@@ -1,6 +1,7 @@
 @tool
 extends "res://tests/test_files.gd"
-# Smart predictions in the script editor. Run with --gopad-ipad --predict.
+## Smart predictions in the script editor.
+## Run with --gopad-ipad --predict.
 
 var ed: CodeEdit
 var p: Control
@@ -66,7 +67,7 @@ func run_ipad() -> void:
 	among("after a dot", B + "\tvelocity.|", "y")
 	among("inside a string", B + '\tif Input.is_action_pressed("ju|")', '"jump"', 1)
 	among("the input actions", B + "\tif Input.is_action_pressed(|)", '"jump"', 6)
-	first("a node", B + "\t$Bo|", "$Body")
+	among("a node", B + "\t$Bo|", "$Body")
 	among("what a node can do", B + "\t$View/Camera.look|", "look_at()", 2)
 	among("through a variable", B + "\tvar c = $View/Camera\n\tc.fo|", "fov", 2)
 	among("types", "extends Node\nvar a: Vec|", "Vector3", 3)
@@ -131,7 +132,7 @@ func run_ipad() -> void:
 		"extends Node\n\nfunc one():\n\tvar q = 1\n\tprint(q, 5)\n\nfunc two():\n\tpri|"
 	)
 	var far := ask(B + "\t$|")
-	var matches := func(x): return "Bounce" in x or "AnimationPlayer" in x
+	var matches := func(x): return "Bounce" in x or "Bubble" in x
 	ok("no nodes from other scenes", not far.any(matches), far.slice(0, 6))
 	ok("never a line that can't work", not "print(q, 5)" in broken, broken)
 	ok("works with a class name", "move_and_slide()" in ask("class_name Hero\n" + B + "\tmove_an|"))

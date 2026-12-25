@@ -1,6 +1,7 @@
 @tool
 extends "res://tests/test_files.gd"
-# Settings and the node list, for every kind of node. Run with --gopad-ipad --settings.
+## Settings and the node list, for every kind of node.
+## Run with --gopad-ipad --settings.
 
 const List := preload("res://addons/gopad/scene/create_node_panel.gd")
 const Pick := preload("res://addons/gopad/file_system/file_picker.gd")

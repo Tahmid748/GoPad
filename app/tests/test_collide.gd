@@ -1,6 +1,7 @@
 @tool
 extends "res://tests/test_points.gd"
-# Collision: makes objects solid. Run with --gopad-ipad --collide.
+## Collision: makes objects solid.
+## Run with --gopad-ipad --collide.
 
 const Solid := preload("res://addons/gopad/modeler/collision_builder.gd")
 

@@ -1,6 +1,7 @@
 @tool
 extends "res://tests/test_gopad.gd"
-# Real fingers: they shake a little, press for a moment, and rarely land in the middle. Run with --fingers, for iPad or iPhone Mode.
+## Real fingers: they shake a little, press for a moment, and rarely land in the middle.
+## Run with --fingers, for iPad or iPhone Mode.
 
 
 func swipe(a: Vector2, b: Vector2, n := 10) -> void:

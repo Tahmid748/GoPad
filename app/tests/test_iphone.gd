@@ -1,6 +1,7 @@
 @tool
 extends "res://tests/test_files.gd"
-# The phone layout, on every iPhone, both ways up. Run with --gopad-iphone --iphone.
+## The phone layout, on every iPhone, both ways up.
+## Run with --gopad-iphone --iphone.
 
 const UI := preload("res://addons/gopad/gui/ui_theme.gd")
 

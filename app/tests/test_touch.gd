@@ -1,6 +1,7 @@
 @tool
 extends "res://tests/test_gopad.gd"
-# Two fingers, and pulling the parts of the code page to size. Run with --touch, for iPad or iPhone Mode.
+## Two fingers, and pulling the parts of the code page to size.
+## Run with --touch, for iPad or iPhone Mode.
 
 const List := preload("res://addons/gopad/script/blocks/block_library.gd")
 var v: Control

@@ -1,5 +1,9 @@
 extends SceneTree
-# Plays the 3D and 2D templates by itself and says what works. Godot --path app --audio-driver Dummy -s res://tests/try_templates.gd -- 3d|2d <folder for pictures>
+## Plays the 3D and 2D templates by itself and says what works.
+##
+## [codeblock]
+## godot --path app --audio-driver Dummy -s res://tests/try_templates.gd -- 3d|2d <folder for pictures>
+## [/codeblock]
 
 var out := ""
 var fails := 0
@@ -47,7 +51,6 @@ func go() -> void:
 	quit()
 
 
-# ---- The pictures on the New project page ----
 func covers() -> void:
 	root.size = Vector2i(960, 640)
 	for c in [
@@ -71,7 +74,6 @@ func covers() -> void:
 		Input.action_release("right")
 
 
-# ---- 3D: walk to a spot, whichever way the camera looks ----
 func to(x: float, z: float, most := 6.0, jump := false) -> bool:
 	var t := 0.0
 	while t < most and is_instance_valid(who):
@@ -222,7 +224,6 @@ func hop_to(z: float) -> void:
 	await wait(.1)
 
 
-# ---- 2D: run right, and jump at the spots given ----
 func run() -> void:
 	var s := current_scene
 	var pic: AnimatedSprite2D = who.get_node("Picture")
