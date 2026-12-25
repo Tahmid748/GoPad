@@ -3,6 +3,7 @@ extends "res://tests/test_export.gd"
 ## Export: making games. Downloads what is missing, up to 260 MB, the first time.
 ## Run with --gopad-ipad --exported_games.
 
+const IosApp := preload("res://addons/gopad/export/ios_app.gd")
 const Key := preload("res://addons/gopad/export/signing_key.gd")
 const Store := preload("res://addons/gopad/export/template_store.gd")
 
@@ -11,6 +12,7 @@ func run_ipad() -> void:
 	ProjectStore.write("res://notes.txt", "extra")
 	Key.folder = ProjectStore.home()
 	textures()
+	ipa()
 	Store.remove(Targets.LIST.web.template)  # the smallest, so that a download is always tried
 	for k in ["web", "android", "linux", "mac"]:
 		await make_game(k)
@@ -73,3 +75,49 @@ func textures() -> void:
 	g.exporters.prepare(["etc2"])
 	missing = g.exporters.without_format("res://", '"etc2_astc"')
 	ok("and makes them", missing.is_empty() and ProjectSettings.get_setting(setting), missing)
+
+
+# With a stand-in for the player. platform/ios/try_player.sh runs the real one in the simulator.
+func ipa() -> void:
+	var home: String = ProjectStore.home()
+	var writer := ZIPPacker.new()
+	writer.open(home.path_join("player.zip"))
+	var plist := (
+		"<plist><dict><key>CFBundleName</key><string>Player</string>"
+		+ "<key>UISupportedInterfaceOrientations</key><array><string>A</string></array>"
+		+ "<key>Deep</key><dict><key>Kept</key><true/></dict></dict></plist>"
+	)
+	IosApp.add(writer, IosApp.APP + "Info.plist", plist.to_utf8_buffer())
+	IosApp.add(writer, IosApp.APP + "Player", "program".to_utf8_buffer())
+	writer.close()
+	ProjectStore.write(home.path_join("game.pck"), "game")
+	var about := {
+		"name": "Tom & Jo", "id": "org.x.y", "version": "1.2", "build": "3", "turn": 4, "more": ""
+	}
+	var icon := Image.create_empty(64, 64, false, Image.FORMAT_RGBA8)
+	var why: String = IosApp.make(
+		home.path_join("player.zip"),
+		home.path_join("game.pck"),
+		about,
+		icon,
+		"x",
+		home.path_join("game.ipa")
+	)
+	var reader := ZIPReader.new()
+	reader.open(home.path_join("game.ipa"))
+	var made := reader.read_file(IosApp.APP + "Info.plist").get_string_from_utf8()
+	ok(
+		"puts a game into the iOS player",
+		(
+			why == ""
+			and "<string>Tom &amp; Jo</string>" in made
+			and not "<string>A</string>" in made
+			and made.count("<key>CFBundleName</key>") == 1
+			and "<key>Kept</key>" in made
+			and XMLParser.new().open_buffer(made.to_utf8_buffer()) == OK
+			and reader.read_file(IosApp.APP + "Player.pck").get_string_from_utf8() == "game"
+			and reader.file_exists(IosApp.APP + "AppIcon60x60@2x.png")
+		),
+		[why, made]
+	)
+	reader.close()

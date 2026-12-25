@@ -5,6 +5,20 @@ extends RefCounted
 ## system: what Godot calls it for a script. preset: its name in export_presets.cfg.
 ## size: of the download, in MB.
 const LIST := {
+	"ios":
+	{
+		"title": "iPhone and iPad",
+		"note": "An app to sideload",
+		"icon": "screen",
+		"system": "iOS",
+		"preset": "iOS",
+		"template": "ios_player.zip",
+		"size": 40,
+		"file": "Player.pck",
+		"textures": ["etc2"],
+		"help":
+		"Makes an IPA. Apple only lets people install it with a tool that signs it, such as Sideloadly or SideStore."
+	},
 	"android":
 	{
 		"title": "Android",
@@ -17,6 +31,20 @@ const LIST := {
 		"file": "%s.apk",
 		"textures": ["etc2"],
 		"help": "Makes an APK, which anyone with Android 7 or later can install."
+	},
+	"xcode":
+	{
+		"title": "Xcode project",
+		"note": "For the App Store",
+		"icon": "code",
+		"system": "iOS",
+		"preset": "iOS",
+		"template": "ios.zip",
+		"size": 193,
+		"file": "%s.xcodeproj",
+		"textures": ["etc2"],
+		"help":
+		"Makes a ZIP to open on a Mac with Xcode, which can put the game on the App Store. Choose your team in Xcode, under Signing & Capabilities."
 	},
 	"web":
 	{
@@ -85,6 +113,11 @@ const UNSUPPORTED := {
 	"notarization/": "Needs a Mac",
 	"export/distribution_type": "Needs a Mac",
 	"application/console_wrapper_icon": "Only for looking into Godot itself",
+	"application/export_method_": "Choose this in Xcode",
+	"application/code_sign_identity_": "Choose this in Xcode",
+	"application/provisioning_profile_": "Choose this in Xcode",
+	"application/export_project_only": "Needs a Mac",
+	"application/delete_old_export_files_unconditionally": "Every export starts empty",
 	"application/modify_resources": "Needs a computer",
 	"gradle_build/": "Needs a computer",
 	"keystore/": "GoPad Engine signs the app itself. See Signing key",
@@ -114,6 +147,8 @@ static func options(target: String) -> Dictionary:
 		out["notarization/notarization"] = 0
 		out["binary_format/architecture"] = "universal"
 		out["export/distribution_type"] = 1
+	elif target == "xcode":
+		out["application/export_project_only"] = true
 	elif target == "android":
 		out["package/signed"] = false
 		out["gradle_build/use_gradle_build"] = false
@@ -137,18 +172,25 @@ static func bundle(folder: String, zip: String, inside: String) -> String:
 	var writer := ZIPPacker.new()
 	if writer.open(zip) != OK:
 		return "Couldn't make the ZIP file"
+	var good := add_folder(writer, folder, inside)
+	good = writer.close() == OK and good
+	return "" if good else "Couldn't make the ZIP file. Is this device full?"
+
+
+static func add_folder(writer: ZIPPacker, folder: String, inside: String) -> bool:
 	var good := true
 	for f in DirAccess.get_files_at(folder):
 		var from := FileAccess.open(folder.path_join(f), FileAccess.READ)
 		# Linux only starts files that are marked as programs.
 		var rights := 0b111101101 if f.get_extension() == "x86_64" else 0b110100100
 		good = good and from != null
-		good = good and writer.start_file(inside.path_join(f) if inside else f, rights) == OK
+		good = good and writer.start_file(inside.path_join(f), rights) == OK
 		while good and from.get_position() < from.get_length():
 			good = writer.write_file(from.get_buffer(1 << 20)) == OK
 		good = good and writer.close_file() == OK
-	good = writer.close() == OK and good
-	return "" if good else "Couldn't make the ZIP file. Is this device full?"
+	for d in DirAccess.get_directories_at(folder):
+		good = good and add_folder(writer, folder.path_join(d), inside.path_join(d))
+	return good
 
 
 ## Everyone who shares a game made with Godot has to include these.

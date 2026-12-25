@@ -122,7 +122,11 @@ func export(system: String, values: Dictionary, file: String) -> String:
 	var platform: EditorExportPlatform = platforms[system]
 	platform.clear_messages()
 	var before := hide_gopad()
-	var error := platform.export_project(made, values.get("debug", false), file, 0, false)
+	var error: Error
+	if file.get_extension() == "pck":
+		error = platform.export_pack(made, false, file)
+	else:
+		error = platform.export_project(made, false, file, 0, false)
 	show_gopad(before)
 	var said := PackedStringArray()
 	for i in platform.get_message_count():

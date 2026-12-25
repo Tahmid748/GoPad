@@ -14,6 +14,11 @@ const TRIES := 3
 const STOPPED := "Stopped"
 const OFFLINE := "Couldn't reach the download. Check the internet connection and try again"
 
+## Built by platform/ios/build_player.sh, as Godot has nothing like it.
+const PLAYER := "ios_player.zip"
+const PLAYER_AT := "https://github.com/Tahmid748/GoPad/releases/download/ios-player-%s/ios_player.zip"
+
+var url := ""
 var stopped := false
 var request: HTTPRequest
 var archive_size := 0
@@ -66,6 +71,7 @@ func fetch(template: String) -> String:
 	if has(template):
 		return ""
 	stopped = false
+	url = PLAYER_AT % version() if template == PLAYER else ARCHIVE % [version(), version()]
 	DirAccess.make_dir_recursive_absolute(folder())
 	var entry := await find(template)
 	if entry.has("why"):
@@ -76,7 +82,7 @@ func fetch(template: String) -> String:
 		DirAccess.remove_absolute(part)
 		have = 0
 	var room := DirAccess.open(folder()).get_space_left()
-	var need: int = entry.packed - have + entry.size
+	var need: int = entry.packed - have + (entry.size if entry.has("crc") else 0)
 	if room > 0 and room < need + 50_000_000:
 		return "This needs %s of free space" % String.humanize_size(need)
 	while have < entry.packed:
@@ -95,6 +101,9 @@ func fetch(template: String) -> String:
 		if not good:
 			return "Couldn't save the download. Is this device full?"
 		have += bytes.size()
+	if not entry.has("crc"):
+		var moved_it := DirAccess.rename_absolute(part, path_of(template)) == OK
+		return "" if moved_it else "Couldn't save the download. Is this device full?"
 	var thread := Thread.new()
 	thread.start(unpack.bind(part, path_of(template), entry))
 	while thread.is_alive():
@@ -107,7 +116,9 @@ func fetch(template: String) -> String:
 ## Where a template is in the archive: {start, packed, size, crc}, or {why}.
 func find(template: String) -> Dictionary:
 	# Its list of contents is at the end, and this server only takes positions from the start.
-	await get_range(0, 0)
+	var first := await get_range(0, 0)
+	if template == PLAYER and first.size() == 1:
+		return {"start": 0, "packed": archive_size, "size": archive_size}
 	var tail := PackedByteArray()
 	if archive_size > 0:
 		tail = await get_range(maxi(archive_size - 65536, 0), archive_size - 1)
@@ -142,7 +153,6 @@ func find(template: String) -> Dictionary:
 
 ## The bytes from first to last, or nothing.
 func get_range(first: int, last: int, before := 0, all := 0) -> PackedByteArray:
-	var url := ARCHIVE % [version(), version()]
 	var what := "Range: bytes=%d-%d" % [first, last]
 	for i in TRIES:
 		if stopped:

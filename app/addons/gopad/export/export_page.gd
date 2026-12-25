@@ -6,6 +6,7 @@ const Apk := preload("res://addons/gopad/export/apk_signer.gd")
 const Archive := preload("res://addons/gopad/export/project_archive.gd")
 const Choices := preload("res://addons/gopad/export/export_options_page.gd")
 const Presets := preload("res://addons/gopad/export/export_presets.gd")
+const IosApp := preload("res://addons/gopad/export/ios_app.gd")
 const Key := preload("res://addons/gopad/export/signing_key.gd")
 const Picker := preload("res://addons/gopad/file_system/file_picker.gd")
 const Share := preload("res://addons/gopad/export/file_share.gd")
@@ -276,6 +277,8 @@ func make(target: String) -> void:
 		values["application/bundle_identifier"] = Targets.app_id(name)
 	if values.get("package/unique_name", "") == "":
 		values["package/unique_name"] = Targets.app_id(name)
+	if values.get("application/app_store_team_id", "") == "":
+		values["application/app_store_team_id"] = "ABCDE12345"  # Chosen in Xcode, but Godot wants one.
 	shell.exporters.notices = Targets.licenses() if target == "android" else ""
 	var why: String = shell.exporters.export(t.system, values, made)
 	over.done()
@@ -286,6 +289,15 @@ func make(target: String) -> void:
 		why = await run("Signing " + name, func(_progress): return sign_app(made))
 		if why == "" and DirAccess.rename_absolute(made, out) != OK:
 			why = "Couldn't save the app"
+	elif why == "" and target == "ios":
+		out = Share.folder().path_join(name + ".ipa")
+		var about := about_app(name, values)
+		var icon := app_icon()
+		var job := func(_progress):
+			return IosApp.make(
+				Store.path_of(t.template), made, about, icon, Targets.licenses(), out
+			)
+		why = await run("Packing " + name, job)
 	elif why == "":
 		var notes := FileAccess.open(folder.path_join("LICENSES.txt"), FileAccess.WRITE)
 		if notes:
@@ -302,6 +314,30 @@ func make(target: String) -> void:
 		finished(out, target_page.bind(target))
 	else:
 		failed(why, target)
+
+
+func about_app(name: String, values: Dictionary) -> Dictionary:
+	var version: String = ProjectSettings.get_setting(VERSION, "")
+	var short: String = values.get("application/short_version", "")
+	var build: String = values.get("application/version", "")
+	version = version if version != "" else "1.0"
+	return {
+		"name": name,
+		"id": values["application/bundle_identifier"],
+		"version": short if short != "" else version,
+		"build": build if build != "" else version,
+		"turn": ProjectSettings.get_setting("display/window/handheld/orientation", 0),
+		"more": values.get("application/additional_plist_content", "")
+	}
+
+
+func app_icon() -> Image:
+	var path: String = ProjectSettings.get_setting(ICON, "")
+	if path != "" and ResourceLoader.exists(path):
+		var own := load(path) as Texture2D
+		if own:
+			return own.get_image()
+	return get_theme_icon("DefaultProjectIcon", "EditorIcons").get_image()
 
 
 static func add_to(zip: String, file: String, out: String) -> String:

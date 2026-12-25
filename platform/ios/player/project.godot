@@ -1,0 +1,15 @@
+; An empty project. build_player.sh makes the app from it that GoPad puts people's games into.
+config_version=5
+
+[application]
+
+config/name="Player"
+run/main_scene="res://empty.tscn"
+
+[display]
+
+window/handheld/orientation=6
+
+[rendering]
+
+textures/vram_compression/import_etc2_astc=true

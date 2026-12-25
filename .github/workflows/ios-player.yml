@@ -1,0 +1,55 @@
+name: iPhone and iPad game player
+# The app that exported games are put into. It only changes with Godot, or with these files.
+on:
+  push:
+    branches: [main, export]
+    paths:
+      - platform/ios/build_player.sh
+      - platform/ios/try_player.sh
+      - platform/ios/pack_game.gd
+      - platform/ios/player/**
+      - app/addons/gopad/export/ios_app.gd
+      - .github/workflows/ios-player.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  try:
+    name: Try it in the simulator
+    runs-on: macos-26-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash platform/ios/build_player.sh sim
+      - run: bash platform/ios/try_player.sh
+      - if: always()
+        run: python3 platform/ios/annotate_screenshots.py player-game player-home
+  build:
+    name: Build
+    runs-on: macos-26-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash platform/ios/build_player.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ios_player
+          path: platform/ios/out/player/ios_player.zip
+  publish:
+    name: Publish
+    needs: [try, build]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ios-player-4.8-stable
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: ios_player
+      - run: |
+          gh release view "$TAG" || gh release create "$TAG" --prerelease --title "Game player for iPhone and iPad (Godot 4.8)" --notes "GoPad Engine downloads this when you export a game for iPhone or iPad. There is nothing to install here."
+          gh release upload "$TAG" ios_player.zip --clobber
