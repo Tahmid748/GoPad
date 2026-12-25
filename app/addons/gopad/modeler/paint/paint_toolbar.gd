@@ -1,6 +1,7 @@
 @tool
 extends RefCounted
-# The bar while painting: colors on top, tools below. Patterns and rarer choices open above it.
+## Toolbar for painting: colors above, tools below, with patterns and less common options in a
+## popup.
 
 const UI := preload("res://addons/gopad/gui/ui_theme.gd")
 const Tips := preload("res://addons/gopad/modeler/paint/paint_brush.gd")
@@ -20,7 +21,7 @@ const COLORS := [
 ]
 
 
-# How wide the brush is: a wedge with a knob you slide.
+## How wide the brush is: a wedge with a knob you slide.
 class Size:
 	extends Control
 	signal moved(to: float)
@@ -67,7 +68,6 @@ static func named(b: Button, text: String) -> Button:
 	return b
 
 
-# a button filled with a picture
 static func framed(b: Button, tex: Texture2D) -> Button:
 	var t := TextureRect.new()
 	t.texture = tex
@@ -199,7 +199,7 @@ static func build(e: Control) -> Control:
 	low.append(
 		UI.button("" if UI.phone and not UI.wide else "Done", "check", e.shell.close_editor, "main")
 	)
-	# two rows: the choice that changes with the tool goes above the tools
+	# Two rows: the choice that changes with the tool goes above the tools.
 	if UI.phone and not UI.wide:
 		var mine := low.slice(5, -2)
 		low = low.slice(0, 5) + low.slice(-2)

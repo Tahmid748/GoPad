@@ -2,7 +2,7 @@
 extends "res://tests/test_files.gd"
 # The project screen. Makes a project, opens it in a new Godot, and carries on there. Run with --gopad-ipad --projects.
 
-const Pro := preload("res://addons/gopad/project_manager/project_store.gd")
+const ProjectStore := preload("res://addons/gopad/project_manager/project_store.gd")
 const KID := "GoPad test kid"
 
 
@@ -25,10 +25,10 @@ func run_ipad() -> void:
 	g.frame.index = 3
 	g.frame.arrange()
 	await wait(6)
-	var home: String = Pro.home()
+	var home: String = ProjectStore.home()
 	ok(
 		"test uses its own folder",
-		Pro.arg("--gopad-home") != "" and home == Pro.arg("--gopad-home"),
+		ProjectStore.arg("--gopad-home") != "" and home == ProjectStore.arg("--gopad-home"),
 		home
 	)
 	await tap(g.pill)
@@ -44,18 +44,22 @@ func run_ipad() -> void:
 	ok("nothing behind it", g.choosing and g.sheet.color.a == 1.0)
 	ok(
 		"this project is listed",
-		g.sheet.visible and Pro.list().size() == 1 and Pro.list()[0][0] == Pro.here(),
-		Pro.list()
+		(
+			g.sheet.visible
+			and ProjectStore.list().size() == 1
+			and ProjectStore.list()[0][0] == ProjectStore.here()
+		),
+		ProjectStore.list()
 	)
-	for k in Pro.KINDS:
-		var d: String = Pro.create(k[0], "Try " + k[0])
-		var c: ConfigFile = Pro.read(d)
+	for k in ProjectStore.KINDS:
+		var d: String = ProjectStore.create(k[0], "Try " + k[0])
+		var c: ConfigFile = ProjectStore.read(d)
 		var main: String = c.get_value("application", "run/main_scene", "")
 		ok(
 			"make " + k[0],
 			(
 				d != ""
-				and Pro.trouble(d) == ""
+				and ProjectStore.trouble(d) == ""
 				and (main == "" or FileAccess.file_exists(d + "/" + main.trim_prefix("res://")))
 				and FileAccess.file_exists(d + "/addons/gopad/plugin.gd")
 				and "res://addons/gopad/plugin.cfg" in c.get_value("editor_plugins", "enabled", [])
@@ -84,15 +88,21 @@ func run_ipad() -> void:
 	await name_it('My "2D" one', "Rename")
 	ok(
 		"rename",
-		Pro.name_of(home + "/Try 2D game") == 'My "2D" one' and card('My "2D" one') != null,
-		Pro.name_of(home + "/Try 2D game")
+		(
+			ProjectStore.name_of(home + "/Try 2D game") == 'My "2D" one'
+			and card('My "2D" one') != null
+		),
+		ProjectStore.name_of(home + "/Try 2D game")
 	)
 	await menu('My "2D" one')
 	await b_in("Make a copy")
 	await name_it("Twin", "Make a copy")
 	ok(
 		"copy",
-		Pro.name_of(home + "/Twin") == "Twin" and FileAccess.file_exists(home + "/Twin/game.tscn")
+		(
+			ProjectStore.name_of(home + "/Twin") == "Twin"
+			and FileAccess.file_exists(home + "/Twin/game.tscn")
+		)
 	)
 	await menu("Twin")
 	await b_in("Delete")
@@ -104,7 +114,7 @@ func run_ipad() -> void:
 	var far := home.get_base_dir() + "/elsewhere/Old game"
 	DirAccess.make_dir_recursive_absolute(far)
 	(
-		Pro
+		ProjectStore
 		. write(
 			far + "/project.godot",
 			'config_version=5\n\n[application]\n\nconfig/name="Old game"\nconfig/features=PackedStringArray("4.3")\n\n[editor_plugins]\n\nenabled=PackedStringArray("res://addons/other/plugin.cfg")\n'
@@ -121,19 +131,19 @@ func run_ipad() -> void:
 			and FileAccess.get_file_as_string(far + "/project.godot") == plain
 		)
 	)
-	var to: String = Pro.make_copy(far, "Old game")
-	Pro.prepare(to)
+	var to: String = ProjectStore.make_copy(far, "Old game")
+	ProjectStore.prepare(to)
 	ok(
 		"copy keeps its other plugins, original untouched",
 		(
-			Pro.read(to).get_value("editor_plugins", "enabled", []).size() == 2
+			ProjectStore.read(to).get_value("editor_plugins", "enabled", []).size() == 2
 			and FileAccess.get_file_as_string(far + "/project.godot") == plain
 			and not DirAccess.dir_exists_absolute(far + "/addons")
 		)
 	)
-	ok("explains what it can't open", Pro.trouble(home) != "")
-	Pro.write(far + "/project.godot", "config_version=4\n")
-	ok("refuses Godot 3", "Godot 3" in Pro.trouble(far))
+	ok("explains what it can't open", ProjectStore.trouble(home) != "")
+	ProjectStore.write(far + "/project.godot", "config_version=4\n")
+	ok("refuses Godot 3", "Godot 3" in ProjectStore.trouble(far))
 	# Make one through the screen; GoPad moves over to it
 	g.projects_ui.home()
 	await wait(3)
@@ -158,16 +168,16 @@ func second() -> void:
 		r
 	)
 	ok("same iPad as before", g.frame.index == 3, g.frame.index)
-	ok("remembered", Pro.cfg().get_value("gopad", "last", "") == Pro.here())
+	ok("remembered", ProjectStore.cfg().get_value("gopad", "last", "") == ProjectStore.here())
 	await shot("k_level")
-	await tap(g.add_b)
+	await tap(g.add_button)
 	await wait(4)
 	await tap(find("Ready-made", g.sheet))
 	await wait(20)
 	ok("sample objects are there", find_tile("Crate") != null and find_tile("Coin") != null)
 	await shot("k_add")
 	g.sheet.hide()
-	await tap(g.play_b)
+	await tap(g.play_button)
 	for i in 24:
 		if g.live.linked:
 			break
@@ -184,11 +194,15 @@ func second() -> void:
 	await shot("k_projects")
 	ok(
 		"both projects listed",
-		card(KID) != null and Pro.list().size() >= 6 and Pro.list()[0][0] == Pro.here(),
-		Pro.list().size()
+		(
+			card(KID) != null
+			and ProjectStore.list().size() >= 6
+			and ProjectStore.list()[0][0] == ProjectStore.here()
+		),
+		ProjectStore.list().size()
 	)
 	ok("has a picture", FileAccess.file_exists("res://.godot/gopad.png"))
-	g.projects_ui.project_menu(Pro.here())
+	g.projects_ui.project_menu(ProjectStore.here())
 	await wait(3)
 	ok("no Delete for the open one", find("Delete", g.sheet) == null)
 	say("DONE fails=%d" % fails)

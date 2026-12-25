@@ -1,12 +1,12 @@
 @tool
 extends PanelContainer
-# Next to the code while the game waits at a line: where it is, what every value is, and how to go on.
+## Shown beside the code at a breakpoint: call stack, variable values and stepping controls.
 
 const UI := preload("res://addons/gopad/gui/ui_theme.gd")
 const Ops := preload("res://addons/gopad/file_system/file_operations.gd")
 var shell: Control
-var steps := []  # how the game got here, newest first
-var at := {}  # the step you are looking at
+var steps := []  # How the game got here, newest first.
+var at := {}  # The step you are looking at.
 var mistake := ""
 var values := VBoxContainer.new()
 var rows := {}  # name -> the label with its value
@@ -83,7 +83,7 @@ func draw_top() -> void:
 			all.add_child(b)
 	if steps.size() < 2:
 		return
-	var way := []  # tap one to see the code that called this, and its values
+	var way := []  # Tap one to see the code that called this, and its values.
 	for s in steps:
 		way.append(
 			UI.button(
@@ -96,7 +96,6 @@ func draw_top() -> void:
 	top.add_child(UI.slide(UI.row(way)))
 
 
-# ---- Values ----
 func fresh() -> void:
 	rows.clear()
 	for c in values.get_children():

@@ -1,6 +1,6 @@
 @tool
 extends PanelContainer
-# Cutting a picture: into frames for an animation, in the order you tap them, or into tiles of one size.
+## Slices a texture into animation frames, in the order they are tapped, or into tiles of one size.
 
 const UI := preload("res://addons/gopad/gui/ui_theme.gd")
 const Sheet := preload("res://addons/gopad/scene/editors/sprite_sheet_view.gd")
@@ -8,7 +8,7 @@ const Num := preload("res://addons/gopad/inspector/inspector_panel.gd").Num
 var shell: Control
 var tex: Texture2D
 var tiles := false
-var fixed := false  # the tile size is already decided
+var fixed := false  # The tile size is already decided.
 var grid := Vector2i.ONE
 var tile := Vector2i(16, 16)
 var gap := 0
@@ -21,7 +21,7 @@ var view := Sheet.new()
 var foot := HFlowContainer.new()
 
 
-# done gets the frames, as AtlasTextures
+## Done gets the frames, as AtlasTextures.
 static func frames(s: Control, t: Texture2D, cb: Callable) -> void:
 	var p := new()
 	p.tex = t
@@ -32,7 +32,7 @@ static func frames(s: Control, t: Texture2D, cb: Callable) -> void:
 		p.all()
 
 
-# done gets the tile size and the gap between tiles
+## Done gets the tile size and the gap between tiles.
 static func tile_size(s: Control, t: Texture2D, size_now: Vector2i, cb: Callable) -> void:
 	var p := new()
 	p.tex = t
@@ -90,11 +90,13 @@ func update(rebuild := true) -> void:
 	if tiles:
 		if not fixed:
 			for n in [16, 32, 64]:
-				var callback := func():
+				var set_tile_size := func():
 					tile = Vector2i(n, n)
 					update()
 				foot.add_child(
-					UI.button("%d" % n, "", callback, "on" if tile == Vector2i(n, n) else "fill")
+					UI.button(
+						"%d" % n, "", set_tile_size, "on" if tile == Vector2i(n, n) else "fill"
+					)
 				)
 			var on_width := func(v):
 				tile.x = int(v)

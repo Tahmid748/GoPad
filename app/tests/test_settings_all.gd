@@ -196,7 +196,7 @@ func run_ipad() -> void:
 	g.frame.arrange()
 	await wait(8)
 	await shot("a_upright")
-	await tap(g.add_b)
+	await tap(g.add_button)
 	await wait(8)
 	await shot("a_upright_list")
 	ok("list fits upright", g.sheet.get_child(0).get_child(0).get_global_rect().size.x <= g.size.x)

@@ -1,6 +1,7 @@
 @tool
 extends Node
-# Hidden in the open scene while Animate is open. Godot tells every node before and after a save, so a preview pose never gets into the file.
+## Hidden in the open scene while the animation editor is active. Godot notifies every node before
+## and after a save, which lets the preview pose be removed before it reaches the file.
 
 var ed: Control
 

@@ -86,7 +86,7 @@ func run_ipad() -> void:
 	ok("and goes away", bars().is_empty())
 	# changing project on an iPad
 	g.Ops.on_device = true
-	var kit: String = g.Pro.master()
+	var kit: String = g.ProjectStore.master()
 	OS.set_environment("GOPAD_NEW", "")
 	var to: String = kit
 	g.next_page(to)

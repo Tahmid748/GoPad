@@ -1,6 +1,6 @@
 @tool
 extends Control
-# A picture divided into cells. One finger is passed on to whoever uses it; two fingers zoom and slide.
+## A texture divided into cells. One finger is forwarded to the owner; two fingers zoom and pan.
 
 const UI := preload("res://addons/gopad/gui/ui_theme.gd")
 signal pressed(cell: Vector2i)
@@ -9,13 +9,13 @@ signal lifted(cancel: bool)
 const NONE := Vector2i(-1, -1)
 var tex: Texture2D
 var cell := Vector2(16, 16)
-var first := Vector2.ZERO  # where the first cell starts
+var first := Vector2.ZERO  # Where the first cell starts.
 var gap := Vector2.ZERO
 var count := Vector2i.ONE
-var zoom := 0.0  # 0: not looked at yet
+var zoom := 0.0  # 0: not looked at yet.
 var shift := Vector2.ZERO
-var big := 0.0  # smallest size of a cell on the screen when it opens, in points
-var over := Callable()  # draws on top
+var big := 0.0  # Smallest size of a cell on the screen when it opens, in points.
+var over := Callable()  # Draws on top.
 var pts := {}
 var one := -1
 var mid := Vector2.ZERO
@@ -166,7 +166,7 @@ func _draw() -> void:
 	draw_texture_rect(tex, all, false)
 	if minf(cell.x, cell.y) * zoom > 5:
 		for i in 2:
-			# a line at each side of a gap
+			# A line at each side of a gap.
 			for k in count[i] + 1:
 				for edge in [0.0] if gap[i] == 0 else [0.0, -gap[i]]:
 					var a := shift
@@ -199,7 +199,6 @@ func badge(r: Rect2, text: String) -> void:
 	)
 
 
-# ---- Finding out how a picture is divided ----
 static func image_of(t: Texture2D) -> Image:
 	var im := t.get_image()
 	if im == null:
@@ -217,7 +216,7 @@ static func empty(im: Image, r: Rect2i) -> bool:
 	return im.get_region(r).is_invisible()
 
 
-# "walk_32x32.png" tells the size of a cell
+## "walk_32x32.png" tells the size of a cell
 static func from_name(path: String, s: Vector2i) -> Vector2i:
 	var m := RegEx.create_from_string("(\\d+)x(\\d+)").search(path.get_file())
 	if m == null:
@@ -228,7 +227,7 @@ static func from_name(path: String, s: Vector2i) -> Vector2i:
 	)
 
 
-# How many columns and rows of drawings: the most even cuts that don't go through a drawing.
+## How many columns and rows of drawings: the most even cuts that don't go through a drawing.
 static func guess_grid(t: Texture2D) -> Vector2i:
 	var im := image_of(t)
 	var s := im.get_size()
@@ -272,7 +271,7 @@ static func guess_grid(t: Texture2D) -> Vector2i:
 						Rect2i(k * part, 0, part, s.y) if i == 0 else Rect2i(0, k * part, s.x, part)
 					):
 						bare += 1
-				good = bare * 2 < n  # half of them empty means it was cut too fine
+				good = bare * 2 < n  # Half of them empty means it was cut too fine.
 			if good:
 				out[i] = n
 	if out == Vector2i.ONE:
@@ -283,15 +282,16 @@ static func guess_grid(t: Texture2D) -> Vector2i:
 	return out
 
 
-# The size of a tile, and the gap between tiles: colors change most where one tile ends and the next begins.
+## The size of a tile, and the gap between tiles: colors change most where one tile ends and the
+## next begins.
 static func guess_tile(t: Texture2D) -> Array:
 	var im := image_of(t)
 	var s := im.get_size()
 	var named := from_name(t.resource_path, s)
 	if named != Vector2i.ZERO:
 		return [named, 0]
-	var keep := func(n): return s.x % n == 0 and s.y % n == 0
-	var sizes := [8, 16, 24, 32, 48, 64, 96, 128].filter(keep)
+	var divides_evenly := func(n): return s.x % n == 0 and s.y % n == 0
+	var sizes := [8, 16, 24, 32, 48, 64, 96, 128].filter(divides_evenly)
 	for n in [16, 32, 64, 8, 48, 128]:
 		if not n in sizes and s.x > n and (s.x + 1) % (n + 1) == 0 and (s.y + 1) % (n + 1) == 0:
 			return [Vector2i(n, n), 1]

@@ -1,9 +1,9 @@
 @tool
 extends RefCounted
-# Every ready-made block. To add one, add a line: the same line puts it in the tray and recognises it in code.
-#   [group, what the block says, the code it writes, which nodes it is for ("" = any)]
-# In the code, {n=1.0} is a value to fill in and what it starts as. {a:axis=x} also says what kind of value:
-#   val (default), axis, action, text, name, type, bool. In the wording, {n} is where that value shows.
+## Every ready-made block. To add one, add a line: the same line puts it in the tray and recognises it in code.
+##   [group, what the block says, the code it writes, which nodes it is for ("" = any)]
+## In the code, {n=1.0} is a value to fill in and what it starts as. {a:axis=x} also says what kind of value:
+##   val (default), axis, action, text, name, type, bool. In the wording, {n} is where that value shows.
 
 const GROUPS := [
 	["Events", "856a3c"],
@@ -19,7 +19,8 @@ const GROUPS := [
 	["Code", "55555f"]
 ]
 
-# [what it says, code, for which nodes, signal to connect]. Those with a signal come from SIGNALS below.
+## [what it says, code, for which nodes, signal to connect]. Those with a signal come from SIGNALS
+## below.
 const EVENTS := [
 	["when the game starts", "func _ready():", "", ""],
 	["every frame", "func _process(delta):", "", ""],
@@ -27,7 +28,8 @@ const EVENTS := [
 	["when a key or touch happens", "func _unhandled_input(event):", "", ""],
 ]
 
-# What can happen to a node: [which nodes, signal, what it hands over, how it is said]. {n} is the node, or "this".
+## What can happen to a node: [which nodes, signal, what it hands over, how it is said]. {n} is the
+## node, or "this".
 const SIGNALS := [
 	["Area3D|Area2D", "body_entered", ["body"], "something touches {n}"],
 	["Area3D|Area2D", "body_exited", ["body"], "something leaves {n}"],
@@ -70,7 +72,7 @@ static func said(kind: String, sig: String, name: String) -> String:
 	return "when %s says %s" % [name, sig.replace("_", " ")]
 
 
-# Everything that can happen to one node, as events: [what it says, code, "", signal to connect]
+## Everything that can happen to one node, as events: [what it says, code, "", signal to connect]
 static func events_of(path: String, kind: String, extra: Array) -> Array:
 	var name := (
 		path.trim_prefix("$").trim_prefix("%").replace('"', "").get_file() if path != "" else "this"
@@ -231,7 +233,7 @@ const VALUES := [
 	["Math", "{t} as text", "str({t=0})", ""],
 ]
 
-# Blocks that hold other blocks: [group, code of the first line, extra arms]
+## Blocks that hold other blocks: [group, code of the first line, extra arms]
 const HOLD := [
 	["Control", "if true:", []],
 	["Control", "if true:", ["else:"]],
@@ -256,7 +258,7 @@ static func color(group: String) -> Color:
 	return Color("55555f")
 
 
-# "position.{a:axis=x} += {n=1.0}" -> ["position.", {id, type, start}, " += ", {...}]
+## "position.{a:axis=x} += {n=1.0}" -> ["position.", {id, type, start}, " += ", {...}]
 static var made := {}
 
 
@@ -287,7 +289,7 @@ static func pattern(code: String) -> Array:
 	return out
 
 
-# The code a block starts with when it leaves the tray.
+## The code a block starts with when it leaves the tray.
 static func fresh(code: String) -> String:
 	var s := ""
 	for p in pattern(code):

@@ -1,15 +1,15 @@
 # SPDX-License-Identifier: MIT
 # This file can run inside games, so it is MIT, unlike the rest of GoPad. See LICENSING.md.
 extends CanvasLayer
-# GoPad's helper inside the running game. It shapes the embedded window to the iPad's screen,
-# leaves openings for GoPad's own buttons, turns the mouse into a finger, and applies live changes.
-# Without --gopad-game it removes itself and does nothing.
+## GoPad's helper inside the running game. It shapes the embedded window to the iPad's screen,
+## leaves openings for GoPad's own buttons, turns the mouse into a finger, and applies live changes.
+## Without --gopad-game it removes itself and does nothing.
 
 var corner := 0.0
 var holes := []
 var level := ""
 var scripts := {}
-# GoPad plays the game in its own program; then this only answers the console
+## GoPad plays the game in its own program; then this only answers the console.
 var inside := false
 
 
@@ -69,7 +69,7 @@ func on_message(what: String, d: Array) -> bool:
 			var v: Variant = d[2]
 			if v is Dictionary and v.has("gopad_file"):
 				v = load(v.gopad_file)
-			# new frames stop a sprite; carry on
+			# New frames stop a sprite; carry on.
 			var on: bool = n and d[1] == "sprite_frames" and n.is_playing()
 			if n:
 				n.set(d[1], v)
@@ -99,7 +99,8 @@ func on_message(what: String, d: Array) -> bool:
 	return true
 
 
-# Work out what you typed in the console. Nodes go by their names: Player.speed, or Player.speed = 8 to change it.
+## Work out what you typed in the console. Nodes go by their names: Player.speed, or Player.speed =
+## 8 to change it.
 func find_out(t: String) -> String:
 	var set_it := RegEx.create_from_string("^\\s*(?:(.+)\\.)?(\\w+)\\s*=(?!=)\\s*(.+)$").search(t)
 	if set_it == null:
@@ -118,7 +119,7 @@ func find_out(t: String) -> String:
 	return words([true, who[1].get(set_it.get_string(2))])
 
 
-# [did it work, value or what went wrong]
+## [did it work, value or what went wrong]
 func solve(t: String) -> Array:
 	var s := get_tree().current_scene
 	var names := []
@@ -152,7 +153,8 @@ func words(r: Array) -> String:
 	)
 
 
-# Everything outside this outline is cut away, so the iPad's buttons show and work through the openings.
+## Everything outside this outline is cut away, so the iPad's buttons show and work through the
+## openings.
 func cut() -> void:
 	if not Engine.is_embedded_in_editor():
 		return
@@ -167,7 +169,8 @@ func cut() -> void:
 	DisplayServer.window_set_mouse_passthrough(all)
 
 
-# Test runs only: write down what the game sees. Asked for by message, so it also works while frozen.
+## Test runs only: write down what the game sees. Asked for by message, so it also works while
+## frozen.
 func report() -> void:
 	var s := get_tree().current_scene
 	var c := s.get_node_or_null("Crate 3")
@@ -197,7 +200,7 @@ func report() -> void:
 	DirAccess.rename_absolute("user://shots/game.tmp", "user://shots/game.json")
 
 
-# Fingers only: an iPad has no right button, middle button or wheel.
+## Fingers only: an iPad has no right button, middle button or wheel.
 func _input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.button_index != MOUSE_BUTTON_LEFT:
 		get_viewport().set_input_as_handled()

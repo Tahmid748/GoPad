@@ -1,12 +1,27 @@
 @tool
 extends RefCounted
-# Which settings matter for each kind of node, in plain words, and how to read and write them.
-# A row is [property, label, kind, options, only if]. Rows are inherited down the class tree.
-#   property  "a:b" is b inside the resource a; a trailing ".x" is one part of a vector or color
-#   kind      num [step, low, high, unit], slide [low, high, step, unit], switch ("not" turns it around, or a bit to flip), choice [[text, value]] or where the list comes from,
-#             text, long, lines, color, vec [names, step, low, unit], layers, node, file, need (a file you should pick first), res (a set in node_start.gd, or a class), effect, items, flags, do
-#   unit      how it is shown: "deg", "inv" (100% is none), "db" (percent), "neg", "all" (every part alike), or a number to multiply by
-#   only if   "property", "property=value" or "property!=value"
+## The settings that matter for each node type, and how to read and write them.
+##
+## A row is [property, label, kind, options, condition]. Rows are inherited down the class tree.
+## [br][br]
+## [b]property[/b]: "a:b" is b inside the resource a. A trailing ".x" is one part of a vector or
+## color.
+## [br][br]
+## [b]kind[/b] and its options:
+## [codeblock]
+## num     [step, low, high, unit]
+## slide   [low, high, step, unit]
+## switch  "not" inverts it; a number is a bit to flip
+## choice  [[text, value], ...], or the name of a list
+## vec     [names, step, low, unit]
+## need    a file that has to be picked first
+## res     a preset set in node_presets.gd, or a class
+## text, long, lines, color, layers, node, file, effect, items, flags, do
+## [/codeblock]
+## [b]unit[/b]: "deg", "inv" (100% is none), "db" (percent), "neg", "all" (every part alike), or a
+## number to multiply by.
+## [br][br]
+## [b]condition[/b]: "property", "property=value" or "property!=value".
 
 const Start := preload("res://addons/gopad/scene/node_presets.gd")
 const PCT := [0, 1, .01, 100]
@@ -133,9 +148,9 @@ const TITLE := {
 	"Area3D": "Noticing",
 	"Area2D": "Noticing"
 }
-# these rows wait under More
+## These rows wait under More.
 const LATE := ["Node", "Node3D", "CanvasItem", "Control", "GeometryInstance3D", "BaseButton"]
-# their other properties are left to All settings
+## Their other properties are left to All settings.
 const BASE := [
 	"Node",
 	"Node3D",
@@ -194,7 +209,7 @@ const ROWS := {
 		["mouse_filter", "Taps", "choice", [["Stop here", 0], ["Go on too", 1], ["Go through", 2]]],
 		["tooltip_text", "Hint", "text"]
 	],
-	# 3D
+	# 3D.
 	"MeshInstance3D":
 	[
 		["mesh", "Shape", "res", "mesh"],
@@ -328,7 +343,6 @@ const ROWS := {
 		["cell_size", "Block size", "vec", [["Wide", "Tall", "Deep"], .1, .1]],
 		["mesh_library", "Blocks", "res", "MeshLibrary"]
 	],
-	# Light and mood
 	"Light3D":
 	[
 		["light_energy", "Brightness", "slide", [0, 8, .1]],
@@ -421,7 +435,6 @@ const ROWS := {
 		["color", "Color", "color"],
 		["width_curve", "Thickness along it", "res", "curve"]
 	],
-	# Effects
 	"GPUParticles3D":
 	(
 		[BATCH]
@@ -511,7 +524,6 @@ const ROWS := {
 	"GPUParticlesCollisionSphere3D": [["radius", "Radius", "num", [.1, .1]]],
 	"GPUParticlesCollisionHeightField3D":
 	[["size", "Covers", "vec", [["Wide", "Tall", "Deep"], .5, .1]]],
-	# Bodies
 	"CollisionObject3D":
 	[["collision_layer", "Is on", "layers"], ["collision_mask", "Touches", "layers"]],
 	"CollisionObject2D":
@@ -692,7 +704,7 @@ const ROWS := {
 		["end_position", "To", "vec"],
 		["bidirectional", "Works both ways", "switch"]
 	],
-	# 2D
+	# 2D.
 	"Sprite2D":
 	[
 		["texture", "Picture", "need", "Picture"],
@@ -800,7 +812,7 @@ const ROWS := {
 		["visible", "Show it", "switch"],
 		["follow_viewport_enabled", "Moves with the level", "switch"]
 	],
-	# UI
+	# UI.
 	"Label":
 	[
 		["text", "Text", "long"],
@@ -1047,7 +1059,6 @@ const ROWS := {
 	"Window": [["title", "Title", "text"], ["size", "Size", "vec", [["Wide", "Tall"], 1, 100]]],
 	"AcceptDialog": [["dialog_text", "Message", "long"], ["ok_button_text", "Yes button", "text"]],
 	"ConfirmationDialog": [["cancel_button_text", "No button", "text"]],
-	# Sound and the rest
 	"AudioStreamPlayer": SOUND + SOUND2,
 	"AudioStreamPlayer2D": SOUND + HEAR + SOUND2,
 	"AudioStreamPlayer3D":
@@ -1064,7 +1075,7 @@ const ROWS := {
 	"BoneAttachment3D": [["bone_name", "Bone", "text"]]
 }
 
-# Writing the first also writes the others, times a number.
+## Writing the first also writes the others, times a number.
 const PAIRS := {
 	"initial_velocity_min": {"initial_velocity_max": 1.5},
 	"scale_min": {"scale_max": 1.5},
@@ -1073,7 +1084,7 @@ const PAIRS := {
 	{"corner_radius_top_right": 1, "corner_radius_bottom_left": 1, "corner_radius_bottom_right": 1},
 	"border_width_left": {"border_width_top": 1, "border_width_right": 1, "border_width_bottom": 1}
 }
-# made when first needed
+## Made when first needed.
 const FRESH := {
 	"physics_material_override": "PhysicsMaterial",
 	MAT: "StandardMaterial3D",
@@ -1082,7 +1093,6 @@ const FRESH := {
 }
 
 
-# ---- Reading and writing ----
 static func head(n: Object, k: String) -> Variant:
 	if k.begins_with("theme_override_") and (n is Control or n is Window):
 		var t := k.get_slice("/", 0).trim_prefix("theme_override_")
@@ -1103,7 +1113,7 @@ static func head(n: Object, k: String) -> Variant:
 static func new_for(n: Object, k: String) -> Resource:
 	if not FRESH.has(k) or (k == "material" and not n is CSGShape3D) or (k == MAT and not k in n):
 		return null
-	# start from what is showing now
+	# Start from what is showing now.
 	if k == "theme_override_styles/panel":
 		var s: StyleBox = n.get_theme_stylebox("panel")
 		if s is StyleBoxFlat:
@@ -1151,7 +1161,8 @@ static func read(n: Object, path: String) -> Variant:
 	return v[p] if p != "" and v != null else v
 
 
-# The properties of the node itself that change when these paths change. Resources inside it are copied, never changed in place.
+## The properties of the node itself that change when these paths change. Resources inside it are
+## copied, never changed in place.
 static func write(n: Object, vals: Dictionary) -> Dictionary:
 	var out := {}
 	for path in vals:
@@ -1197,7 +1208,7 @@ static func inside(r: Resource, path: String, v: Variant, p: String) -> Resource
 	return c
 
 
-# keep the type the property has
+## Keep the type the property has.
 static func fit(now: Variant, v: Variant, p: String, _o: Object, _k: String) -> Variant:
 	if p != "":
 		now[p] = v
@@ -1207,7 +1218,6 @@ static func fit(now: Variant, v: Variant, p: String, _o: Object, _k: String) -> 
 	return roundi(v) if now is int and v is float else type_convert(v, typeof(now))
 
 
-# ---- What is shown is not always what is stored ----
 static func unit(r: Array) -> Variant:
 	if r[3] is Array and r[2] in ["num", "slide", "vec"] and r[3].size() > 3:
 		return r[3][3]
@@ -1258,13 +1268,12 @@ static func shown(n: Node, r: Array) -> Variant:
 	var v: Variant = read(n, r[0])
 	if v == null:
 		return null
-	# some bits of a number
 	if r[2] in ["choice", "switch"] and r[3] is Dictionary:
 		return bool(int(v) & r[3].bit) if r[3].has("bit") else int(v) & r[3].mask
 	return to_view(v, unit(r))
 
 
-# the value a widget shows, back to {path: value}
+## The value a widget shows, back to {path: value}
 static func stored(n: Node, r: Array, v: Variant) -> Dictionary:
 	var now: Variant = read(n, r[0])
 	if r[2] in ["choice", "switch"] and r[3] is Dictionary:
@@ -1287,7 +1296,6 @@ static func empty(v: Variant) -> bool:
 	return v == null or preload("res://addons/gopad/scene/node_presets.gd").is_blank(v)
 
 
-# ---- The page for a node: [title, rows] in order, then what waits under More ----
 static func good(n: Node, r: Array) -> bool:
 	if r[0] != "" and not has(n, r[0]):
 		return false
@@ -1302,7 +1310,7 @@ static func good(n: Node, r: Array) -> bool:
 	return v != null and (v is Object or bool(v))
 
 
-# fill in what a short row leaves out
+## Fill in what a short row leaves out.
 static func whole(r: Array) -> Array:
 	var out := r.duplicate()
 	while out.size() < 5:
@@ -1338,7 +1346,6 @@ static func page(n: Node) -> Dictionary:
 			(late if k in LATE else main).append(
 				[TITLE.get(k, words(k.trim_suffix("2D").trim_suffix("3D"))), rows]
 			)
-	# Everything else the node has
 	var own := {}
 	var at := ""
 	var vars := []
@@ -1348,7 +1355,7 @@ static func page(n: Node) -> Dictionary:
 			continue
 		if not p.usage & PROPERTY_USAGE_EDITOR or p.usage & PROPERTY_USAGE_READ_ONLY:
 			continue
-		# the editor only says which script they are under
+		# The editor only says which script they are under.
 		var mine: bool = (
 			p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE or at != "" and not ClassDB.class_exists(at)
 		)
@@ -1375,7 +1382,7 @@ static func page(n: Node) -> Dictionary:
 	return {"need": need, "main": main, "vars": vars, "late": late}
 
 
-# change by themselves, or only confuse
+## Change by themselves, or only confuse.
 const SKIP := [
 	"playing",
 	"stream_paused",
@@ -1416,7 +1423,7 @@ const SAY := {
 }
 
 
-# "light_volumetric_fog_energy" -> "Light volumetric fog energy"
+## "light_volumetric_fog_energy" -> "Light volumetric fog energy"
 static func words(s: String) -> String:
 	var out := s.replace("/", " ").capitalize()
 	for k in SAY:
@@ -1424,7 +1431,7 @@ static func words(s: String) -> String:
 	return out.left(1).to_upper() + out.substr(1).to_lower() if out != "" else s
 
 
-# A row for any property, from what Godot says about it. Empty if a finger can't do much with it.
+## A row for any property, from what Godot says about it. Empty if a finger can't do much with it.
 static func auto(p: Dictionary) -> Array:
 	var hint: String = p.hint_string
 	var kind := ""
@@ -1558,7 +1565,7 @@ static func auto(p: Dictionary) -> Array:
 	return [p.name, words(p.name), kind, opt, null]
 
 
-# "Off,On:3" -> [["Off", 0], ["On", 3]]
+## "Off,On:3" -> [["Off", 0], ["On", 3]]
 static func parse(hint: String, bits := false) -> Array:
 	var out := []
 	var i := 0
@@ -1572,7 +1579,7 @@ static func parse(hint: String, bits := false) -> Array:
 	return out
 
 
-# Lists that depend on the project or the node.
+## Lists that depend on the project or the node.
 static func choices(n: Node, opt: Variant) -> Array:
 	if opt is Array:
 		return opt
@@ -1580,30 +1587,30 @@ static func choices(n: Node, opt: Variant) -> Array:
 		return opt.list
 	match opt:
 		"buses":
-			var convert := func(i):
+			var bus_choice := func(i):
 				return [AudioServer.get_bus_name(i), AudioServer.get_bus_name(i)]
-			return range(AudioServer.bus_count).map(convert)
+			return range(AudioServer.bus_count).map(bus_choice)
 		"animations":
 			var names: Array = []
 			if n is AnimationPlayer:
 				names = Array(n.get_animation_list()).filter(func(a): return a != "RESET")
 			elif n.sprite_frames:
 				names = Array(n.sprite_frames.get_animation_names())
-			var convert_2 := func(a): return [String(a).capitalize(), String(a)]
-			return [["No", ""]] + names.map(convert_2)
+			var name_choice := func(a): return [String(a).capitalize(), String(a)]
+			return [["No", ""]] + names.map(name_choice)
 		"actions":
 			var own := []
 			for p in ProjectSettings.get_property_list():
 				if p.name.begins_with("input/") and not p.name.begins_with("input/ui_"):
 					own.append(p.name.trim_prefix("input/"))
-			var convert_3 := func(a):
+			var action_choice := func(a):
 				return [
 					words(a.trim_prefix("ui_")) + (" (built in)" if a.begins_with("ui_") else ""), a
 				]
 			return (
 				[["None", ""]]
 				+ (own + ["ui_left", "ui_right", "ui_up", "ui_down", "ui_accept", "ui_cancel"]).map(
-					convert_3
+					action_choice
 				)
 			)
 	return []

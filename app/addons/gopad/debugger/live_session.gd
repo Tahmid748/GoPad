@@ -1,7 +1,7 @@
 @tool
 extends EditorDebuggerPlugin
-# Keeps the running game in step with the level open in GoPad.
-# After every change it compares the level with what it last sent, and sends only the differences.
+## Keeps the running game in sync with the edited scene. After each change the scene is compared
+## with what was last sent, and only the differences are transmitted.
 
 const SKIP := ["name", "owner", "scene_file_path", "unique_name_in_owner"]
 var shell: Control
@@ -34,10 +34,10 @@ func send(what: String, data: Array) -> void:
 			s.send_message("gopad:" + what, data)
 
 
-# Godot's own debugger knows why a game stopped. Listen to it.
-var stuck := false  # the game waits at a mistake
+## Godot's own debugger knows why a game stopped. Listen to it.
+var stuck := false  # The game waits at a mistake.
 var reason := ""
-var able := false  # it waits at a line you chose, so it can go on line by line
+var able := false  # It waits at a line you chose, so it can go on line by line.
 
 
 func listen() -> void:
@@ -82,7 +82,7 @@ func on_steps(all: Array) -> void:
 	tell.call_deferred(steps)
 
 
-# Everything the game tells Godot's debugger passes by here too.
+## Everything the game tells Godot's debugger passes by here too.
 func on_data(m: String, d: Array) -> void:
 	match m:
 		"output":
@@ -90,7 +90,8 @@ func on_data(m: String, d: Array) -> void:
 				for l in (plain(d[0][i]) if d[1][i] == 2 else String(d[0][i])).split("\n"):
 					if not hello(l):
 						shell.console.add("bad" if d[1][i] == 1 else "print", l)
-		# hour, minute, second, ms, file, function, line, what, why, is it only a warning, how many step parts, then file, function, line of each step
+		# Hour, minute, second, ms, file, function, line, what, why, is it only a warning, how many
+		# step parts, then file, function, line of each step.
 		"error":
 			var f: String = d[4]
 			var line: int = d[6]
@@ -122,11 +123,12 @@ func on_data(m: String, d: Array) -> void:
 				answered(d[0], shell.code.pause.words(d[3]))
 
 
-# Godot says this at every start
+## Godot says this at every start.
 static func hello(l: String) -> bool:
-	var matches := func(k): return l.begins_with(k) and "Using Device" in l
+	var is_driver_line := func(k): return l.begins_with(k) and "Using Device" in l
 	return (
-		l.begins_with("Godot Engine v") or ["Vulkan ", "D3D12 ", "Metal ", "OpenGL "].any(matches)
+		l.begins_with("Godot Engine v")
+		or ["Vulkan ", "D3D12 ", "Metal ", "OpenGL "].any(is_driver_line)
 	)
 
 
@@ -134,8 +136,7 @@ static func plain(t: String) -> String:
 	return RegEx.create_from_string("\\[/?[a-z_]+[^\\]]*\\]").sub(t, "", true)
 
 
-# ---- Looking up values ----
-# the step has an object of its own; Godot can only work things out inside one
+## The step has an object of its own; Godot can only work things out inside one.
 var whole := false
 var naming := {}
 var asked := {}
@@ -153,7 +154,7 @@ func values_of(step: int) -> void:
 	to_game("get_stack_frame_vars", [step])
 
 
-# the debugger sends only a number for a node, so ask what it is
+## The debugger sends only a number for a node, so ask what it is.
 func name_thing(n: String, step: int) -> void:
 	if whole and n.is_valid_identifier():
 		naming["str(%s)" % n] = n
@@ -177,7 +178,7 @@ func ask(t: String) -> bool:
 	return true
 
 
-# $Player and $"Crate 3", the way code writes them
+## $Player and $"Crate 3", the way code writes them
 static func nodes(t: String) -> String:
 	return RegEx.create_from_string("\\$([A-Za-z_][\\w/]*)").sub(
 		RegEx.create_from_string('\\$("[^"]+")').sub(t, "get_node($1)", true),
@@ -193,12 +194,11 @@ func answered(what: String, text: String) -> void:
 		shell.code.pause.answer(what, text)
 
 
-# ---- Lines the game pauses at ----
 func stops() -> Dictionary:
 	return EditorInterface.get_editor_settings().get_project_metadata("gopad", "stops", {})
 
 
-# lines count from 0
+## Lines count from 0.
 func set_stops(path: String, lines: Array) -> void:
 	var all := stops().duplicate()
 	var was: Array = all.get(path, [])
@@ -226,19 +226,20 @@ func stop_list() -> PackedStringArray:
 	return out
 
 
-# "next", "step" (inside) or "out"
+## "next", "step" (inside) or "out"
 func step(how: String) -> void:
 	if not stuck:
 		return
 	stuck = false
 	to_game(how, [])
 	await shell.get_tree().create_timer(.6).timeout
-	# nothing left to step through: it plays on
+	# Nothing left to step through: it plays on.
 	if not stuck and EditorInterface.is_playing_scene() and not shell.in_game:
 		shell.show_game(true)
 
 
-# Godot's own script editor, hidden under GoPad, opens a script when a game stops in it. Its copy goes stale and would be saved over your changes.
+## Godot's own script editor, hidden under GoPad, opens a script when a game stops in it. Its copy
+## goes stale and would be saved over your changes.
 func shut_scripts(keep := false) -> void:
 	var se := EditorInterface.get_script_editor()
 	if se == null or not se.has_method("close_file"):
@@ -269,9 +270,9 @@ func go_on() -> void:
 			s.send_message("continue")
 
 
-# Freeze or resume the game with Godot's own suspend. Live changes still arrive while it is frozen.
+## Freeze or resume the game with Godot's own suspend. Live changes still arrive while it is frozen.
 func hold(on: bool) -> void:
-	# one that waits at a line is still already
+	# One that waits at a line is still already.
 	if linked and not (on and stuck):
 		send_hold(on)
 
@@ -280,7 +281,7 @@ func send_hold(on: bool) -> void:
 	to_game("scene:suspend_changed", [on])
 
 
-# Call when the game starts, right after saving.
+## Call when the game starts, right after saving.
 func begin() -> void:
 	listen()
 	shut_scripts()
@@ -342,7 +343,6 @@ func sync() -> void:
 	for id in seen:
 		if not now.has(id) and now.has(seen[id].up):
 			send("remove", [seen[id].path])
-	# parents come before children
 	for id in now:
 		var n: Dictionary = now[id]
 		if not seen.has(id):
@@ -356,7 +356,7 @@ func sync() -> void:
 	seen = now
 
 
-# One node, for following a finger while it drags.
+## One node, for following a finger while it drags.
 func follow(n: Node) -> void:
 	if not on() or not seen.has(n.get_instance_id()):
 		return
@@ -375,7 +375,7 @@ func changes(path: NodePath, a: Dictionary, b: Dictionary) -> void:
 		send("set", [path, k, pack(b[k])])
 
 
-# Resources travel as files: the game is a separate program.
+## Resources travel as files: the game is a separate program.
 func pack(v: Variant) -> Variant:
 	if not v is Resource:
 		return v

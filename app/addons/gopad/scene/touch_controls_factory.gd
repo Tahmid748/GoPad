@@ -1,10 +1,10 @@
 @tool
 extends RefCounted
-# The stick and the Jump button on the screen: Godot's own VirtualJoystick and a Button, inside one Control.
+## Creates on-screen game controls: a [VirtualJoystick] and a jump [Button] inside one [Control].
 
 const Ops := preload("res://addons/gopad/file_system/file_operations.gd")
-const Pro := preload("res://addons/gopad/project_manager/project_store.gd")
-# drew both itself, and only while playing, so there was nothing to move in 2D
+const ProjectStore := preload("res://addons/gopad/project_manager/project_store.gd")
+## Drew both itself, and only while playing, so there was nothing to move in 2D.
 const OLD := "res://scripts/touch_controls.gd"
 
 const ARROW := '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><path d="M32 54V13M13 31L32 12L51 31" fill="none" stroke="#17240a" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>'
@@ -66,7 +66,7 @@ static func jump(script: Script) -> Button:
 	return b
 
 
-# A scene made with an older GoPad: put real ones in place of the drawn ones. One step to undo.
+## A scene made with an older GoPad: put real ones in place of the drawn ones. One step to undo.
 static func renew(shell: Control, top: Node) -> void:
 	if top == null:
 		return
@@ -80,7 +80,7 @@ static func renew(shell: Control, top: Node) -> void:
 		):
 			if n.has_meta("kept_old") or not bring(["touch_area.gd", "touch_button.gd"]):
 				return
-			n.set_meta("kept_old", true)  # undone means: leave it
+			n.set_meta("kept_old", true)  # Undone means: leave it.
 			var a: Script = n.get_script()
 			var u: EditorUndoRedoManager = shell.ur()
 			u.create_action("Stick you can move", UndoRedo.MERGE_DISABLE, top)
@@ -96,7 +96,7 @@ static func renew(shell: Control, top: Node) -> void:
 			return
 
 
-# GoPad's own copies of these scripts
+## GoPad's own copies of these scripts.
 static func bring(names: Array) -> bool:
 	for f in names:
 		var to: String = "res://scripts/" + f
@@ -104,7 +104,8 @@ static func bring(names: Array) -> bool:
 			continue
 		var from: String = ""
 		for d in [
-			Pro.master() + "/scripts/", OS.get_environment("GOPAD_NEW") + "/3D game/scripts/"
+			ProjectStore.master() + "/scripts/",
+			OS.get_environment("GOPAD_NEW") + "/3D game/scripts/"
 		]:
 			if FileAccess.file_exists(d + f):
 				from = d + f

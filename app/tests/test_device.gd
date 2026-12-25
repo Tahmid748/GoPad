@@ -25,7 +25,7 @@ func run_ipad() -> void:
 	await wait(2)
 	g.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
 	await settle()
-	ok("no finger left behind", g.v3.pts.is_empty() and g.v3.one.is_empty())
+	ok("no finger left behind", g.viewport_3d.pts.is_empty() and g.viewport_3d.one.is_empty())
 	mouse(px(at(c)), false)
 	await wait(3)
 	# code, also with a mistake in it
@@ -96,7 +96,11 @@ func run_ipad() -> void:
 	await wait(4)
 	ok(
 		"Play says it isn't ready",
-		g.toast_l.visible and "isn't ready" in said() and not EditorInterface.is_playing_scene(),
+		(
+			g.toast_panel.visible
+			and "isn't ready" in said()
+			and not EditorInterface.is_playing_scene()
+		),
 		said()
 	)
 	g.open_project(OS.get_user_data_dir())
@@ -108,7 +112,7 @@ func run_ipad() -> void:
 
 
 func said() -> String:
-	return g.toast_l.get_child(0).get_child(0).text
+	return g.toast_panel.get_child(0).get_child(0).text
 
 
 func move(p: Vector2) -> void:

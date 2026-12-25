@@ -1,8 +1,8 @@
 @tool
-extends "res://addons/gopad/file_system/file_browser.gd"
-# The project screen: every project as a picture, and ways to make, bring in and tidy them.
+extends "res://addons/gopad/gui/page.gd"
+## Lists every project and creates, imports, duplicates and removes them.
 
-const Pro := preload("res://addons/gopad/project_manager/project_store.gd")
+const ProjectStore := preload("res://addons/gopad/project_manager/project_store.gd")
 var big := false  # the list fills the screen, its other pages don't
 
 
@@ -23,7 +23,7 @@ func page(
 ) -> void:
 	big = title == "Projects"
 	super(title, back, tools, content, foot)
-	# the front page carries the name
+	# The front page carries the name.
 	if big:
 		var head := get_child(0).get_child(0)
 		var name_l: Label = head.get_child(0)
@@ -31,7 +31,7 @@ func page(
 		var word := TextureRect.new()
 		word.texture = UI.art("name", 27 if UI.phone else 34)
 		word.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-		# as it is drawn in the logo
+		# As it is drawn in the logo.
 		if word.texture:
 			name_l.text = ""
 			head.add_child(word)
@@ -71,12 +71,12 @@ func home() -> void:
 	var fresh := card("New project", "", UI.icon("plus", 54), kinds, true)
 	fresh.get_child(0).modulate = UI.ACCENT
 	g.add_child(fresh)
-	# the templates, one tap away. An empty project is under New project
-	for k in Pro.KINDS:
+	# The templates, one tap away. An empty project is under New project.
+	for k in ProjectStore.KINDS:
 		var pic := picture_of(k[1])
 		if pic:
 			g.add_child(card(k[0], "Template", pic, name_page.bind(k[0], home), false))
-	for p in Pro.list():
+	for p in ProjectStore.list():
 		g.add_child(project(p[0], p[1]))
 	page(
 		"Projects",
@@ -98,7 +98,7 @@ func home() -> void:
 
 
 func project(d: String, at: int) -> Button:
-	var here := d == Pro.here()
+	var here := d == ProjectStore.here()
 	var now: bool = here and not shell.choosing
 	var pic: Texture2D = null
 	var f := d.path_join(".godot/gopad.png")
@@ -107,7 +107,7 @@ func project(d: String, at: int) -> Button:
 		if im:
 			pic = ImageTexture.create_from_image(im)
 	var b := card(
-		Pro.name_of(d),
+		ProjectStore.name_of(d),
 		"Open now" if now else when(at),
 		pic if pic else UI.icon("cube", 54),
 		shell.open_project.bind(d),
@@ -174,7 +174,6 @@ func card(text: String, note: String, tex: Texture2D, cb: Callable, small: bool)
 	return b
 
 
-# ---- New ----
 func picture_of(kind: String) -> Texture2D:
 	var f: String = ProjectSettings.globalize_path("res://addons/gopad/icons/%s.webp" % kind)
 	var im := Image.load_from_file(f) if FileAccess.file_exists(f) else null
@@ -188,11 +187,11 @@ func kinds() -> void:
 	g.columns = 1 if UI.phone and not UI.wide else 2
 	for x in ["h_separation", "v_separation"]:
 		g.add_theme_constant_override(x, int(10 * UI.S))
-	# the ones with a picture first, big enough to see what is in them
-	for k in Pro.KINDS:
+	# The ones with a picture first, big enough to see what is in them.
+	for k in ProjectStore.KINDS:
 		var pic := picture_of(k[1])
 		if pic == null:
-			v.add_child(row(k[0], k[1], k[2], name_page.bind(k[0])))
+			v.add_child(detail_line(k[0], k[1], k[2], name_page.bind(k[0])))
 			continue
 		var b := card(k[0], k[2], pic, name_page.bind(k[0]), false)
 		b.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -205,14 +204,14 @@ func kinds() -> void:
 
 func name_page(kind: String, back := kinds) -> void:
 	var on_make_project := func(n):
-		var d: String = Pro.create(kind, n)
+		var d: String = ProjectStore.create(kind, n)
 		if d == "":
 			return (
 				"Couldn't make it. Is this device full?"
 				if Ops.on_device
-				else "Couldn't make it in " + Pro.home()
+				else "Couldn't make it in " + ProjectStore.home()
 			)
-		Pro.remember(d)
+		ProjectStore.remember(d)
 		shell.open_project(d)
 		return ""
 	ask(
@@ -224,11 +223,10 @@ func name_page(kind: String, back := kinds) -> void:
 	)
 
 
-# ---- One project ----
 func project_menu(d: String) -> void:
 	var v := VBoxContainer.new()
-	var now := d == Pro.here()
-	var mine := Ops.inside(d, Pro.home())
+	var now := d == ProjectStore.here()
+	var mine := Ops.inside(d, ProjectStore.home())
 	var where := UI.label(
 		"  " + ("In GoPad Engine's folder: " + d.get_file() if Ops.on_device else d), 14, UI.SUB
 	)
@@ -237,16 +235,16 @@ func project_menu(d: String) -> void:
 	if not now:
 		v.add_child(line("Open", "folder", shell.open_project.bind(d)))
 	var on_text := func():
-		var on_rename_2 := func(n):
-			Pro.rename(d, n)
+		var rename := func(n):
+			ProjectStore.rename(d, n)
 			home()
 			return ""
-		ask("Rename project", Pro.name_of(d), "Rename", project_menu.bind(d), on_rename_2)
+		ask("Rename project", ProjectStore.name_of(d), "Rename", project_menu.bind(d), rename)
 	v.add_child(line("Rename", "text", on_text))
 	var on_copy := func():
 		ask(
 			"Copy project",
-			Pro.name_of(d) + " copy",
+			ProjectStore.name_of(d) + " copy",
 			"Make a copy",
 			project_menu.bind(d),
 			func(n): return copied(d, n)
@@ -254,22 +252,22 @@ func project_menu(d: String) -> void:
 	v.add_child(line("Make a copy", "copy", on_copy))
 	if not now and mine:
 		v.add_child(line("Delete", "trash", drop_page.bind(d)))
-	elif not now and d != Pro.master():
+	elif not now and d != ProjectStore.master():
 		var on_take_off_this := func():
-			Pro.forget(d)
+			ProjectStore.forget(d)
 			home()
 			shell.toast("Off the list. Its files are still there")
 		v.add_child(line("Take off this list", "x", on_take_off_this))
-	page(Pro.name_of(d), home, [], UI.scroll(v))
+	page(ProjectStore.name_of(d), home, [], UI.scroll(v))
 
 
 func copied(d: String, name: String) -> String:
-	if d == Pro.here():
+	if d == ProjectStore.here():
 		EditorInterface.save_all_scenes()
-	var to: String = Pro.make_copy(d, name)
+	var to: String = ProjectStore.make_copy(d, name)
 	if to == "":
 		return "Couldn't copy it"
-	Pro.remember(to)
+	ProjectStore.remember(to)
 	home()
 	shell.toast("Copied")
 	return ""
@@ -288,20 +286,22 @@ func drop_page(d: String) -> void:
 			]
 		)
 	)
-	page("Delete %s?" % Pro.name_of(d), project_menu.bind(d), [], v)
+	page("Delete %s?" % ProjectStore.name_of(d), project_menu.bind(d), [], v)
 
 
 func drop(d: String) -> void:
 	var good := (
-		Ops.inside(d, Pro.home()) and d != Pro.home() and d != Pro.here() and Ops.throw(d) == OK
+		Ops.inside(d, ProjectStore.home())
+		and d != ProjectStore.home()
+		and d != ProjectStore.here()
+		and Ops.throw(d) == OK
 	)
 	if good:
-		Pro.forget(d)
+		ProjectStore.forget(d)
 	home()
 	shell.toast("Deleted" if good else "Couldn't delete it. Is it open somewhere else?")
 
 
-# ---- Projects made elsewhere ----
 func pick_folder() -> void:
 	if Ops.on_device and not Ops.android:
 		shell.toast(
@@ -311,10 +311,10 @@ func pick_folder() -> void:
 	var on_choose_a_godot := func(good, paths, _i):
 		if good and paths.size():
 			(shell.open_project if Ops.android else bring_in).call_deferred(paths[0])
-	# the Android app has already made a copy
+	# The Android app has already made a copy.
 	DisplayServer.file_dialog_show(
 		"Choose a Godot project's folder",
-		Pro.home().get_base_dir(),
+		ProjectStore.home().get_base_dir(),
 		"",
 		false,
 		DisplayServer.FILE_DIALOG_MODE_OPEN_DIR,
@@ -325,16 +325,16 @@ func pick_folder() -> void:
 
 func bring_in(d: String) -> void:
 	d = d.replace("\\", "/").trim_suffix("/")
-	var why: String = Pro.trouble(d)
+	var why: String = ProjectStore.trouble(d)
 	if why != "":
 		home()
 		shell.toast(why)
 		return
-	if DirAccess.dir_exists_absolute(d + Pro.ADDON):
-		Pro.remember(d)
+	if DirAccess.dir_exists_absolute(d + ProjectStore.ADDON):
+		ProjectStore.remember(d)
 		shell.open_project(d)
 		return
-	var name: String = Pro.name_of(d)
+	var name: String = ProjectStore.name_of(d)
 	var v := VBoxContainer.new()
 	var l := (
 		UI
@@ -349,16 +349,16 @@ func bring_in(d: String) -> void:
 	)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(l)
-	var on_copy_2 := func():
-		var to: String = Pro.make_copy(d, name)
+	var open_copy := func():
+		var to: String = ProjectStore.make_copy(d, name)
 		if to == "":
 			shell.toast("Couldn't copy it")
 		else:
-			Pro.remember(to)
+			ProjectStore.remember(to)
 			shell.open_project(to)
-	v.add_child(line("Open a copy", "copy", on_copy_2, "main"))
+	v.add_child(line("Open a copy", "copy", open_copy, "main"))
 	var on_folder := func():
-		Pro.remember(d)
+		ProjectStore.remember(d)
 		shell.open_project(d)
 	v.add_child(line("Open the original", "folder", on_folder))
 	page("Open " + name, home, [], v)

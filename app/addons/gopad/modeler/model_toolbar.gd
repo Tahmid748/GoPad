@@ -1,9 +1,9 @@
 @tool
 extends RefCounted
-# The bottom bar while reshaping. It shows only what fits what you picked.
+## Toolbar of the modeler. Shows only the tools that apply to the current selection.
 
 const UI := preload("res://addons/gopad/gui/ui_theme.gd")
-# quick ones; "Any color" opens the full picker
+## Quick ones; "Any color" opens the full picker.
 const SWATCHES := [
 	"ef5b45",
 	"e59a5c",
@@ -19,12 +19,12 @@ const SWATCHES := [
 
 
 static func tools(v: Control, done: Callable) -> Array:
-	var kids := []  # icons only when there is little room
+	var kids := []  # Icons only when there is little room.
 	var n: int = v.picks.size()
 	var tight: bool = v.size.x < 1080 * UI.S or UI.phone
 	if v.shape == null:
 		kids.append(UI.label("  Tap the part to reshape  ", 16, UI.INK, true))
-	# pick many: slide a finger over them, or take whole groups
+	# Pick many: slide a finger over them, or take whole groups.
 	elif v.sweeping:
 		kids.append(
 			UI.label(
@@ -38,7 +38,6 @@ static func tools(v: Control, done: Callable) -> Array:
 				true
 			)
 		)
-		# Swap picks all the others
 		for t in [
 			["All", "all"],
 			["Grow", "grow"],
@@ -136,7 +135,6 @@ static func tools(v: Control, done: Callable) -> Array:
 			["Save as object", "keep", v.save_object],
 			["Paint", "brush", v.paint_wanted.emit]
 		]:
-			# the whole object has its own Save
 			if t[0] == ("Save as object" if v.making else "Paint"):
 				continue
 			var b := UI.button(

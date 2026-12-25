@@ -1,7 +1,8 @@
 @tool
 extends PanelContainer
-# The simple settings for the selected object, with Godot's full inspector one tap away.
-# What to show comes from node_props.gd and the touch widgets from prop_row.gd; place, color and "stick to" are made here.
+## Touch inspector for the selected node. Rows come from property_catalog.gd and widgets from
+## property_row.gd; transform, color and anchors are built here. Godot's full property list is one
+## tap away.
 
 const UI := preload("res://addons/gopad/gui/ui_theme.gd")
 const ColorBox := preload("res://addons/gopad/gui/color_field.gd")
@@ -14,14 +15,14 @@ var shell: Control
 var node: Node
 var body: VBoxContainer
 var full := false
-var more := false  # is More folded open?
+var more := false  # Is More folded open?
 var insp: Control
 var insp_home: Node
 var insp_at := 0
 var fields := {}  # widget -> what it should show
 var held := {}  # a drag that hasn't ended: {what, node, before}
-var shape := ""  # which rows are on the page, to notice when they change
-var ear: Button  # listens to the sound
+var shape := ""  # Which rows are on the page, to notice when they change.
+var ear: Button  # Listens to the sound.
 var player := AudioStreamPlayer.new()
 
 
@@ -76,7 +77,7 @@ func show_node(n: Node) -> void:
 	var swap := UI.button(
 		"Simple settings" if full else "All settings", "sliders", on_sliders, "fill"
 	)
-	# below the rest, because a phone has little height
+	# Below the rest, because a phone has little height.
 	if UI.phone and not full:
 		body.add_child(swap)
 		swap.mouse_filter = MOUSE_FILTER_PASS
@@ -85,13 +86,13 @@ func show_node(n: Node) -> void:
 	add_child(v)
 
 
-# Fingers that start on a button may still scroll the page.
+## Fingers that start on a button may still scroll the page.
 static func soften(c: Node) -> void:
 	for b in c.find_children("*", "BaseButton", true, false):
 		b.mouse_filter = MOUSE_FILTER_PASS
 
 
-# the page itself changed: make it anew, in the same place
+## The page itself changed: make it anew, in the same place.
 func again() -> void:
 	if not visible or full or not is_instance_valid(node):
 		return
@@ -106,7 +107,7 @@ func scroll() -> ScrollContainer:
 	return body.get_parent() as ScrollContainer if is_instance_valid(body) else null
 
 
-# keep what you type in above the keyboard
+## Keep what you type in above the keyboard.
 func show_typed() -> void:
 	var f := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
 	if f and scroll() and scroll().is_ancestor_of(f):
@@ -139,7 +140,7 @@ func head(t: String) -> void:
 
 
 func refresh() -> void:
-	# it asks again when the finger is up
+	# It asks again when the finger is up.
 	if not visible or full or not is_instance_valid(node) or body == null or shell.pressing():
 		return
 	if held.is_empty() and shape != shape_of(Props.page(node)):
@@ -150,7 +151,6 @@ func refresh() -> void:
 			f.show_value(fields[f].call())
 
 
-# ---- Changing things ----
 func title_of(r: Array) -> String:
 	return "Change %s of %s" % [String(r[1]).to_lower(), node.name]
 
@@ -178,8 +178,8 @@ func change(r: Array, v: Variant, how := Rows.ONCE) -> void:
 			held.before[k] = node.get(k)
 		node.set(k, vals[k])
 	shell.edited.emit(node, vals.keys())
-	shell.v3.overlay.queue_redraw()
-	shell.v2.overlay.queue_redraw()
+	shell.viewport_3d.overlay.queue_redraw()
+	shell.viewport_2d.overlay.queue_redraw()
 
 
 func drop() -> void:
@@ -198,7 +198,7 @@ func whole(what: String, vals: Dictionary, merge := false) -> void:
 		refresh()
 
 
-# The choices in a list: how many there are must change before their names do, both ways.
+## The choices in a list: how many there are must change before their names do, both ways.
 func set_items(r: Array, text: String) -> void:
 	var n := node
 	var key: String = r[3]
@@ -235,7 +235,7 @@ func quiet() -> void:
 		ear.icon = UI.icon("play")
 
 
-# find the floor characters can walk on
+## Find the floor characters can walk on.
 func bake() -> void:
 	var m: NavigationMesh = (
 		node.navigation_mesh.duplicate() if node.navigation_mesh else NavigationMesh.new()
@@ -253,14 +253,13 @@ func bake() -> void:
 	)
 
 
-# ---- The page ----
 func row(path: String, label: String, kind: String, opt: Variant = null) -> void:
 	var c := Rows.build(self, node, [path, label, kind, opt, null])
 	if c:
 		body.add_child(c)
 
 
-# short numbers share a line, two by two
+## Short numbers share a line, two by two.
 func add_rows(list: Array) -> void:
 	var pair: BoxContainer = null
 	for r in list:
@@ -323,7 +322,7 @@ func simple(n: Node) -> void:
 
 func sections(list: Array) -> void:
 	for s in list:
-		# no title that only says the first row again
+		# No title that only says the first row again.
 		if s[0] != s[1][0][1]:
 			head(s[0])
 		add_rows(s[1])
@@ -429,7 +428,7 @@ func color_target(n: Node) -> Array:
 		return [n, "default_color"]
 	if n is SpriteBase3D or n is Label3D or n is Decal:
 		return [n, "modulate"]
-	# nothing to color, or a row of its own
+	# Nothing to color, or a row of its own.
 	if (
 		n is Panel
 		or n is PanelContainer
@@ -448,7 +447,7 @@ func color_target(n: Node) -> Array:
 		or n is RemoteTransform2D
 	):
 		return []
-	# groups color everything inside
+	# Groups color everything inside.
 	if n is CanvasItem:
 		return [
 			n,
@@ -494,7 +493,7 @@ func color_now() -> Color:
 	return t[0].get(t[1])
 
 
-# merge: a drag through the picker is one undo step
+## merge: a drag through the picker is one undo step
 func paint(c: Color, merge := false) -> void:
 	var t := color_target(node)
 	var v: Variant = c

@@ -1,6 +1,7 @@
 @tool
 extends RefCounted
-# Finding, making, copying and switching projects. Every one is a normal Godot project with GoPad's folder in it.
+## Finds, creates, copies and switches projects. Each is a normal Godot project that contains the
+## GoPad addon.
 
 const Ops := preload("res://addons/gopad/file_system/file_operations.gd")
 const ADDON := "/addons/gopad"
@@ -24,9 +25,9 @@ static func arg(name: String) -> String:
 	return ""
 
 
-# where new projects go
+## Where new projects go.
 static func home() -> String:
-	var h := arg("--gopad-home")  # the Android app sets it
+	var h := arg("--gopad-home")  # The Android app sets it.
 	if h == "":
 		h = OS.get_environment("GOPAD_HOME")
 	return (
@@ -62,12 +63,12 @@ static func is_project(d: String) -> bool:
 	return FileAccess.file_exists(d.path_join("project.godot"))
 
 
-# GoPad's own code: never overwrite its add-on
+## GoPad's own code: never overwrite its add-on.
 static func is_source(d: String) -> bool:
 	return FileAccess.file_exists(d.get_base_dir().path_join("platform/ios/engine.patch"))
 
 
-# the project whose add-on and sample objects the others get
+## The project whose add-on and sample objects the others get.
 static func master() -> String:
 	if is_source(here()):
 		return here()
@@ -75,7 +76,8 @@ static func master() -> String:
 	return m if DirAccess.dir_exists_absolute(m + ADDON) else here()
 
 
-# This project is open and working: remember it, so its add-on and samples can be found from the others.
+## This project is open and working: remember it, so its add-on and samples can be found from the
+## others.
 static func opened() -> void:
 	if "--gopad-test" in OS.get_cmdline_user_args() and arg("--gopad-home") == "":
 		return
@@ -108,7 +110,7 @@ static func remember(d: String) -> void:
 	c.save(cfg_path())
 
 
-# [folder, last opened], newest first
+## [folder, last opened], newest first
 static func list() -> Array:
 	var all: Dictionary = cfg().get_value("gopad", "projects", {}).duplicate()
 	for d in DirAccess.get_directories_at(home()) if DirAccess.dir_exists_absolute(home()) else []:
@@ -134,7 +136,7 @@ static func read(d: String) -> ConfigFile:
 	return c
 
 
-# why GoPad can't open it, or ""
+## Why GoPad can't open it, or ""
 static func trouble(d: String) -> String:
 	if not is_project(d):
 		return "There is no Godot project in that folder"
@@ -189,7 +191,7 @@ static func copy_tree(from: String, to: String, skip := []) -> bool:
 	return good
 
 
-# Put the current GoPad into a project and switch it on. Touches nothing else in it.
+## Put the current GoPad into a project and switch it on. Touches nothing else in it.
 static func prepare(d: String) -> bool:
 	var from := master()
 	if d != from and not is_source(d):
@@ -216,7 +218,7 @@ static func prepare(d: String) -> bool:
 	return write(f, t)
 
 
-# files GoPad no longer has
+## Files GoPad no longer has.
 static func clean_old(from: String, to: String) -> void:
 	for f in DirAccess.get_files_at(to):
 		if not FileAccess.file_exists(from.path_join(f)) and f.get_extension() != "uid":
@@ -237,9 +239,9 @@ static func free_folder(name: String) -> String:
 	return p
 
 
-# Returns the new project's folder, or "" if it couldn't be made.
+## Returns the new project's folder, or "" if it couldn't be made.
 static func create(kind: String, name: String) -> String:
-	var made := OS.get_environment("GOPAD_NEW")  # an iPad has them ready in the app
+	var made := OS.get_environment("GOPAD_NEW")  # An iPad has them ready in the app.
 	if made != "":
 		var to := free_folder(name)
 		if not copy_tree(made.path_join(kind), to):
@@ -264,7 +266,7 @@ static func create(kind: String, name: String) -> String:
 	)
 	t += '\n[display]\n\nwindow/size/viewport_width=1180\nwindow/size/viewport_height=820\nwindow/stretch/mode="canvas_items"\nwindow/stretch/aspect="expand"\nwindow/handheld/orientation=4\n'
 	if level != "":
-		# the left, right and jump buttons
+		# The left, right and jump buttons.
 		var src := FileAccess.get_file_as_string(from + "/project.godot")
 		var a := src.find("\n[input]\n")
 		if a >= 0:
@@ -284,7 +286,8 @@ static func create(kind: String, name: String) -> String:
 	return d if good and prepare(d) else ""
 
 
-# The ready-made objects for 3D or for 2D (their names end in _2d), and every file that they and the level use.
+## The ready-made objects for 3D or for 2D (their names end in _2d), and every file that they and
+## the level use.
 static func copy_kit(from: String, to: String, level: String, two: bool) -> bool:
 	var good := true
 	var find := RegEx.create_from_string("res://[^\"'\\s]+")
@@ -303,16 +306,18 @@ static func copy_kit(from: String, to: String, level: String, two: bool) -> bool
 			if FileAccess.file_exists(from.path_join(x)):
 				good = DirAccess.copy_absolute(from.path_join(x), to.path_join(x)) == OK and good
 		if f.get_extension() in ["tscn", "tres", "gd"]:
-			var convert := func(m): return m.get_string().trim_prefix("res://")
+			var to_file := func(m): return m.get_string().trim_prefix("res://")
 			left.append_array(
-				find.search_all(FileAccess.get_file_as_string(from.path_join(f))).map(convert)
+				find.search_all(FileAccess.get_file_as_string(from.path_join(f))).map(to_file)
 			)
 	return good
 
 
 static func make_copy(d: String, name: String) -> String:
 	var to := free_folder(name)
-	if not copy_tree(d, to, [".godot", ".git", "tests", "tools"] if is_source(d) else [".godot", ".git"]):
+	if not copy_tree(
+		d, to, [".godot", ".git", "tests", "tools"] if is_source(d) else [".godot", ".git"]
+	):
 		return ""
 	rename(to, name.strip_edges())
 	return to

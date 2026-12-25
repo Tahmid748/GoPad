@@ -2,13 +2,13 @@
 # This file can run inside games, so it is MIT, unlike the rest of GoPad. See LICENSING.md.
 @tool
 extends PanelContainer
-# A stand-in for the on-screen keyboard of an iPad or iPhone. It opens when a text field gets focus.
-# Used by iPad Mode and by games playing inside it, so it must not depend on the editor.
+## A stand-in for the on-screen keyboard of an iPad or iPhone. It opens when a text field gets
+## focus. Used by iPad Mode and by games playing inside it, so it must not depend on the editor.
 
 const LETTERS := ["qwertyuiop<", "asdfghjkl\n", "^zxcvbnm,.^"]
 const NUMBERS := ["1234567890<", "@#$&*()'\"\n", "~%-+=/;:,.~"]
 const SYMBOLS := ["1234567890<", "_^[]{}|\\\n", "~<>§!?€£¥~"]
-# An iPhone's has fewer keys in a row, and return at the bottom.
+## An iPhone's has fewer keys in a row, and return at the bottom.
 const PHONE := {
 	"abc": ["qwertyuiop", "asdfghjkl", "^zxcvbnm<"],
 	"123": ["1234567890", '-/:;()$&@"', "~.,?!'<"],
@@ -17,7 +17,7 @@ const PHONE := {
 
 var enabled := true
 var phone := false
-var side := 0.0  # space for the island when a phone lies sideways
+var side := 0.0  # Space for the island when a phone lies sideways.
 var height := 0.0
 var layer := "abc"
 var shift := false
@@ -130,12 +130,12 @@ func draw_rows() -> void:
 					)
 				_:
 					var t := c.to_upper() if shift else c
-					var on_pressed_2 := func():
+					var type_key := func():
 						send(KEY_NONE, t)
 						if shift:
 							shift = false
 							draw_rows()
-					key(r, t).pressed.connect(on_pressed_2)
+					key(r, t).pressed.connect(type_key)
 	var last := HBoxContainer.new()
 	last.size_flags_vertical = SIZE_EXPAND_FILL
 	last.add_theme_constant_override("separation", int(k * .025))
@@ -182,23 +182,23 @@ func phone_rows() -> void:
 				)
 				b.button_up.connect(func(): held = 0.0)
 			elif last and i == 0 and layer == "abc":
-				var on_shift_2 := func():
+				var toggle_shift := func():
 					shift = not shift
 					draw_rows()
-				key(r, "shift", 1.4, not shift).pressed.connect(on_shift_2)
+				key(r, "shift", 1.4, not shift).pressed.connect(toggle_shift)
 			elif last and i == 0:
-				var on_pressed_3 := func():
+				var switch_layer := func():
 					layer = "#+=" if layer == "123" else "123"
 					draw_rows()
-				key(r, "#+=" if layer == "123" else "123", 1.4, true).pressed.connect(on_pressed_3)
+				key(r, "#+=" if layer == "123" else "123", 1.4, true).pressed.connect(switch_layer)
 			else:
 				var t := c.to_upper() if shift else c
-				var on_pressed_4 := func():
+				var type_key := func():
 					send(KEY_NONE, t)
 					if shift:
 						shift = false
 						draw_rows()
-				key(r, t).pressed.connect(on_pressed_4)
+				key(r, t).pressed.connect(type_key)
 		if short:
 			spacer(r, .5)
 	var foot := HBoxContainer.new()
@@ -209,7 +209,7 @@ func phone_rows() -> void:
 		layer = "123" if layer == "abc" else "abc"
 		draw_rows()
 	key(foot, "123" if layer == "abc" else "ABC", 1.4, true).pressed.connect(on_abc)
-	# a real iPhone has none; tap elsewhere there
+	# A real iPhone has none; tap elsewhere there.
 	key(foot, "hide", 1.4, true).pressed.connect(dismiss)
 	key(foot, "space", 5).pressed.connect(send.bind(KEY_NONE, " "))
 	key(foot, "return", 2.4, true).pressed.connect(send.bind(KEY_ENTER))
@@ -247,7 +247,7 @@ func key(r: Control, t: String, wide := 1.0, dark := false) -> Button:
 		["hover_pressed", Color("a5a5a8")]
 	]:
 		b.add_theme_stylebox_override(s[0], style(s[1], 7, 2))
-	# Godot leaves room for the widest of all of these
+	# Godot leaves room for the widest of all of these.
 	for s in ["disabled", "focus"]:
 		b.add_theme_stylebox_override(s, style(Color(0, 0, 0, 0), 7, 2))
 	for s in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:

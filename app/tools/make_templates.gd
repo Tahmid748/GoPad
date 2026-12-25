@@ -1024,13 +1024,13 @@ func level_2d() -> void:
 				Vector2(800, 820 if far else 960)
 			)
 	# the ground
-	var set_2 := TileSet.new()
-	set_2.tile_size = Vector2i(64, 64)
-	set_2.add_physics_layer()
+	var tile_set_2d := TileSet.new()
+	tile_set_2d.tile_size = Vector2i(64, 64)
+	tile_set_2d.add_physics_layer()
 	var src := TileSetAtlasSource.new()
 	src.texture = pic("tiles")
 	src.texture_region_size = Vector2i(64, 64)
-	set_2.add_source(src, 0)
+	tile_set_2d.add_source(src, 0)
 	for i in 8:
 		src.create_tile(Vector2i(i, 0))
 		var d := src.get_tile_data(Vector2i(i, 0), 0)
@@ -1045,7 +1045,7 @@ func level_2d() -> void:
 		)
 		d.set_collision_polygon_one_way(0, 0, i == 7)
 	var m := TileMapLayer.new()
-	m.tile_set = set_2
+	m.tile_set = tile_set_2d
 	put(top, m, "Ground")
 	m.set_meta("_edit_lock_", true)
 	for g in [[0, 17, 10], [20, 31, 10], [32, 40, 8], [46, 58, 10], [64, 80, 10], [86, 107, 9]]:

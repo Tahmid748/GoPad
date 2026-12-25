@@ -156,13 +156,13 @@ func deep_shapes() -> void:
 	await make_scene(r, "res://deep_test.tscn")
 	r = g.root()
 	var c: CollisionShape3D = r.get_node("Rock/Solid")
-	g.v3.target = Vector3.ZERO
-	g.v3.dist = 14
-	g.v3.aim()
+	g.viewport_3d.target = Vector3.ZERO
+	g.viewport_3d.dist = 14
+	g.viewport_3d.aim()
 	g.select(r.get_node("Rock"))
 	await wait(3)
 	await shot("c3_outline")
-	var chip: Dictionary = Outlines.icons(g.v3).filter(func(o): return o.node == c)[0]
+	var chip: Dictionary = Outlines.icons(g.viewport_3d).filter(func(o): return o.node == c)[0]
 	await click(px(chip.at))
 	ok("solid outline can be tapped", g.sel == c, g.sel)
 	await open_tool(c, "Shape")

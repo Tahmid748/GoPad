@@ -1,18 +1,18 @@
 @tool
 extends Control
-# The timeline: a ruler with the red marker, and a row of key dots for everything that moves.
+## Draws the timeline: a ruler with the playhead, and a row of keys for each animated property.
 
 const UI := preload("res://addons/gopad/gui/ui_theme.gd")
 const RULER := 36.0
 const ROW := 46.0
 var ed: Control
-var pps := 200.0  # pixels for each second
-var from := 0.0  # time at the left edge
-var top := 0.0  # how far the rows are scrolled
+var pps := 200.0  # Pixels for each second.
+var from := 0.0  # Time at the left edge.
+var top := 0.0  # How far the rows are scrolled.
 var pts := {}
 var one := {}
 var multi := {}
-var ghost := {}  # a key being dragged: {row, k, t}
+var ghost := {}  # A key being dragged: {row, k, t}
 
 
 func _init() -> void:
@@ -67,7 +67,7 @@ func settle() -> void:
 	queue_redraw()
 
 
-# keep the marker in sight
+## Keep the marker in sight.
 func reveal(t: float) -> void:
 	if x(t) > size.x - 24 * UI.S:
 		from = t - (size.x - zero()) * .3 / pps
@@ -221,7 +221,6 @@ func dot(p: Vector2, on: bool, lock: bool) -> void:
 	draw_circle(p, r, UI.SUB.darkened(.35) if lock else UI.ACCENT if on else UI.INK, true, -1, true)
 
 
-# ---- Fingers ----
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventScreenTouch:
 		if e.pressed:
@@ -303,7 +302,7 @@ func middle() -> Dictionary:
 	return {"mid": (v[0] + v[1]) / 2.0, "gap": maxf(absf(v[0].x - v[1].x), 30 * UI.S)}
 
 
-# the marker sticks to dots
+## The marker sticks to dots.
 func near_key(t: float) -> float:
 	var best := snap(t)
 	var gap := 9 * UI.S / pps

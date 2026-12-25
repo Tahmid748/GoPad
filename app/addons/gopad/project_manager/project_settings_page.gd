@@ -1,6 +1,6 @@
 @tool
 extends RefCounted
-# Project settings: what most games need from Godot's long list, in plain words. Every change is saved at once.
+## The project settings most games need. Changes are saved immediately.
 
 const UI := preload("res://addons/gopad/gui/ui_theme.gd")
 const Row := preload("res://addons/gopad/inspector/property_row.gd")
@@ -14,7 +14,7 @@ static func read(key: String, other: Variant) -> Variant:
 
 
 static func write(shell: Control, key: String, v: Variant) -> void:
-	ProjectSettings.set_setting(key, v)  # a name is typed letter by letter: save once it rests
+	ProjectSettings.set_setting(key, v)  # A name is typed letter by letter: save once it rests.
 	shell.project_wait.start()
 
 
@@ -43,8 +43,8 @@ static func open(shell: Control) -> void:
 	)
 	v.add_child(name)
 	var on_plays_first := func():
-		var keep_2 := func(p): return not p.begins_with("res://objects/")
-		var convert_2 := func(p):
+		var is_level := func(p): return not p.begins_with("res://objects/")
+		var to_choice := func(p):
 			return [
 				(
 					Ops.title(p)
@@ -56,11 +56,11 @@ static func open(shell: Control) -> void:
 				),
 				p
 			]
-		var all := scenes().filter(keep_2).map(convert_2)
-		var matches_2 := func(p):
+		var all := scenes().filter(is_level).map(to_choice)
+		var set_main := func(p):
 			write(shell, "application/run/main_scene", p)
 			again.call()
-		Row.Kit.open_list(shell, "Which scene plays first?", all, Ops.main_scene(), matches_2)
+		Row.Kit.open_list(shell, "Which scene plays first?", all, Ops.main_scene(), set_main)
 	var first := Row.Kit.line("Plays first", on_plays_first)
 	first.get_meta("value").text = (
 		Ops.title(Ops.main_scene()) if Ops.main_scene() != "" else "Not chosen"
@@ -87,8 +87,8 @@ static func open(shell: Control) -> void:
 		write(shell, W, int(s[1 if up else 0]))
 		write(shell, H, int(s[0 if up else 1]))
 		if shell.flat:
-			shell.v2.fit()
-		shell.v2.overlay.queue_redraw()
+			shell.viewport_2d.fit()
+		shell.viewport_2d.overlay.queue_redraw()
 		again.call()
 	pick(
 		v,
@@ -203,7 +203,7 @@ static func pick(
 	v.add_child(c)
 
 
-# what a Choice asks for its page
+## What a Choice asks for its page.
 class Shown:
 	extends Control
 	var shell: Control

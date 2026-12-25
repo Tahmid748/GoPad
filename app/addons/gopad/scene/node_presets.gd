@@ -1,6 +1,6 @@
 @tool
 extends RefCounted
-# Ready starts: what a new node looks like, and simple choices for materials, skies, effects and shapes.
+## Defaults for new nodes, and presets for materials, skies, effects and shapes.
 
 const SQUARE := [Vector2(-50, -50), Vector2(50, -50), Vector2(50, 50), Vector2(-50, 50)]
 const TEXT := {
@@ -13,7 +13,7 @@ const TEXT := {
 	"Label3D": "Text",
 	"RichTextLabel": "Text with [b]bold[/b] and [color=orange]color[/color]"
 }
-# everything else: 320 x 220
+## Everything else: 320 x 220.
 const SIZES := {
 	"Label": Vector2(220, 52),
 	"RichTextLabel": Vector2(360, 120),
@@ -45,7 +45,6 @@ const SIZES := {
 }
 
 
-# ---- New nodes ----
 static func make(type: String, parent: Node = null) -> Node:
 	var n: Node = ClassDB.instantiate(type)
 	n.name = type
@@ -190,7 +189,7 @@ static func make(type: String, parent: Node = null) -> Node:
 	if "amount" in n and "one_shot" in n:
 		for k in effect(n, "Fire"):
 			n.set(k, effect(n, "Fire")[k])
-	# some only work inside another kind
+	# Some only work inside another kind.
 	if parent:
 		for w in [
 			[PathFollow3D, Path3D, "Path3D"],
@@ -204,7 +203,7 @@ static func make(type: String, parent: Node = null) -> Node:
 	return n
 
 
-# Where a new node in the level sits, counted from the spot on the ground.
+## Where a new node in the level sits, counted from the spot on the ground.
 static func lift(n: Node) -> Vector3:
 	if n is Camera3D:
 		return Vector3(0, 2, 5)
@@ -230,7 +229,7 @@ static func lift(n: Node) -> Vector3:
 	return Vector3.ZERO
 
 
-# everything made along with it
+## Everything made along with it.
 static func kids(n: Node) -> Array:
 	var out := []
 	for c in n.get_children():
@@ -404,7 +403,6 @@ static func items(n: Node, key: String, list: Array) -> void:
 		n.selected = 0
 
 
-# ---- Pictures made on the spot ----
 const BLANK := "No picture yet"  # a calm gray stand-in, instead of Godot's pink one
 
 
@@ -425,7 +423,7 @@ static func is_blank(v: Variant) -> bool:
 	return v is PlaceholderTexture2D or (v is GradientTexture2D and v.resource_name == BLANK)
 
 
-# a soft round spot
+## A soft round spot.
 static func dot(px: int, ring := false) -> GradientTexture2D:
 	var t := GradientTexture2D.new()
 	t.width = px
@@ -464,7 +462,6 @@ static func fade(stops: Array) -> Gradient:
 	return g
 
 
-# ---- Simple choices for things kept inside a node ----
 const SETS := {
 	"material":
 	["Plain", "Shiny plastic", "Metal", "Gold", "Glass", "Glowing", "Rubber", "Flat color"],
@@ -708,8 +705,8 @@ static func colors(name: String) -> Gradient:
 				]
 			)
 		"Rainbow":
-			var convert := func(i): return [i / 6.0, Color.from_hsv(i / 7.0, .8, 1)]
-			return fade(range(7).map(convert))
+			var hue_stop := func(i): return [i / 6.0, Color.from_hsv(i / 7.0, .8, 1)]
+			return fade(range(7).map(hue_stop))
 		"Cool":
 			return fade([[0, Color("c9f4ff")], [.5, Color("4aa8ff")], [1, Color("3a3aff", 0)]])
 		"Black to white":
@@ -717,8 +714,8 @@ static func colors(name: String) -> Gradient:
 	return fade([[0, Color.WHITE], [.6, Color.WHITE], [1, Color(1, 1, 1, 0)]])
 
 
-# ---- Effects. One description fits all four kinds of particle node; sizes are in meters, a meter is 100 dots in 2D. ----
-const EFFECTS := {  # amount, seconds, size, speed, spread, falls, where from [kind, size], glows, colors
+# Amount, seconds, size, speed, spread, falls, where from [kind, size], glows, colors.
+const EFFECTS := {
 	"Fire":
 	[
 		48,
@@ -807,7 +804,6 @@ const EFFECTS := {  # amount, seconds, size, speed, spread, falls, where from [k
 }
 
 
-# property -> value
 static func effect(n: Node, name: String) -> Dictionary:
 	var e: Array = EFFECTS[name]
 	var flat := n is Node2D
@@ -902,7 +898,7 @@ static func effect(n: Node, name: String) -> Dictionary:
 	return out
 
 
-# A small picture of a choice that has no 3D shape.
+## A small picture of a choice that has no 3D shape.
 static func swatch(kind: String, name: String) -> Texture2D:
 	var t := GradientTexture2D.new()
 	t.width = 96

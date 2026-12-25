@@ -6,11 +6,11 @@ const Outlines := preload("res://addons/gopad/scene/node_gizmos.gd")
 
 
 func at2(n: CanvasItem, p: Vector2) -> Vector2:
-	return px(Outlines.xf2(g.v2, n) * p)
+	return px(Outlines.xf2(g.viewport_2d, n) * p)
 
 
 func at3(p: Vector3) -> Vector2:
-	return px(g.v3.cam.unproject_position(p))
+	return px(g.viewport_3d.cam.unproject_position(p))
 
 
 func hint() -> String:
@@ -130,14 +130,14 @@ func run_ipad() -> void:
 	g.select(r.get_node("Wall"))
 	await wait(3)
 	var keep := func(o): return o.node.name == "Box"
-	var chip: Dictionary = Outlines.icons(g.v2).filter(keep)[0]
+	var chip: Dictionary = Outlines.icons(g.viewport_2d).filter(keep)[0]
 	await shot("p_outline")
 	await click(px(chip.at))
 	ok("collision can be tapped", g.sel == r.get_node("Wall/Box"), g.sel)
 	g.select(r.get_node("Wall"))
 	await wait(3)
 	var keep_2 := func(o): return o.node.name == "Hum"
-	var hum: Dictionary = Outlines.icons(g.v2).filter(keep_2)[0]
+	var hum: Dictionary = Outlines.icons(g.viewport_2d).filter(keep_2)[0]
 	await drag(px(hum.at), px(hum.at) + Vector2(60, 0))
 	ok(
 		"dragging an icon moves the object",
@@ -157,7 +157,7 @@ func run_ipad() -> void:
 	await shot("p_empty")
 	var spots := [Vector2(400, 300), Vector2(520, 240), Vector2(640, 320), Vector2(560, 440)]
 	for s in spots:
-		await click(px(g.v2.xf() * s))
+		await click(px(g.viewport_2d.xf() * s))
 		await wait(3)
 	ok(
 		"taps place points",
@@ -183,9 +183,9 @@ func run_ipad() -> void:
 	)
 	g.redo()
 	ok("redo", t.curve.get_point_position(1).is_equal_approx(got))
-	var pan0: Vector2 = g.v2.shift
+	var pan0: Vector2 = g.viewport_2d.shift
 	await drag(px(Vector2(200, 600)), px(Vector2(260, 620)))
-	ok("dragging nothing moves the view", g.v2.shift != pan0 and t.curve.point_count == 4)
+	ok("dragging nothing moves the view", g.viewport_2d.shift != pan0 and t.curve.point_count == 4)
 	var e2 := InputEventMouseButton.new()
 	e2.position = px(Vector2(300, 600))
 	e2.button_index = MOUSE_BUTTON_LEFT
@@ -387,7 +387,10 @@ func run_ipad() -> void:
 	await wait(6)
 	ok(
 		"fits upright on iPad mini",
-		fits() and g.add_b.get_global_rect().end.y < g.editor.card.get_global_rect().position.y,
+		(
+			fits()
+			and g.add_button.get_global_rect().end.y < g.editor.card.get_global_rect().position.y
+		),
 		[g.size, g.editor.card.get_global_rect()]
 	)
 	await shot("p_mini")
@@ -424,9 +427,9 @@ func deep() -> void:
 	r = g.root()
 	ok("3D scene open", r.name == "Deep" and not g.flat, r.name)
 	g.select(null)
-	g.v3.target = Vector3.ZERO
-	g.v3.dist = 20
-	g.v3.aim()
+	g.viewport_3d.target = Vector3.ZERO
+	g.viewport_3d.dist = 20
+	g.viewport_3d.aim()
 	await wait(3)
 	await shot("p3_icons")
 	await click(at3(r.get_node("Zone").position))
@@ -477,11 +480,11 @@ func deep() -> void:
 		[t.curve.closed, t.curve.point_count, t.curve.get_point_out(0), hint()]
 	)
 	await shot("p3_loop")
-	var yaw: float = g.v3.yaw
+	var yaw: float = g.viewport_3d.yaw
 	await drag(px(Vector2(150, 600)), px(Vector2(250, 610)))
-	ok("looks around", g.v3.yaw != yaw and t.curve.point_count == 4)
+	ok("looks around", g.viewport_3d.yaw != yaw and t.curve.point_count == 4)
 	await hit("From above")
-	ok("from above", g.v3.tilt == 1.5)
+	ok("from above", g.viewport_3d.tilt == 1.5)
 	await wait(2)
 	await shot("p3_above")
 	await click(at3(w.call(2)))

@@ -1,12 +1,12 @@
 @tool
 extends RefCounted
-# The modeller's tools. Each takes a shape and gives back a changed copy; the original is never touched.
-# Faces you picked keep their numbers, so they stay picked afterwards. No interface code here.
+## The modeler's tools. Each takes a mesh and returns a changed copy; the original is never
+## modified. Selected faces keep their indices. Contains no interface code.
 
 const Shape := preload("res://addons/gopad/modeler/editable_mesh.gd")
 
 
-# Picked faces that touch along an edge move together.
+## Picked faces that touch along an edge move together.
 static func groups(s: Shape, picked: Array) -> Array:
 	if picked.size() < 2:
 		return [picked] if picked else []
@@ -31,7 +31,7 @@ static func groups(s: Shape, picked: Array) -> Array:
 	return out
 
 
-# Outwards from these faces, or zero if they face every way at once.
+## Outwards from these faces, or zero if they face every way at once.
 static func way(s: Shape, group: Array) -> Vector3:
 	var sum := Vector3.ZERO
 	var all := .0
@@ -49,8 +49,8 @@ static func middle(s: Shape, group: Array) -> Vector3:
 	return sum / maxi(group.size(), 1)
 
 
-# True if everything around these faces runs straight along n. Pushing them in then only shortens those walls;
-# growing new ones would leave a paper-thin rim standing.
+## True if everything around these faces runs straight along n. Pushing them in then only shortens
+## those walls; growing new ones would leave a paper-thin rim standing.
 static func slides(s: Shape, group: Array, n: Vector3) -> bool:
 	return around(s, group).all(func(f): return absf(s.normal(f).dot(n)) < .001)
 
@@ -67,7 +67,6 @@ static func around(s: Shape, group: Array) -> Array:
 	return out.keys()
 
 
-# ---- Picking a lot at once. kind is face, edge or point; what comes back is picked the same way. ----
 static func edge(a: int, b: int) -> Vector2i:
 	return Vector2i(a, b) if a < b else Vector2i(b, a)
 
@@ -84,7 +83,6 @@ static func every(s: Shape, kind: String) -> Array:
 	return out.keys()
 
 
-# one step further on every side
 static func grow(s: Shape, kind: String, picked: Array) -> Array:
 	if kind == "face":
 		return picked + around(s, picked)
@@ -108,18 +106,20 @@ static func grow(s: Shape, kind: String, picked: Array) -> Array:
 	return out.keys()
 
 
-# all that face the way the picked ones do
+## All that face the way the picked ones do.
 static func same_side(s: Shape, picked: Array) -> Array:
 	var ways := []
 	for f: int in picked:
 		var n := s.normal(f)
 		if not ways.any(func(w): return w.dot(n) > .97):
 			ways.append(n)
-	var keep := func(f): return f in picked or ways.any(func(w): return w.dot(s.normal(f)) > .97)
-	return range(s.faces.size()).filter(keep)
+	var faces_same_way := func(f):
+		return f in picked or ways.any(func(w): return w.dot(s.normal(f)) > .97)
+	return range(s.faces.size()).filter(faces_same_way)
 
 
-# Once around: from two faces next to each other on over the faces behind them, or along the line an edge or two neighboring points are on.
+## Once around: from two faces next to each other on over the faces behind them, or along the line
+## an edge or two neighboring points are on.
 static func loop(s: Shape, kind: String, picked: Array) -> Array:
 	var use := s.edge_uses()
 	var out := {}
@@ -129,10 +129,10 @@ static func loop(s: Shape, kind: String, picked: Array) -> Array:
 		for f: int in picked:
 			var c := s.faces[f]
 			for k in c.size():
-				var matches := func(o): return o in picked and o != f
-				if not use.get(Vector2i(c[(k + 1) % c.size()], c[k]), []).any(matches):
+				var is_picked_neighbour := func(o): return o in picked and o != f
+				if not use.get(Vector2i(c[(k + 1) % c.size()], c[k]), []).any(is_picked_neighbour):
 					continue
-				var at := f  # leave through the side opposite the shared one, on and on
+				var at := f  # Leave through the side opposite the shared one, on and on.
 				var i := k
 				while s.faces[at].size() == 4:
 					var q := s.faces[at]
@@ -151,25 +151,25 @@ static func loop(s: Shape, kind: String, picked: Array) -> Array:
 	for e in s.edges():
 		for p in [e.x, e.y]:
 			ends.get_or_add(p, []).append(e)
-	var keep_2 := func(e): return e.x in picked and e.y in picked
-	var from := picked if kind == "edge" else Array(s.edges()).filter(keep_2)
+	var is_inside := func(e): return e.x in picked and e.y in picked
+	var from := picked if kind == "edge" else Array(s.edges()).filter(is_inside)
 	var got := {}
 	for e: Vector2i in from:
 		got[e] = true
 		for start in [e.x, e.y]:
 			var p: int = start
 			var now := e
-			# straight on is the one edge that shares no face with this one
+			# Straight on is the one edge that shares no face with this one.
 			while ends[p].size() == 4:
 				var mine: Array = use.get(now, []) + use.get(Vector2i(now.y, now.x), [])
-				var keep_3 := func(o):
+				var goes_straight := func(o):
 					return (
 						o != now
 						and not (use.get(o, []) + use.get(Vector2i(o.y, o.x), [])).any(
 							func(f): return f in mine
 						)
 					)
-				var on: Array = ends[p].filter(keep_3)
+				var on: Array = ends[p].filter(goes_straight)
 				if on.size() != 1 or got.has(on[0]):
 					break
 				now = on[0]
@@ -183,7 +183,8 @@ static func loop(s: Shape, kind: String, picked: Array) -> Array:
 	return out.keys()
 
 
-# How far these faces can go inwards before they come out of the other side, or use up the walls around them.
+## How far these faces can go inwards before they come out of the other side, or use up the walls
+## around them.
 static func room(s: Shape, picked: Array) -> float:
 	var least := INF
 	for g in groups(s, picked):
@@ -207,7 +208,7 @@ static func room(s: Shape, picked: Array) -> float:
 	return 0.0 if least == INF else least
 
 
-# Extrude: the faces move out (or in, if by is negative) and new walls grow around them.
+## Extrude: the faces move out (or in, if by is negative) and new walls grow around them.
 static func pull(s: Shape, picked: Array, by: float) -> Shape:
 	var out := s.copy()
 	if is_zero_approx(by):
@@ -247,7 +248,7 @@ static func pull(s: Shape, picked: Array, by: float) -> Shape:
 					continue
 				var w := s.points[a].distance_to(s.points[b])
 				out.faces.append(PackedInt32Array([a, b, lifted[b], lifted[a]]))
-				# the paint at the edge carries on down the wall
+				# The paint at the edge carries on down the wall.
 				if painted(s.materials[s.mats[f]]):
 					var u := s.uvs[f]
 					var v := u[(k + 1) % old.size()]
@@ -268,8 +269,9 @@ static func pull(s: Shape, picked: Array, by: float) -> Shape:
 	return out
 
 
-# Extrude for edges: a new face grows out of each one. It is thin, with a front and a back, so it shows from both sides;
-# beside a hole it only gets the side that carries the surface on. Edges that run along the way make none. Gives back [shape, the edges that moved].
+## Extrude for edges: a new face grows out of each one. It is thin, with a front and a back, so it
+## shows from both sides; beside a hole it only gets the side that carries the surface on. Edges
+## that run along the way make none. Gives back [shape, the edges that moved].
 static func pull_edges(s: Shape, picked: Array, by: Vector3) -> Array:
 	var out := s.copy()
 	var use := s.edge_uses()
@@ -289,7 +291,7 @@ static func pull_edges(s: Shape, picked: Array, by: Vector3) -> Array:
 			[e.x, e.y, two if two else one, not two.is_empty() or one.size() > 1],
 			[e.y, e.x, one if one else two, not one.is_empty() or two.size() > 1]
 		]:
-			# the open side of a hole
+			# The open side of a hole.
 			if not way[3]:
 				continue
 			var a: int = way[0]
@@ -322,12 +324,13 @@ static func along(s: Shape, e: Vector2i, by: Vector3) -> bool:
 	return (s.points[e.y] - s.points[e.x]).normalized().cross(by.normalized()).length() < .001
 
 
-# by paint_doc.gd
+## By paint_document.gd.
 static func painted(m: Material) -> bool:
 	return m != null and m.has_meta("gopad_paint")
 
 
-# Inset: a smaller copy of the faces inside a border, like a picture in its frame. Null if there is no room for it.
+## Inset: a smaller copy of the faces inside a border, like a picture in its frame. Null if there is
+## no room for it.
 static func shrink(s: Shape, picked: Array, by: float) -> Shape:
 	var out := s.copy()
 	if by <= .000001:
@@ -344,7 +347,7 @@ static func frame(s: Shape, out: Shape, group: Array, by: float) -> bool:
 	var next := {}
 	var prev := {}
 	for e: Array in edges:
-		# the outline touches itself here, so give each face its own frame
+		# The outline touches itself here, so give each face its own frame.
 		if next.has(e[0]):
 			for f: int in group:
 				if group.size() < 2 or not frame(s, out, [f], by):
@@ -363,7 +366,7 @@ static func frame(s: Shape, out: Shape, group: Array, by: float) -> bool:
 			return false
 		to[p] = out.points.size()
 		out.points.append(s.points[p] + (a + b) * by / open)
-	# an edge that turned around means the frame is too wide
+	# An edge that turned around means the frame is too wide.
 	for e: Array in edges:
 		if (
 			(out.points[to[e[1]]] - out.points[to[e[0]]]).dot(s.points[e[1]] - s.points[e[0]])
@@ -397,7 +400,7 @@ static func frame(s: Shape, out: Shape, group: Array, by: float) -> bool:
 	return true
 
 
-# The outer edges of a group, as [from, to, face].
+## The outer edges of a group, as [from, to, face].
 static func rim(s: Shape, group: Array) -> Array:
 	var inside := {}
 	var out := []
@@ -410,12 +413,12 @@ static func rim(s: Shape, group: Array) -> Array:
 	return out
 
 
-# From an outer edge towards the middle of its face.
+## From an outer edge towards the middle of its face.
 static func inwards(s: Shape, e: Array) -> Vector3:
 	return (s.points[e[1]] - s.points[e[0]]).cross(s.normal(e[2])).normalized()
 
 
-# Where a spot on a face falls in its texture.
+## Where a spot on a face falls in its texture.
 static func uv_at(s: Shape, f: int, p: Vector3) -> Vector2:
 	var c := s.faces[f]
 	var u := s.uvs[f]
@@ -435,7 +438,6 @@ static func uv_at(s: Shape, f: int, p: Vector3) -> Vector2:
 	return u[0]
 
 
-# ---- Moving points. These work the same for faces, edges and single points, and add nothing. ----
 static func points_of(s: Shape, picked: Array) -> Array:
 	var out := {}
 	for f: int in picked:
@@ -470,7 +472,8 @@ static func resize(s: Shape, who: Array, mid: Vector3, times: float) -> Shape:
 	return change(s, who, func(p): return mid + (p - mid) * times)
 
 
-# Takes edges (Vector2i) or points (int) out and closes the gap with one flat face. Null if none could go.
+## Takes edges (Vector2i) or points (int) out and closes the gap with one flat face. Null if none
+## could go.
 static func dissolve(s: Shape, picked: Array) -> Shape:
 	var out := s.copy()
 	var any := false
@@ -503,7 +506,7 @@ static func drop(s: Shape, x: Variant) -> bool:
 		or group.size() > s.faces.size() - 3
 	):
 		return false
-	# the free edge of a thin wall: take the wall away
+	# The free edge of a thin wall: take the wall away.
 	if x is Vector2i:
 		var a := Array(s.faces[group[0]])
 		var b := Array(s.faces[group[1]])
@@ -548,7 +551,7 @@ static func drop(s: Shape, x: Variant) -> bool:
 	return true
 
 
-# Leaves a hole. Null if nothing would be left.
+## Leaves a hole. Null if nothing would be left.
 static func remove(s: Shape, picked: Array) -> Shape:
 	if picked.size() >= s.faces.size():
 		return null
@@ -564,7 +567,7 @@ static func remove(s: Shape, picked: Array) -> Shape:
 	return out
 
 
-# Other faces that share the material keep theirs. The same color twice shares one material.
+## Other faces that share the material keep theirs. The same color twice shares one material.
 static func color(s: Shape, picked: Array, c: Color) -> Shape:
 	var out := s.copy()
 	var made := {}
@@ -612,7 +615,8 @@ static func twins(a: Material, b: Material) -> bool:
 	return true
 
 
-# Doubles the shape through one flat face, as if that face were a mirror. Null if anything sticks out past it.
+## Doubles the shape through one flat face, as if that face were a mirror. Null if anything sticks
+## out past it.
 static func mirror(s: Shape, face: int) -> Shape:
 	var n := s.normal(face)
 	var at := s.points[s.faces[face][0]]
@@ -649,12 +653,12 @@ static func mirror(s: Shape, face: int) -> Shape:
 	return out
 
 
-# ---- Cutting. Neighbours always get the same new points, so no gaps open up. New halves go to the end of the list. ----
 static func key(a: int, b: int) -> Vector2i:
 	return Vector2i(mini(a, b), maxi(a, b))
 
 
-# Puts a point on each edge: spots is {edge: how far along it, from its smaller point}. Gives back {edge: the new point}. Changes s.
+## Puts a point on each edge: spots is {edge: how far along it, from its smaller point}. Gives back
+## {edge: the new point}. Changes s.
 static func put_points(s: Shape, spots: Dictionary) -> Dictionary:
 	var at := {}
 	for e: Vector2i in spots:
@@ -679,7 +683,8 @@ static func put_points(s: Shape, spots: Dictionary) -> Dictionary:
 	return at
 
 
-# Splits a face from one of its points to another, if the line between them runs inside it. Changes s.
+## Splits a face from one of its points to another, if the line between them runs inside it. Changes
+## s.
 static func split(s: Shape, f: int, a: int, b: int) -> bool:
 	var c := s.faces[f]
 	var u := s.uvs[f]
@@ -693,7 +698,7 @@ static func split(s: Shape, f: int, a: int, b: int) -> bool:
 	for part in [one, two]:
 		if s.area_of(part).dot(whole) < whole.length_squared() * .000001:
 			return false
-	# it may have a bay in its outline
+	# It may have a bay in its outline.
 	if c.size() > 4:
 		var n := whole.normalized()
 		var x := n.cross(Vector3.UP if absf(n.y) < .9 else Vector3.RIGHT).normalized()
@@ -714,7 +719,8 @@ static func split(s: Shape, f: int, a: int, b: int) -> bool:
 	return true
 
 
-# Cuts straight through the shape, or only through these faces. {shape, cuts: [from, to, face]}, or empty if it misses.
+## Cuts straight through the shape, or only through these faces. {shape, cuts: [from, to, face]}, or
+## empty if it misses.
 static func slice(s: Shape, plane: Plane, only: Array = []) -> Dictionary:
 	var out := s.copy()
 	var who: Array = only if only else range(s.faces.size())
@@ -753,7 +759,7 @@ static func slice(s: Shape, plane: Plane, only: Array = []) -> Dictionary:
 	return {"shape": out, "cuts": cuts} if cuts else {}
 
 
-# Joins picked points that lie on the same face. Null if none do.
+## Joins picked points that lie on the same face. Null if none do.
 static func connect_points(s: Shape, picked: Array) -> Shape:
 	var out := s.copy()
 	var any := false
@@ -778,7 +784,8 @@ static func add_points(s: Shape, picked: Array) -> Array:
 	return [out, put_points(out, spots).values()]
 
 
-# One edge: cuts through its middle and on around the shape, for as long as the faces have four sides. More: joins their middles.
+## One edge: cuts through its middle and on around the shape, for as long as the faces have four
+## sides. More: joins their middles.
 static func cut_edges(s: Shape, picked: Array) -> Array:
 	var spots := {}
 	for e: Vector2i in picked:
@@ -788,7 +795,7 @@ static func cut_edges(s: Shape, picked: Array) -> Array:
 		var first: Vector2i = picked[0]
 		for start: Vector2i in [first, Vector2i(first.y, first.x)]:
 			var e := start
-			# cross the face that uses the edge this way round, then on to its neighbour
+			# Cross the face that uses the edge this way round, then on to its neighbour.
 			while use.get(e, []).size() == 1:
 				var c := s.faces[use[e][0]]
 				if c.size() != 4:
@@ -814,11 +821,9 @@ static func cut_edges(s: Shape, picked: Array) -> Array:
 	return [out, new]
 
 
-# ---- Connecting faces ----
-
-
-# Two separate faces (or patches of faces): opens both and joins them with walls. That is a bridge between two parts,
-# or a tunnel when they are on opposite sides. Neighbours that lie flat become one face. Gives back [shape or null, why not].
+## Two separate faces (or patches of faces): opens both and joins them with walls. That is a bridge
+## between two parts, or a tunnel when they are on opposite sides. Neighbours that lie flat become
+## one face. Gives back [shape or null, why not].
 static func connect_faces(s: Shape, picked: Array) -> Array:
 	var g := groups(s, picked)
 	if g.size() == 1:
@@ -832,7 +837,7 @@ static func connect_faces(s: Shape, picked: Array) -> Array:
 	for p: Array in a:
 		if b.any(func(q): return q[0] == p[0]):
 			return [null, "These faces already touch at a corner"]
-	b.reverse()  # walking both the same way round
+	b.reverse()  # Walking both the same way round.
 	var n := a.size()
 	var m := b.size()
 	var best := INF
@@ -868,7 +873,7 @@ static func connect_faces(s: Shape, picked: Array) -> Array:
 		var q2: Array = b[(j + 1) % m]
 		if use.has(Vector2i(p[0], q[0])) or use.has(Vector2i(q[0], p[0])):
 			return [null, "No room for walls. Shrink the faces first"]
-		# one step on both sides, or on just one when they have different numbers of corners
+		# One step on both sides, or on just one when they have different numbers of corners.
 		var wall := [p, p2, q2, q]
 		if n != m:
 			var step_a: bool = (
@@ -915,7 +920,7 @@ static func connect_faces(s: Shape, picked: Array) -> Array:
 	return [out, ""]
 
 
-# The outline of a patch in order, as [point, uv]. Empty if it isn't one simple loop.
+## The outline of a patch in order, as [point, uv]. Empty if it isn't one simple loop.
 static func ring(s: Shape, group: Array) -> Array:
 	var next := {}
 	for e: Array in rim(s, group):

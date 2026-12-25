@@ -1,20 +1,21 @@
 @tool
 extends Control
-# iPad Mode and iPhone Mode: shows GoPad inside a window shaped like the device and turns the mouse into fingers.
+## Development mode that shows GoPad in a window shaped like an iPad or iPhone and converts the
+## mouse to touch input.
 
 const UI := preload("res://addons/gopad/gui/ui_theme.gd")
 const Keyboard := preload("res://addons/gopad/run/onscreen_keyboard.gd")
 const Game := preload("res://addons/gopad/run/game_helper.gd")
 
-const IPAD_DPI := 132.0  # points per inch on an iPad (mini is a little denser)
+const IPAD_DPI := 132.0  # Points per inch on an iPad (mini is a little denser).
 const SIZES := [
 	["Real size", 1.0], ["125%", 1.25], ["150%", 1.5], ["200%", 2.0], ["Fill screen", 0.0]
 ]
 
 var shell: Control
-var phones := false  # iPhone Mode
+var phones := false  # iPhone Mode.
 var word := "iPad"
-var key := "ipad"  # where the choices for this kind of device are kept
+var key := "ipad"  # Where the choices for this kind of device are kept.
 var list: Array
 var index := 1
 var upright := false
@@ -28,7 +29,7 @@ var pick: OptionButton
 var keyboard: PanelContainer
 var body := Rect2()
 var fingers := {}
-var sliding := false  # Shift alone: two fingers side by side, once the mouse moves
+var sliding := false  # Shift alone: two fingers side by side, once the mouse moves.
 var held_at: Variant = null
 var began := Vector2.ZERO
 var third := false
@@ -44,14 +45,17 @@ var scale_pick := 0
 func _init() -> void:
 	set_anchors_preset(PRESET_FULL_RECT)
 	z_index = 60
-	var matches := func(a): return a.begins_with("--gopad-iphone")
-	phones = Array(OS.get_cmdline_user_args()).any(matches)
+	var is_phone_mode := func(a): return a.begins_with("--gopad-iphone")
+	phones = Array(OS.get_cmdline_user_args()).any(is_phone_mode)
 	if phones:
 		word = "iPhone"
 		key = "iphone"
-	list = JSON.parse_string(FileAccess.get_file_as_string("res://addons/gopad/simulator/devices.json"))[
-		"phones" if phones else "devices"
-	]
+	list = (
+		JSON
+		. parse_string(FileAccess.get_file_as_string("res://addons/gopad/simulator/devices.json"))[
+			"phones" if phones else "devices"
+		]
+	)
 
 
 func setting(what: String, v: Variant = null, fallback: Variant = null) -> Variant:
@@ -65,7 +69,7 @@ func setting(what: String, v: Variant = null, fallback: Variant = null) -> Varia
 func host(s: Control) -> void:
 	shell = s
 	shell.frame = self
-	# coming from another project: keep the same iPad
+	# Coming from another project: keep the same iPad.
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--gopad-setup="):
 			var n := a.get_slice("=", 1).split(",")
@@ -79,12 +83,12 @@ func host(s: Control) -> void:
 			for i in list.size():
 				if list[i].name.to_lower() == a.get_slice("=", 1).to_lower():
 					index = i
-	add_child(shell.game_box)  # behind the iPad screen: only the game window itself shows in front
+	add_child(shell.game_box)  # Behind the iPad screen: only the game window itself shows in front.
 	mask = Panel.new()
 	mask.clip_children = CLIP_CHILDREN_AND_DRAW
 	mask.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(mask)
-	# must take the mouse itself: Godot only focuses what it knows the pointer is over
+	# Must take the mouse itself: Godot only focuses what it knows the pointer is over.
 	holder = SubViewportContainer.new()
 	holder.focus_mode = FOCUS_NONE
 	holder.stretch = true
@@ -177,7 +181,7 @@ func build_top() -> void:
 
 
 func quit() -> void:
-	# it may not be saved
+	# It may not be saved.
 	if shell.made != "":
 		shell.leave_making(quit)
 		return
@@ -267,7 +271,7 @@ func arrange() -> void:
 	glass.queue_redraw()
 
 
-# The Dynamic Island or notch, in points. Turned, it sits on the left.
+## The Dynamic Island or notch, in points. Turned, it sits on the left.
 func island() -> Rect2:
 	var i: Array = list[index].get("island", [])
 	var p := points()
@@ -290,12 +294,12 @@ func outline() -> PackedVector2Array:
 	var b := Game.rounded(body, outer_corner())
 	var mid := body.get_center().x
 	var out := PackedVector2Array()
-	# toolbar, from its bottom-left corner clockwise
+	# Toolbar, from its bottom-left corner clockwise.
 	for n in 52:
 		out.append(a[(39 + n) % 52])
 	out.append(Vector2(mid, top.position.y + top.size.y))
 	out.append(Vector2(mid, body.position.y))
-	# iPad, from its top-right corner clockwise
+	# iPad, from its top-right corner clockwise.
 	for n in 52:
 		out.append(b[(13 + n) % 52])
 	out.append(Vector2(mid, body.position.y))
@@ -360,7 +364,7 @@ func draw_fingers() -> void:
 	if i.size.x > 0:
 		var r := Rect2(i.position * k, i.size * k)
 		var b := UI.round_box(Color.BLACK, minf(r.size.x, r.size.y) / 2 / UI.S, 0, 0)
-		# a notch grows out of the edge
+		# A notch grows out of the edge.
 		if list[index].island[2] == 0:
 			b.corner_radius_top_left = 0
 			if upright:
@@ -373,7 +377,6 @@ func draw_fingers() -> void:
 		glass.draw_circle(fingers[f] * k, 20 * k, Color(0, 0, 0, .35), false, 1.5, true)
 
 
-# ---- Mouse to fingers. Like iPadOS, the first finger also acts as a pointer for buttons. ----
 func finger(i: int, p: Vector2, down: bool) -> void:
 	var e := InputEventScreenTouch.new()
 	e.index = i
@@ -422,11 +425,10 @@ func pointer(p: Vector2, rel: Vector2, mask_bits: int) -> void:
 func on_glass(e: InputEvent) -> void:
 	if e is InputEventMouseButton:
 		var p: Vector2 = e.position / k
-		# that finger's release got lost
+		# That finger's release got lost.
 		if e.button_index == MOUSE_BUTTON_LEFT and e.pressed and not fingers.is_empty():
 			lift()
-		# an iPad has no right click: hold the left button instead
-		# it never moved: a plain tap
+		# An iPad has no right click: hold the left button instead it never moved: a plain tap.
 		if e.button_index != MOUSE_BUTTON_LEFT:
 			pass
 		elif e.pressed and fingers.is_empty() and e.shift_pressed and not e.alt_pressed:
@@ -495,7 +497,7 @@ func _gui_input(e: InputEvent) -> void:
 		DisplayServer.window_start_drag()
 
 
-# Once the window has stopped moving, fit it to the monitor it is on now.
+## Once the window has stopped moving, fit it to the monitor it is on now.
 func settle() -> void:
 	if total == Vector2.ZERO:
 		return

@@ -21,26 +21,31 @@ func run_ipad() -> void:
 		await wait(4)
 		g.reshape()
 		await wait(8)
-		g.vm.open(g.vm.parts[0])
-		g.vm.show_kinds()
-		g.vm.picks = [0]
-		g.vm.changed.emit()
+		g.model_viewport.open(g.model_viewport.parts[0])
+		g.model_viewport.show_kinds()
+		g.model_viewport.picks = [0]
+		g.model_viewport.changed.emit()
 		await fits(t + "reshape", g.stage)
 		ok(
 			t + "reshape: nothing over Faces, Edges, Points",
-			not g.vm.kinds.get_global_rect().intersects(card_of(g.play_b).get_global_rect())
+			not g.model_viewport.kinds.get_global_rect().intersects(
+				card_of(g.play_button).get_global_rect()
+			)
 		)
 		await shot("pt_%sreshape" % t)
-		g.vm.show_colors()
+		g.model_viewport.show_colors()
 		await fits(t + "face colors", g.bar)
 		await shot("pt_%scolors" % t)
-		g.vm.show_wheel()
-		await fits(t + "color wheel", g.vm)
+		g.model_viewport.show_wheel()
+		await fits(t + "color wheel", g.model_viewport)
 		await shot("pt_%swheel" % t)
-		g.vm.show_wheel()
-		g.vm.show_colors()
+		g.model_viewport.show_wheel()
+		g.model_viewport.show_colors()
 		g.end_reshape()
-		for e in [["paint", g.PAINT, c], ["collision", "res://addons/gopad/scene/editors/collision_generator.gd", c]]:
+		for e in [
+			["paint", g.PAINT, c],
+			["collision", "res://addons/gopad/scene/editors/collision_generator.gd", c]
+		]:
 			g.select(e[2])
 			g.open_editor(e[1], e[2])
 			await wait(8)
@@ -207,66 +212,67 @@ func run_ipad() -> void:
 		for up in [true, false]:
 			var t: String = "%s %s: " % [f.list[i].name, "upright" if up else "sideways"]
 			await turn(up)
-			if not g.vm.visible:
+			if not g.model_viewport.visible:
 				g.select(g.root().get_child(0))
 				g.reshape()
 				await wait(6)
-			clear(t + "after turning", g.vm)
-			g.vm.find()
+			clear(t + "after turning", g.model_viewport)
+			g.model_viewport.find()
 			await wait(3)
-			clear(t + "reshape", g.vm)
+			clear(t + "reshape", g.model_viewport)
 			if i in [1, f.list.size() - 1]:
 				await shot("pt_view_%d%s" % [mini(i, 2), "up" if up else "side"])
-			g.vm.picks = [face_up()]
-			g.vm.changed.emit()
-			g.vm.make_room()
+			g.model_viewport.picks = [face_up()]
+			g.model_viewport.changed.emit()
+			g.model_viewport.make_room()
 			await g.get_tree().create_timer(.3).timeout
-			var a: Dictionary = g.vm.arrows()
-			var mid: Vector2 = g.vm.cam.unproject_position(g.vm.heart())
-			var matches := func(x): return g.vm.gap().has_point(x.at) and x.at.distance_to(mid) > 36
+			var a: Dictionary = g.model_viewport.arrows()
+			var mid: Vector2 = g.model_viewport.cam.unproject_position(g.model_viewport.heart())
+			var matches := func(x):
+				return g.model_viewport.gap().has_point(x.at) and x.at.distance_to(mid) > 36
 			ok(t + "arrow is free", not a.is_empty() and a.values().all(matches), [a, mid])
 			await apart(t + "top row")
 			var matches_2 := func(c):
-				return c.get_global_rect().intersects(g.vm.kinds.get_global_rect())
+				return c.get_global_rect().intersects(g.model_viewport.kinds.get_global_rect())
 			ok(
 				t + "the switch has its own place",
-				not [card_of(g.pill), g.undo_card, card_of(g.play_b)].any(matches_2),
-				g.vm.kinds.get_global_rect()
+				not [card_of(g.pill), g.undo_card, card_of(g.play_button)].any(matches_2),
+				g.model_viewport.kinds.get_global_rect()
 			)
-			clear(t + "with an arrow", g.vm)
+			clear(t + "with an arrow", g.model_viewport)
 			if i == 1:
 				await shot("pt_arrow_%s" % up)
-			g.vm.paint_faces(Color.RED)
+			g.model_viewport.paint_faces(Color.RED)
 			await wait(2)
 			g.undo()
 			await wait(8)
 			var matches_3 := func(c):
-				return c.get_global_rect().intersects(g.vm.kinds.get_global_rect())
+				return c.get_global_rect().intersects(g.model_viewport.kinds.get_global_rect())
 			ok(
 				t + "room for Redo",
 				(
-					g.redo_b.visible
-					and not [card_of(g.pill), g.undo_card, card_of(g.play_b)].any(matches_3)
+					g.redo_button.visible
+					and not [card_of(g.pill), g.undo_card, card_of(g.play_button)].any(matches_3)
 				),
 				[
 					g.undo_card.get_global_rect(),
 					card_of(g.pill).get_global_rect(),
-					g.vm.kinds.get_global_rect()
+					g.model_viewport.kinds.get_global_rect()
 				]
 			)
 			await apart(t + "with Redo")
 			g.end_reshape()
 			await wait(3)
-			clear(t + "arrange", g.v3)
-			g.v3.find()
-			clear(t + "found again", g.v3)
+			clear(t + "arrange", g.viewport_3d)
+			g.viewport_3d.find()
+			clear(t + "found again", g.viewport_3d)
 	f.index = 1
 	await turn(true)
 	# Drawn cuts, pulling edges, the way back and the warning
 	for up in [true, false]:
 		var t := "up_" if up else "side_"
 		await turn(up)
-		var v: Control = g.vm
+		var v: Control = g.model_viewport
 		if not v.visible:
 			g.select(g.root().get_child(0))
 			g.reshape()
@@ -299,12 +305,12 @@ func run_ipad() -> void:
 		v.target = Vector3(0, 60, 0)
 		v.aim()
 		await g.get_tree().create_timer(.5).timeout
-		ok(t + "a way back shows up", g.find_b.visible)
-		await fits(t + "way back", g.find_b)
+		ok(t + "a way back shows up", g.find_button.visible)
+		await fits(t + "way back", g.find_button)
 		ok(
 			t + "way back is clear of the switch",
-			not g.find_b.get_global_rect().intersects(v.kinds.get_global_rect()),
-			[g.find_b.get_global_rect(), v.kinds.get_global_rect()]
+			not g.find_button.get_global_rect().intersects(v.kinds.get_global_rect()),
+			[g.find_button.get_global_rect(), v.kinds.get_global_rect()]
 		)
 		await shot("pt_%slost" % t)
 		v.target = was
@@ -322,8 +328,8 @@ func run_ipad() -> void:
 
 
 func face_up() -> int:
-	for i in g.vm.shape.faces.size():
-		if g.vm.shape.normal(i).y > .9:
+	for i in g.model_viewport.shape.faces.size():
+		if g.model_viewport.shape.normal(i).y > .9:
 			return i
 	return 0
 
@@ -331,15 +337,18 @@ func face_up() -> int:
 # nothing covers the object
 func clear(what: String, v: Control) -> void:
 	var r: Rect2 = v.on_glass(v.bounds(g.root()))
-	var over := [card_of(g.pill), card_of(g.play_b), g.bar] + ([v.kinds] if v == g.vm else [])
-	var matches_4 := func(c): return c.is_visible_in_tree() and c.get_global_rect().intersects(r)
+	var over := (
+		[card_of(g.pill), card_of(g.play_button), g.bar]
+		+ ([v.kinds] if v == g.model_viewport else [])
+	)
+	var matches := func(c): return c.is_visible_in_tree() and c.get_global_rect().intersects(r)
 	var convert := func(c): return c.get_global_rect()
 	ok(
 		what,
 		(
 			Rect2(Vector2.ZERO, g.size).encloses(r)
 			and minf(r.size.x, r.size.y) > 90
-			and not over.any(matches_4)
+			and not over.any(matches)
 		),
 		[r, over.map(convert)]
 	)

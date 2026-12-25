@@ -1,0 +1,10 @@
+[tool.ruff]
+line-length = 100
+target-version = "py39"
+extend-exclude = ["app"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.codespell]
+skip = "*.patch,*.svg,*.tscn,*.blend,*.glb"

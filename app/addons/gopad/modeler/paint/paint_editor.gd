@@ -1,23 +1,23 @@
 @tool
 extends "res://addons/gopad/scene/editors/node_editor.gd"
-# Paint: drag a finger over an object and color appears under it. Drag beside it to look around.
-# paint_doc.gd lays out each part and puts the paint on; here are the fingers, the bar and the history.
+## Paints on the surface of an object. paint_document.gd handles layout and pixels; this handles
+## input, the toolbar and undo.
 
 const Doc := preload("res://addons/gopad/modeler/paint/paint_document.gd")
 const Sheet := preload("res://addons/gopad/modeler/paint/paint_texture.gd")
 const Tips := preload("res://addons/gopad/modeler/paint/paint_brush.gd")
 const Bar := preload("res://addons/gopad/modeler/paint/paint_toolbar.gd")
-const ALONE := 1 << 21  # a layer only for looking at the object from below, without the ground
+const ALONE := 1 << 21  # A layer only for looking at the object from below, without the ground.
 static var last_color := Color(Bar.COLORS[3])
 static var last_big := .4
 static var last_soft := false
 
 var docs: Array[Doc] = []
 var tip := Tips.new()
-var tool := "paint"  # paint, erase, fill, pick or picture
-var brush := "color"  # what Paint and Fill use: color or pattern
-var open := ""  # what is open above the bar: patterns or more
-var whole := false  # Fill does everything
+var tool := "paint"  # Paint, erase, fill, pick or picture.
+var brush := "color"  # What Paint and Fill use: color or pattern.
+var open := ""  # What is open above the bar: patterns or more.
+var whole := false  # Fill does everything.
 var sharp := false
 var wheel := false
 var wheel_box: PanelContainer
@@ -29,23 +29,23 @@ var room := AABB()
 var was_at := []  # the level's camera, to put back
 var alone := false
 
-var mode := ""  # what the finger does: look, paint, fill or picture
+var mode := ""  # What the finger does: look, paint, fill or picture.
 var began := 0
 var at := Vector2.ZERO
-var todo := []  # spots on screen the brush still has to reach
-var last := {}  # the last hit
+var todo := []  # Spots on screen the brush still has to reach.
+var last := {}  # The last hit.
 var used := {}  # doc -> what its part had when this stroke began, {} if that didn't change
 var wet := {}  # docs with paint the screen hasn't got yet
-var peek := 0  # show the brush size until then
-var slowest := 0  # microseconds, for the tests
+var peek := 0  # Show the brush size until then.
+var slowest := 0  # Microseconds, for the tests.
 
 
-# is there anything to paint? Quick, so it doesn't look inside the shapes
+## Is there anything to paint? Quick, so it doesn't look inside the shapes.
 static func can(n: Node, root: Node) -> bool:
 	var list := n.find_children("*", "MeshInstance3D", true, false)
 	if n is MeshInstance3D:
 		list.append(n)
-	var matches := func(m):
+	var can_paint := func(m):
 		return (
 			m.is_visible_in_tree()
 			and m.mesh
@@ -53,7 +53,7 @@ static func can(n: Node, root: Node) -> bool:
 			and not m.skin
 			and not m.get_active_material(0) is ShaderMaterial
 		)
-	return list.any(matches)
+	return list.any(can_paint)
 
 
 func start() -> String:
@@ -84,7 +84,7 @@ func start() -> String:
 	tip.color = last_color
 	tip.soft = last_soft
 	big = last_big
-	var v: Control = shell.v3
+	var v: Control = shell.viewport_3d
 	was_at = [v.target, v.dist, v.yaw, v.tilt]
 	v.sel = null
 	room = v.bounds(node)
@@ -103,13 +103,13 @@ func start() -> String:
 
 func stop() -> void:
 	if mode != "":
-		view_up(shell.v3, at, false)
+		view_up(shell.viewport_3d, at, false)
 	if shell.plugin.scene_saved.is_connected(on_saved):
 		shell.plugin.scene_saved.disconnect(on_saved)
 	last_color = tip.color
 	last_big = big
 	last_soft = tip.soft
-	var v: Control = shell.v3
+	var v: Control = shell.viewport_3d
 	set_alone(false)
 	if was_at:
 		v.target = was_at[0]
@@ -124,13 +124,13 @@ func dock() -> float:
 	return panel.size.y / UI.S + 8 if UI.phone else 118.0
 
 
-# what is saved stays as it is; go on in a new picture
+## What is saved stays as it is; go on in a new picture.
 func on_saved(_f: String) -> void:
 	for d in docs:
 		d.frozen = d.mesh != null
 
 
-# undo may have changed what is on the object
+## Undo may have changed what is on the object.
 func refresh() -> void:
 	if mode != "":
 		return
@@ -146,7 +146,6 @@ func refresh() -> void:
 	send_all()
 
 
-# ---- The bar ----
 func look() -> void:
 	if not is_inside_tree():
 		return
@@ -178,7 +177,7 @@ func use_color(c: Color) -> void:
 	tip.color = c
 	if tool in ["erase", "pick", "picture"]:
 		tool = "paint"
-	# wood stays wood; a color means plain paint
+	# Wood stays wood; a color means plain paint.
 	if brush == "pattern" and not tip.pattern in Tips.TINTED:
 		brush = "color"
 	tip.kind = brush
@@ -186,7 +185,7 @@ func use_color(c: Color) -> void:
 
 
 func use_pattern(w: String) -> void:
-	# tap again for plain paint
+	# Tap again for plain paint.
 	if brush == "pattern" and tip.pattern == w:
 		brush = "color"
 	else:
@@ -218,10 +217,9 @@ func set_whole(on: bool) -> void:
 func set_big(v: float) -> void:
 	big = v
 	peek = Time.get_ticks_msec() + 900
-	shell.v3.overlay.queue_redraw()
+	shell.viewport_3d.overlay.queue_redraw()
 
 
-# in the level
 func radius() -> float:
 	return room.get_longest_axis_size() * lerpf(.012, .32, big * big)
 
@@ -258,7 +256,7 @@ func show_wheel() -> void:
 	look()
 
 
-# the same picker as everywhere else
+## The same picker as everywhere else.
 func look_wheel() -> void:
 	if wheel_box:
 		wheel_box.visible = wheel
@@ -324,8 +322,7 @@ func use_picture(f: String) -> void:
 	shell.toast("Tap the object to stamp it")
 
 
-# ---- Fingers ----
-# level -> doc
+## level -> doc
 func inside(d: Doc, p: Vector3) -> Vector3:
 	return (d.part.global_transform.affine_inverse() * p) * d.aspect
 
@@ -334,15 +331,14 @@ func outside(d: Doc, p: Vector3) -> Vector3:
 	return d.part.global_transform * (p / d.aspect)
 
 
-# level size of one unit
+## Level size of one unit.
 func bigness(d: Doc) -> float:
 	var s := d.part.global_basis.get_scale().abs()
 	return maxf(maxf(s.x, s.y), maxf(s.z, .00001))
 
 
-# the nearest painted part under a spot on screen
 func find(p: Vector2) -> Dictionary:
-	var cam: Camera3D = shell.v3.cam
+	var cam: Camera3D = shell.viewport_3d.cam
 	var from := cam.project_ray_origin(p)
 	var to := from + cam.project_ray_normal(p) * 500.0
 	var best := {}
@@ -364,21 +360,20 @@ func find(p: Vector2) -> Dictionary:
 	return best
 
 
-# something else in the level is in front
 func covered(p: Vector2, h: Dictionary) -> bool:
 	if alone:
 		return false
-	var x: Dictionary = shell.v3.hit(p)
+	var x: Dictionary = shell.viewport_3d.hit(p)
 	return (
 		not x.is_empty()
 		and not (x.node is Light3D or x.node is Camera3D)
 		and not docs.any(func(d): return d.part == x.node)
-		and x.point.distance_to(shell.v3.cam.project_ray_origin(p)) < h.far - .001
+		and x.point.distance_to(shell.viewport_3d.cam.project_ray_origin(p)) < h.far - .001
 	)
 
 
 func view_down(v: Control, p: Vector2) -> bool:
-	if v != shell.v3:
+	if v != shell.viewport_3d:
 		return false
 	at = p
 	began = Time.get_ticks_msec()
@@ -441,7 +436,7 @@ func view_move(v: Control, p: Vector2) -> void:
 
 func view_up(_v: Control, _p: Vector2, cancel: bool) -> void:
 	var m := mode
-	# the first of two fingers
+	# The first of two fingers.
 	if cancel and Time.get_ticks_msec() - began < 350:
 		mode = ""
 		todo.clear()
@@ -467,12 +462,12 @@ func view_up(_v: Control, _p: Vector2, cancel: bool) -> void:
 		)
 
 
-# from below the ground would be in the way, so only the object is drawn
+## From below the ground would be in the way, so only the object is drawn.
 func set_alone(on: bool) -> void:
 	if on == alone:
 		return
 	alone = on
-	shell.v3.cam.cull_mask = ALONE if on else (1 << 20) - 1
+	shell.viewport_3d.cam.cull_mask = ALONE if on else (1 << 20) - 1
 	for d in docs:
 		if is_instance_valid(d.part):
 			RenderingServer.instance_set_layer_mask(
@@ -480,7 +475,6 @@ func set_alone(on: bool) -> void:
 			)
 
 
-# ---- Painting ----
 func ready_tip() -> void:
 	tip.width = room.get_longest_axis_size() * .5 / bigness(docs[0])
 
@@ -489,7 +483,7 @@ func gap() -> float:
 	return radius() * (.25 if tip.soft else .2)
 
 
-# before the first change: put our picture on the part
+## Before the first change: put our picture on the part.
 func touch(d: Doc) -> void:
 	if used.has(d):
 		return
@@ -505,10 +499,10 @@ func touch(d: Doc) -> void:
 		used[d] = old
 		for k in d.props:
 			d.part.set(k, d.props[k])
-	d.begin(inside(d, shell.v3.cam.global_position))
+	d.begin(inside(d, shell.viewport_3d.cam.global_position))
 
 
-# paints until it is done or the time is up; the rest follows with the next frame
+## Paints until it is done or the time is up; the rest follows with the next frame.
 func run(limit: int) -> void:
 	var t := Time.get_ticks_usec()
 	while todo:
@@ -530,7 +524,7 @@ func paint_at(p: Vector2) -> void:
 		var far: float = last.at.distance_to(h.at)
 		if far < space * .6:
 			return
-		# fill what lies between, or slanted sides would show separate dabs
+		# Fill what lies between, or slanted sides would show separate dabs.
 		if far < r * 6:
 			var n := maxi(roundi(far / space), 1)
 			for i in range(1, n):
@@ -568,15 +562,15 @@ func pick(h: Dictionary) -> void:
 	look()
 
 
-# how a picture lies here: [right, down] in the level, one picture long
+## How a picture lies here: [right, down] in the level, one picture long.
 func across(h: Dictionary) -> Array:
 	var d: Doc = h.doc
 	var p: Doc.Patch = d.patches[h.patch]
 	var x := p.x
 	var y := p.y
-	# on top there is no up, so turn it to face you
+	# On top there is no up, so turn it to face you.
 	if absf(p.n.y) > .9:
-		var cam: Basis = shell.v3.cam.global_basis
+		var cam: Basis = shell.viewport_3d.cam.global_basis
 		var best := -INF
 		var x0 := p.x
 		var y0 := p.y
@@ -608,19 +602,18 @@ func _process(_t: float) -> void:
 			d.sheet.show()
 	if wet:
 		wet.clear()
-		shell.v3.overlay.queue_redraw()
+		shell.viewport_3d.overlay.queue_redraw()
 	if peek and Time.get_ticks_msec() > peek:
 		peek = 0
-		shell.v3.overlay.queue_redraw()
+		shell.viewport_3d.overlay.queue_redraw()
 
 
-# One stroke is one step in the history, with only the pixels it changed.
+## One stroke is one step in the history, with only the pixels it changed.
 func commit(what: String) -> void:
 	var steps := []
 	for d: Doc in used:
 		var parts := d.finish()
 		var old: Dictionary = used[d]
-		# nothing came of it
 		if parts.is_empty() and old and not what in ["Sharp pixels", "Smooth paint"]:
 			for k in old:
 				d.part.set(k, old[k])
@@ -650,7 +643,7 @@ func commit(what: String) -> void:
 	send_all()
 
 
-# The running game gets the whole part again, because it can't see pixels change.
+## The running game gets the whole part again, because it can't see pixels change.
 var sent := {}
 
 
@@ -680,9 +673,8 @@ func send(d: Doc) -> void:
 	)
 
 
-# ---- Drawing ----
 func view_paint(v: Control) -> void:
-	if v != shell.v3:
+	if v != shell.viewport_3d:
 		return
 	if mode == "picture" and last:
 		var a := across(last)

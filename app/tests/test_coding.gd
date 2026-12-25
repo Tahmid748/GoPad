@@ -2,7 +2,7 @@
 extends "res://tests/test_touch.gd"
 # What people hit on a phone: scrolling code, quotation marks, sliding the suggestions, events that connect themselves, picking many faces. Run with --coding.
 
-const Pro := preload("res://addons/gopad/project_manager/project_store.gd")
+const ProjectStore := preload("res://addons/gopad/project_manager/project_store.gd")
 var c: Control
 var was_at := {}
 
@@ -66,7 +66,11 @@ func run_ipad() -> void:
 	var d := OS.get_user_data_dir() + "/deep/er/and more"
 	ok(
 		"folders inside folders",
-		Pro.Ops.make_dirs(d) and DirAccess.dir_exists_absolute(d) and Pro.Ops.make_dirs(d)
+		(
+			ProjectStore.Ops.make_dirs(d)
+			and DirAccess.dir_exists_absolute(d)
+			and ProjectStore.Ops.make_dirs(d)
+		)
 	)
 	for x in ["/deep/er/and more", "/deep/er", "/deep"]:
 		DirAccess.remove_absolute(OS.get_user_data_dir() + x)
@@ -358,7 +362,7 @@ func many() -> void:
 	g.select(m)
 	g.reshape()
 	await pause(.5)
-	var e: Control = g.vm
+	var e: Control = g.model_viewport
 	e.tilt = .3
 	e.aim()
 	await wait(4)
@@ -402,8 +406,8 @@ func many() -> void:
 	ok("grow", e.picks.size() == 5, e.picks.size())
 	await shot("co_grown")
 	var s: RefCounted = e.shape
-	var keep_2 := func(f): return absf(s.center(f).y - s.center(side).y) < .01
-	var next: int = e.Ops.around(s, [side]).filter(keep_2)[0]
+	var keep := func(f): return absf(s.center(f).y - s.center(side).y) < .01
+	var next: int = e.Ops.around(s, [side]).filter(keep)[0]
 	e.picks = [side, next]
 	e.changed.emit()
 	await wait(2)

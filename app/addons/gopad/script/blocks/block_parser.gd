@@ -1,10 +1,18 @@
 @tool
 extends RefCounted
-# Turns GDScript into blocks and back. The code stays the only truth: every block keeps its own line exactly as written
-# (raw), and a value on a block is just a stretch of that line. So code nobody touched never changes, comments included.
-#
-# A block: raw (its line), kids (blocks inside it, or null), more (elif and else), pre (blank lines above it),
-# at (how deep it was), fixed (code kept as one lump because its layout is unusual), line (line number in the file).
+## Converts GDScript to blocks and back.
+##
+## The code is the only source of truth: a block keeps its line exactly as written, and a value on a
+## block is a range within that line. Code that is not edited never changes, comments included.
+## [codeblock]
+## raw    the block's line
+## kids   the blocks inside it, or null
+## more   elif and else branches
+## pre    blank lines above it
+## at     original indentation depth
+## fixed  code kept in one piece because its layout is unusual
+## line   line number in the file
+## [/codeblock]
 
 const List := preload("res://addons/gopad/script/blocks/block_library.gd")
 const FILL := "·"
@@ -35,12 +43,11 @@ static func block(raw: String, kids = null, pre := "") -> Dictionary:
 	return {"raw": raw, "kids": kids, "more": [], "pre": pre, "at": 0, "fixed": false, "line": 0}
 
 
-# ---- Looking at code without being fooled by strings, comments and brackets ----
 static var depth := 0
 static var open := false
 
 
-# Same length as the code, but strings become quotes, and whatever is inside brackets becomes dots.
+## Same length as the code, but strings become quotes, and whatever is inside brackets becomes dots.
 static func mask(t: String) -> String:
 	var out := PackedStringArray()
 	var i := 0
@@ -63,7 +70,7 @@ static func mask(t: String) -> String:
 				open = true
 			j = mini(j + q.length(), n)
 			out.append(('"' if depth <= 0 else FILL).repeat(j - i))
-		# a node path; its slashes are not divisions
+		# A node path; its slashes are not divisions.
 		elif c == "$" or (c == "%" and not follows(t, i)):
 			while (
 				j < n
@@ -98,7 +105,7 @@ static func letter(c: String) -> bool:
 	)
 
 
-# Is there a value just before this spot? Tells a minus sign from a negative number.
+## Is there a value just before this spot? Tells a minus sign from a negative number.
 static func follows(t: String, i: int) -> bool:
 	var j := i - 1
 	while j >= 0 and t[j] in " \t":
@@ -120,7 +127,7 @@ static func closed(t: String) -> bool:
 	return depth <= 0 and not open and not t.ends_with("\\")
 
 
-# Can this stand as one value?
+## Can this stand as one value?
 static func whole(t: String) -> bool:
 	var m := mask(t)
 	return (
@@ -139,7 +146,6 @@ static func head(raw: String) -> String:
 	return (raw if i < 0 else raw.left(i)).strip_edges(false, true)
 
 
-# ---- Code to blocks ----
 static func parse(text: String) -> Dictionary:
 	var lines := text.split("\n")
 	var nl := text.ends_with("\n")
@@ -174,7 +180,7 @@ static func parse(text: String) -> Dictionary:
 		}
 		pre = ""
 		var a := rx("^@(\\w+)(\\(.*\\))?$").search(it.raw)
-		# belongs to the next line
+		# Belongs to the next line.
 		if ind == "" and a and not a.get_string(1) in LONE:
 			pre = it.pre + l + "\n"
 			continue
@@ -192,7 +198,7 @@ static func parse(text: String) -> Dictionary:
 			j = k + 1
 		doc.tops.append(top(items[i], items.slice(i + 1, j), unit))
 		i = j
-	text(doc)  # writing it once fills in the line numbers
+	text(doc)  # Writing it once fills in the line numbers.
 	return doc
 
 
@@ -219,7 +225,7 @@ static func top(it: Dictionary, sub: Array, unit: String) -> Dictionary:
 	return b
 
 
-# null when the layout is unusual
+## Null when the layout is unusual.
 static func tree(items: Array, d: int, in_match: bool):
 	var out := []
 	var i := 0
@@ -260,7 +266,6 @@ static func tree(items: Array, d: int, in_match: bool):
 	return out
 
 
-# ---- Blocks to code ----
 static func text(doc: Dictionary) -> String:
 	var s: String = write(doc.tops, 0, doc.unit) + doc.end
 	return s if doc.nl else s.trim_suffix("\n")
@@ -297,7 +302,7 @@ static func hollow(b: Dictionary) -> bool:
 	return b.raw == "pass"
 
 
-# An empty body needs "pass"; a filled one does not.
+## An empty body needs "pass"; a filled one does not.
 static func tidy(kids: Array) -> void:
 	for i in range(kids.size() - 1, -1, -1):
 		if hollow(kids[i]):
@@ -316,7 +321,7 @@ static func every(list: Array) -> Array:
 	return out
 
 
-# Swap one name for another, leaving text, comments and other objects' members alone.
+## Swap one name for another, leaving text, comments and other objects' members alone.
 static func rename(list: Array, a: String, b: String) -> void:
 	for x in every(list):
 		x.raw = swap_name(x.raw, a, b)
@@ -357,8 +362,8 @@ static func swap_name(t: String, a: String, b: String) -> String:
 	return out
 
 
-# ---- What a block shows ----
-# Parts are {s: words} or slots {a, b: where in the line, type, tight, parts: a block inside the slot, group}.
+## Parts are {s: words} or slots {a, b: where in the line, type, tight, parts: a block inside the
+## slot, group}.
 static func say(s: String) -> Dictionary:
 	return {"s": s}
 
@@ -402,7 +407,7 @@ static func good(type: String, s: String, tight: bool) -> bool:
 	return whole(s) and not (tight and loose(s)) and not rx("(?<![=!<>])=(?!=)").search(mask(s))
 
 
-# Does this need brackets when it sits next to an operator?
+## Does this need brackets when it sits next to an operator?
 static func loose(s: String) -> bool:
 	var m := mask(s.strip_edges())
 	if m.is_valid_float():
@@ -454,13 +459,13 @@ static func fit(entry: Array, t: String, a: int, b: int, deep := 0) -> Array:
 	return out
 
 
-# {} when it is a plain value
+## {} when it is a plain value
 static func value(t: String, a: int, b: int, tight := false, deep := 0) -> Dictionary:
 	var s := t.substr(a, b - a)
 	var m := mask(s)
 	if s.is_valid_float() or s.is_valid_ascii_identifier() or m == "" or "\n" in s:
 		return {}
-	# brackets around everything
+	# Brackets around everything.
 	if m[0] == "(" and m.find(")") == m.length() - 1:
 		var x := a + 1
 		var y := b - 1
@@ -531,7 +536,7 @@ static func pair(
 	return {"group": "Math", "parts": [l, o, r]}
 
 
-# name(value, value)
+## name(value, value)
 static func call_of(t: String, a: int, b: int, deep := 0) -> Dictionary:
 	var m := mask(t.substr(a, b - a))
 	var o := rx('^[\\w.$"]+(?:\\(\\)\\.[\\w.]+)*\\(').search(m)
@@ -556,7 +561,7 @@ static func call_of(t: String, a: int, b: int, deep := 0) -> Dictionary:
 	return {"group": "Functions", "parts": parts}
 
 
-# {group, parts}
+## {group, parts}
 static func show(b: Dictionary, top_level := false) -> Dictionary:
 	var t := head(b.raw)
 	var n := t.length()
@@ -693,7 +698,7 @@ static func show(b: Dictionary, top_level := false) -> Dictionary:
 	return c if c else lump
 
 
-# {name, args}
+## {name, args}
 static func signature(raw: String) -> Dictionary:
 	var f := rx("^(?:static )?func (\\w+)\\s*\\(").search(raw)
 	if not f:

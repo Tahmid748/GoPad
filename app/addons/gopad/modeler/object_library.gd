@@ -1,6 +1,6 @@
 @tool
 extends "res://addons/gopad/file_system/file_browser.gd"
-# Making your own objects. Each is a normal scene in res://objects, so it shows up in Add > Ready-made.
+## Creates reusable objects. Each is a normal scene in res://objects, listed under Add > Ready-made.
 
 const Share := preload("res://addons/gopad/modeler/mesh_export.gd")
 const Solid := preload("res://addons/gopad/modeler/collision_builder.gd")
@@ -8,7 +8,7 @@ const SHAPES := ["Cube", "Ball", "Cylinder", "Cone", "Wedge", "Donut", "Pill", "
 const DIR := "res://objects"
 
 
-# few faces, so they stay easy to reshape
+## Few faces, so they stay easy to reshape.
 static func mesh(shape: String) -> Mesh:
 	var m: Mesh
 	match shape:
@@ -62,7 +62,7 @@ static func part(shape: String) -> MeshInstance3D:
 	return n
 
 
-# A new object with one shape in it. Returns its file, or "".
+## A new object with one shape in it. Returns its file, or "".
 static func create(shape: String) -> String:
 	DirAccess.make_dir_recursive_absolute(DIR)
 	var f: String = Ops.free_path(DIR, "my_object", ".tscn")
@@ -79,12 +79,13 @@ static func create(shape: String) -> String:
 	return f if good else ""
 
 
-# One solid outline around everything, so the player can stand on it. The object's own extra bodies are left alone.
+## One solid outline around everything, so the player can stand on it. The object's own extra bodies
+## are left alone.
 static func make_solid(r: Node3D) -> void:
 	if not r is CollisionObject3D:
 		return
 	var all := r.get_children().filter(func(c): return c is CollisionShape3D)
-	# the person picked a kind: make it again, in case parts were added
+	# The person picked a kind: make it again, in case parts were added.
 	if all.any(func(c): return c.has_meta(Solid.KIND)):
 		var kind: String = Solid.kind_of(all)
 		if kind in ["", Solid.OWN]:
@@ -104,8 +105,8 @@ static func make_solid(r: Node3D) -> void:
 		return
 	if all.size() > 1:
 		return
-	var keep := func(m): return m.mesh and m.visible
-	var meshes := r.find_children("*", "MeshInstance3D", true, false).filter(keep)
+	var is_shown := func(m): return m.mesh and m.visible
+	var meshes := r.find_children("*", "MeshInstance3D", true, false).filter(is_shown)
 	if meshes.is_empty():
 		return
 	var c: CollisionShape3D = all[0] if all else CollisionShape3D.new()
@@ -130,11 +131,11 @@ func home() -> void:
 	v.add_child(g)
 	for s in SHAPES:
 		g.add_child(shell.tile(s, shell.shape_picture(s), shell.start_making.bind(s)))
-	var keep_2 := func(f):
+	var is_object_scene := func(f):
 		return (
 			f.get_extension() == "tscn" and ClassDB.is_parent_class(Ops.scene_kind(f)[0], "Node3D")
 		)
-	var mine := Ops.files(DIR).filter(keep_2)
+	var mine := Ops.files(DIR).filter(is_object_scene)
 	if mine:
 		v.add_child(UI.label("  Or change one you have", 15, UI.SUB, true))
 		var h := GridContainer.new()

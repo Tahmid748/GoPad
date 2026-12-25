@@ -66,19 +66,23 @@ func run_ipad() -> void:
 	var was_p = editor_settings.get_project_metadata("gopad", "pause_size", [340.0, .42])
 	var was_f = editor_settings.get_project_metadata("gopad", "tray_folded", false)
 	var m: Vector2 = g.size / 2
-	var d: float = g.v3.dist
-	var t0: Vector3 = g.v3.target
+	var d: float = g.viewport_3d.dist
+	var t0: Vector3 = g.viewport_3d.target
 	await both(m + Vector2(-60, 0), m + Vector2(60, 50), m + Vector2(60, 0), m + Vector2(205, 52))
 	ok(
 		"sliding two fingers only moves",
-		is_equal_approx(g.v3.dist, d) and g.v3.target != t0,
-		[d, g.v3.dist]
+		is_equal_approx(g.viewport_3d.dist, d) and g.viewport_3d.target != t0,
+		[d, g.viewport_3d.dist]
 	)
 	await both(m + Vector2(-60, 0), m + Vector2(-68, 90), m + Vector2(60, 0), m + Vector2(74, 96))
-	ok("also when they part a little", is_equal_approx(g.v3.dist, d), [d, g.v3.dist])
+	ok(
+		"also when they part a little",
+		is_equal_approx(g.viewport_3d.dist, d),
+		[d, g.viewport_3d.dist]
+	)
 	await both(m + Vector2(-40, 0), m + Vector2(-140, 5), m + Vector2(40, 0), m + Vector2(140, -5))
-	ok("pinching zooms", g.v3.dist < d * .7, [d, g.v3.dist])
-	d = g.v3.dist
+	ok("pinching zooms", g.viewport_3d.dist < d * .7, [d, g.viewport_3d.dist])
+	d = g.viewport_3d.dist
 	touch2(0, m + Vector2(-50, 0), true)
 	touch2(1, m + Vector2(50, 0), true)
 	await wait(1)
@@ -93,7 +97,7 @@ func run_ipad() -> void:
 	touch2(0, m, false)
 	touch2(1, m, false)
 	await wait(3)
-	ok("a slide can turn into a pinch", g.v3.dist < d * .8, [d, g.v3.dist])
+	ok("a slide can turn into a pinch", g.viewport_3d.dist < d * .8, [d, g.viewport_3d.dist])
 	for up in [false, true]:
 		var t := "up" if up else "side"
 		g.frame.upright = up

@@ -1,7 +1,7 @@
 @tool
 extends "res://addons/gopad/scene/editors/viewport_editor.gd"
-# Edit points: paths, lines and outlines, with dots right in the level.
-# Whatever the node, its points are read into loops of {p, i, o, ...}: place, handle in, handle out. props() turns them back.
+## Edits paths, lines and polygons with handles in the viewport. Every node type is read into loops
+## of {p, i, o, ...}: position, in-handle and out-handle. props() converts them back.
 
 const NAMES := {
 	"Path2D": "Path",
@@ -13,21 +13,21 @@ const NAMES := {
 	"LightOccluder2D": "Shadow",
 	"NavigationRegion2D": "Walk area"
 }
-const FINE := 16  # pieces per curve
+const FINE := 16  # Pieces per curve.
 var kind := ""
 var curved := false
-var ground := false  # points in space (Path3D), not on a flat sheet
+var ground := false  # Points in space (Path3D), not on a flat sheet.
 var loops := []
 var closed := false
-var cur := 0  # the loop and the dot you touched last
+var cur := 0  # The loop and the dot you touched last.
 var pick := -1
-var placing := false  # the first dots of something new: each tap adds the next one
+var placing := false  # The first dots of something new: each tap adds the next one.
 var ids := 0
 var polys := []  # Polygon2D's inner pieces, as point ids
 var inner := 0
-var map: Variant = null  # Polygon2D: from points to picture, if one simple rule fits them all
+var map: Variant = null  # Polygon2D: from points to picture, if one simple rule fits them all.
 var texted := false
-var above := []  # the camera before looking from above
+var above := []  # The camera before looking from above.
 
 
 func begin() -> String:
@@ -57,8 +57,7 @@ func begin() -> String:
 	return ""
 
 
-# ---- Reading and writing the node ----
-# the others are always closed
+## The others are always closed.
 func can_close() -> bool:
 	return curved or kind in ["Line2D", "LightOccluder2D"]
 
@@ -121,8 +120,8 @@ func read() -> void:
 		"NavigationRegion2D":
 			var n: NavigationPolygon = node.navigation_polygon
 			if n and n.get_outline_count():
-				var convert := func(i): return outline(n.get_outline(i))
-				loops = range(n.get_outline_count()).map(convert)
+				var to_loop := func(i): return outline(n.get_outline(i))
+				loops = range(n.get_outline_count()).map(to_loop)
 		"Polygon2D":
 			read_polygon()
 		_:
@@ -143,11 +142,11 @@ func read_polygon() -> void:
 			l[i].uv = node.uv[i]
 		if node.vertex_colors.size() == l.size():
 			l[i].color = node.vertex_colors[i]
-		var convert_2 := func(b): return bones[b][i] if i < bones[b].size() else 0.0
-		l[i].w = range(1, bones.size(), 2).map(convert_2)
-	var convert_3 := func(a): return Array(a).map(func(k): return l[k].id if k < l.size() else -1)
-	polys = Array(node.polygons).map(convert_3)
-	# does one move, turn and stretch explain every point's place in the picture?
+		var weight_at := func(b): return bones[b][i] if i < bones[b].size() else 0.0
+		l[i].w = range(1, bones.size(), 2).map(weight_at)
+	var to_ids := func(a): return Array(a).map(func(k): return l[k].id if k < l.size() else -1)
+	polys = Array(node.polygons).map(to_ids)
+	# Does one move, turn and stretch explain every point's place in the picture?
 	if texted and l.size() > 2:
 		var a: Dictionary = l[0]
 		var b: Dictionary = l[0]
@@ -165,7 +164,7 @@ func read_polygon() -> void:
 				map = m
 
 
-# The node's properties for these points. done: the finger is up, so do the slow part too.
+## The node's properties for these points. done: the finger is up, so do the slow part too.
 func props(done := true) -> Dictionary:
 	var l: Array = loops[0]
 	var flat := func(a): return PackedVector2Array(a.map(func(q): return q.p))
@@ -214,29 +213,29 @@ func props(done := true) -> Dictionary:
 func polygon_props(l: Array, flat: Callable) -> Dictionary:
 	var out := {"polygon": flat.call(l), "internal_vertex_count": inner}
 	if texted:
-		var convert_4 := func(q): return map * q.p if map != null else q.get("uv", Vector2.ZERO)
-		out.uv = PackedVector2Array(l.map(convert_4))
+		var to_uv := func(q): return map * q.p if map != null else q.get("uv", Vector2.ZERO)
+		out.uv = PackedVector2Array(l.map(to_uv))
 	if node.vertex_colors.size() > 0 and l.all(func(q): return q.has("color")):
 		out.vertex_colors = PackedColorArray(l.map(func(q): return q.color))
 	if polys:
 		var at := {}
 		for i in l.size():
 			at[l[i].id] = i
-		var convert_5 := func(a):
+		var to_indices := func(a):
 			return PackedInt32Array(a.filter(func(k): return at.has(k)).map(func(k): return at[k]))
-		var keep := func(a): return a.size() > 2
-		out.polygons = polys.map(convert_5).filter(keep)
+		var is_polygon := func(a): return a.size() > 2
+		out.polygons = polys.map(to_indices).filter(is_polygon)
 	var bones: Array = node.get("bones")
 	if bones:
 		bones = bones.duplicate()
 		for b in range(1, bones.size(), 2):
-			var convert_6 := func(q): return q.w[(b - 1) / 2] if q.has("w") else 0.0
-			bones[b] = PackedFloat32Array(l.map(convert_6))
+			var to_weight := func(q): return q.w[(b - 1) / 2] if q.has("w") else 0.0
+			bones[b] = PackedFloat32Array(l.map(to_weight))
 		out.bones = bones
 	return out
 
 
-# Fill the outline with walkable ground, going around everything solid in the level.
+## Fill the outline with walkable ground, going around everything solid in the level.
 func bake(n: NavigationPolygon) -> void:
 	var lines := []
 	for i in n.get_outline_count():
@@ -258,7 +257,7 @@ func bake(n: NavigationPolygon) -> void:
 	src.set_traversable_outlines([])
 	src.set_obstruction_outlines(src.get_obstruction_outlines().map(func(a): return t * a))
 	NavigationServer2D.bake_from_source_geometry_data(n, src)
-	# nothing left to walk on clears them too
+	# Nothing left to walk on clears them too.
 	if n.get_outline_count() != lines.size():
 		n.clear_outlines()
 		for a in lines:
@@ -289,7 +288,6 @@ func dropped() -> void:
 	shell.commit(act.word, node, act.before)
 
 
-# ---- Between the node and the screen ----
 func deep3(p: Variant) -> Vector3:
 	return p if p is Vector3 else Vector3(p.x, p.y, 0)
 
@@ -298,7 +296,8 @@ func to_s(p: Variant) -> Vector2:
 	return Outlines.spot(v, node.global_transform * deep3(p)) if deep else Outlines.xf2(v, node) * p
 
 
-# Where the finger points, inside the node. Paths in 3D stay at the height given; flat outlines stay on their sheet. Null if it misses.
+## Where the finger points, inside the node. Paths in 3D stay at the height given; flat outlines
+## stay on their sheet. Null if it misses.
 func from_s(s: Vector2, y := 0.0) -> Variant:
 	if not deep:
 		return Outlines.xf2(v, node).affine_inverse() * s
@@ -329,7 +328,7 @@ func snapped_p(p: Variant) -> Variant:
 	return t.affine_inverse() * (t * p).snapped(Vector2(4, 4))
 
 
-# Along the line from point i to the next, t from 0 to 1.
+## Along the line from point i to the next, t from 0 to 1.
 func along(k: int, i: int, t: float) -> Variant:
 	var a: Dictionary = loops[k][i]
 	var b: Dictionary = loops[k][(i + 1) % rim(k)]
@@ -349,7 +348,6 @@ func edges(k: int) -> int:
 	return maxi(0, n if closed and n > 2 else n - 1)
 
 
-# ---- Fingers ----
 func lift_at() -> Vector2:
 	var p := to_s(pts()[pick].p)
 	return v.in_view(p - Vector2(0, 62) * UI.S) if p != Vector2.INF else p
@@ -427,7 +425,7 @@ func pull(p: Vector2) -> void:
 			return
 		if act.kind == "dot":
 			q.p = snapped_p(act.from + b - a)
-		# the other handle turns along
+		# The other handle turns along.
 		else:
 			act.word = "Bend"
 			var h: String = act.kind
@@ -472,8 +470,7 @@ func add_at(p: Vector2) -> void:
 	var l := pts()
 	var n := rim()
 	var at := n
-	# the start is picked, so it grows from there
-	# into the line it is closest to
+	# The start is picked, so it grows from there into the line it is closest to.
 	if not placing and closed and n > 2:
 		var near := INF
 		for i in n:
@@ -513,7 +510,7 @@ func split(e: Dictionary) -> void:
 	var b: Dictionary = l[(e.i + 1) % rim()]
 	var t: float = e.t
 	var new := fresh(along(cur, e.i, t))
-	# keeps the bend exactly as it was
+	# Keeps the bend exactly as it was.
 	if a.o != zero() or b.i != zero():
 		var q0 = a.p.lerp(a.p + a.o, t)
 		var q1 = (a.p + a.o).lerp(b.p + b.i, t)
@@ -538,7 +535,7 @@ func blend(new: Dictionary, a: Dictionary, b: Dictionary, t: float) -> void:
 		new.w = range(a.w.size()).map(func(i): return lerpf(a.w[i], b.w[i], t))
 
 
-# Polygon2D's inner pieces get the new point too
+## Polygon2D's inner pieces get the new point too.
 func between(id: int, a: int, b: int) -> void:
 	for k in polys:
 		for i in k.size():
@@ -547,7 +544,6 @@ func between(id: int, a: int, b: int) -> void:
 				break
 
 
-# ---- Tools ----
 func smooth(l: Array, i: int) -> void:
 	var n := l.size()
 	var q: Dictionary = l[i]
@@ -637,7 +633,7 @@ func starter(shape: String) -> void:
 		"Circle":
 			var n := 4 if curved else 12
 			a = range(n).map(func(i): return Vector2.from_angle(TAU * i / n) * r)
-	# up is up in 3D
+	# Up is up in 3D.
 	if kind == "CollisionPolygon3D":
 		a = a.map(func(p): return Vector2(p.x, -p.y))
 	loops[cur] = outline(a.map(func(p): return Vector3(p.x, 0, p.y) if ground else p))
@@ -666,7 +662,7 @@ func follow() -> void:
 	shell.toast("Put things inside it. Change its Progress to move them")
 
 
-# paths from above, flat outlines from the front. Again: back to how it was
+## Paths from above, flat outlines from the front. Again: back to how it was.
 func face_it() -> void:
 	if above:
 		v.yaw = above[0]
@@ -687,7 +683,6 @@ func face_it() -> void:
 	v.aim()
 
 
-# ---- What is wrong ----
 func crossings() -> Array:
 	var out := []
 	if (
@@ -731,7 +726,6 @@ func trouble() -> String:
 	return ""
 
 
-# ---- The card ----
 func refresh() -> void:
 	if not is_instance_valid(node) or not node.is_inside_tree():
 		return
@@ -820,7 +814,7 @@ func view_paint(w: Control) -> void:
 		for m in mids:
 			v.overlay.draw_circle(m[0], 5 * UI.S, UI.PANEL, true, -1, true)
 			v.overlay.draw_arc(m[0], 5 * UI.S, 0, TAU, 20, UI.INK, 1.5 * UI.S, true)
-		# which way it runs
+		# Which way it runs.
 		if curved and edges(k) and mids:
 			var m: Array = mids[0]
 			for z in [[19, UI.PANEL], [12, UI.INK]]:

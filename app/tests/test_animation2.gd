@@ -246,7 +246,7 @@ func run_ipad() -> void:
 	var goal := c.position
 	ok("moved on mini", not goal.is_equal_approx(was.origin))
 	await shot("b_mini")
-	await tap(g.play_b)
+	await tap(g.play_button)
 	var s := {}
 	for i in 14:
 		if g.live.linked:
@@ -280,7 +280,7 @@ func run_ipad() -> void:
 		)
 	)
 	f.free()
-	await tap(g.play_b)
+	await tap(g.play_button)
 	await wait(20)
 	say("DONE fails=%d" % fails)
 	g.get_tree().quit()

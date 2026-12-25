@@ -46,7 +46,7 @@ func an() -> Animation:
 
 
 func move_it(c: Node, d: Vector2) -> void:
-	var p: Vector2 = at(c) if c is Node3D else g.v2.rect_of(c).get_center()
+	var p: Vector2 = at(c) if c is Node3D else g.viewport_2d.rect_of(c).get_center()
 	await drag(px(p), px(p + d))
 	await wait(5)
 

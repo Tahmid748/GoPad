@@ -141,7 +141,7 @@ func run_ipad() -> void:
 	await shot(t + "old2d")
 	g.toast("A long message that needs more than one line on a phone held upright")
 	await wait(3)
-	ok("a long message stays small", g.toast_l.size.y < 110 * g.UI.S, g.toast_l.size)
+	ok("a long message stays small", g.toast_panel.size.y < 110 * g.UI.S, g.toast_panel.size)
 	await shot(t + "toast")
 	g.undo()
 	await wait(6)

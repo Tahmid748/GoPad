@@ -1,7 +1,7 @@
 @tool
 extends Control
-# Focus-mode scripting. While the keyboard is open, only the code and the keyboard show.
-# Blocks and Code are two views of the same text: the code editor always holds it, along with its undo history.
+## Script editor. Blocks and Code are two views of the same text; the [CodeEdit] always holds it,
+## along with its undo history.
 
 const UI := preload("res://addons/gopad/gui/ui_theme.gd")
 signal closed
@@ -46,12 +46,12 @@ var blocks: Control
 var in_blocks := false
 var tabs: HBoxContainer
 var predict: Control
-var pause: PanelContainer  # shows while the game waits at a line
-var split := BoxContainer.new()  # the code with that beside or below it
-var grip: Control  # pull it to share the room between the two
-var side_w := 340.0  # how wide the panel is beside the code, in points
-var low_h := .42  # how tall below it, as a part of the page
-var held := -1  # the line it waits at
+var pause: PanelContainer  # Shows while the game waits at a line.
+var split := BoxContainer.new()  # The code with that beside or below it.
+var grip: Control  # Pull it to share the room between the two.
+var side_w := 340.0  # How wide the panel is beside the code, in points.
+var low_h := .42  # How tall below it, as a part of the page.
+var held := -1  # The line it waits at.
 
 
 func _init() -> void:
@@ -188,7 +188,6 @@ func _init() -> void:
 	resized.connect(fit_bar)
 
 
-# ---- Pausing the game at a line ----
 const HERE := Color("d2ba82")
 
 
@@ -220,7 +219,7 @@ func stacked() -> bool:
 	return size.x < 760 * UI.S or size.x < 900 * UI.S and size.y > size.x
 
 
-# the code always keeps room for a few lines
+## The code always keeps room for a few lines.
 func size_pause() -> void:
 	var h := maxf(split.size.y, 1.0)
 	var tall := column.size.y
@@ -247,7 +246,7 @@ func keep_pause() -> void:
 	)
 
 
-# the game waits here
+## The game waits here.
 func mark(file: String, line: int) -> void:
 	unmark(false)
 	if path != file or not visible:
@@ -278,7 +277,7 @@ func toggle_stop(line: int) -> void:
 	stop_at(line)
 
 
-# only a line that does something can be paused at, so take the next one that does
+## Only a line that does something can be paused at, so take the next one that does.
 func stop_at(line: int) -> void:
 	if not code.is_line_breakpointed(line):
 		while (
@@ -303,7 +302,7 @@ func keep_stops() -> void:
 
 
 var number_done := false
-var on_number := false  # the finger came down on the line numbers
+var on_number := false  # The finger came down on the line numbers.
 
 
 func tap_number(e: InputEvent) -> bool:
@@ -322,27 +321,28 @@ func tap_number(e: InputEvent) -> bool:
 			if not typing:
 				code.release_focus()
 			return true
-	# Godot answers the touch as well as the pointer, and would undo it
+	# Godot answers the touch as well as the pointer, and would undo it.
 	if e is InputEventScreenTouch and not e.pressed and on_number:
 		return e.position.distance_to(landed) < 10 * UI.S
 	return on_number and not number_done and e is InputEventMouseMotion
 
 
-var kind := ""  # which screen the keys were laid out for
+var kind := ""  # Which screen the keys were laid out for.
 
 
 func shell_kind() -> String:
 	return "wide" if UI.wide else "tall" if UI.phone else ""
 
 
-# long lines carry on below, lined up with where they start; nobody likes to slide code sideways with a finger
+## Long lines carry on below, lined up with where they start; nobody likes to slide code sideways
+## with a finger.
 func wrap_lines() -> void:
 	code.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 	code.indent_wrapped_lines = true
 	code.scroll_horizontal = 0
 
 
-# phones have no room for every word
+## Phones have no room for every word.
 func fit_bar() -> void:
 	if code:
 		wrap_lines()
@@ -355,7 +355,7 @@ func fit_bar() -> void:
 		code.add_theme_font_size_override("font_size", int((19 if kind == "" else 15) * UI.S))
 		code.add_theme_constant_override("line_spacing", int((9 if kind == "" else 6) * UI.S))
 		draw_keys()
-	var up := shell_kind() == "tall"  # upright, what is wrong gets a line of its own
+	var up := shell_kind() == "tall"  # Upright, what is wrong gets a line of its own.
 	var home: Control = column if up else bar.get_child(0)
 	if code and status.get_parent() != home:
 		status.get_parent().remove_child(status)
@@ -452,7 +452,7 @@ func show_blocks(on: bool) -> void:
 	check()
 
 
-# What predictions need to know about this script.
+## What predictions need to know about this script.
 func facts() -> Dictionary:
 	var s := ResourceLoader.load(path) as GDScript
 	var base := String(s.get_instance_base_type()) if s else ""
@@ -499,7 +499,7 @@ func facts() -> Dictionary:
 	for p in ProjectSettings.get_property_list():
 		if p.name.begins_with("input/") and not p.name.begins_with("input/ui_"):
 			actions.append(p.name.substr(6))
-	var wired := {}  # functions here that the scene runs by itself: {path, signal}
+	var wired := {}  # Functions here that the scene runs by itself: {path, signal}
 	if me:
 		for n in [me] + me.find_children("*", "", true, false):
 			for g in n.get_signal_list():
@@ -518,14 +518,14 @@ func facts() -> Dictionary:
 	}
 
 
-# those its script adds: [name, arguments]
+## Those its script adds: [name, arguments]
 static func own_signals(n: Object) -> Array:
 	var s: Script = n.get_script()
-	var convert := func(x): return [String(x.name), x.args.map(func(a): return String(a.name))]
-	return s.get_script_signal_list().map(convert) if s else []
+	var to_signal := func(x): return [String(x.name), x.args.map(func(a): return String(a.name))]
+	return s.get_script_signal_list().map(to_signal) if s else []
 
 
-# The nodes under the one this script is on, written the way code names them.
+## The nodes under the one this script is on, written the way code names them.
 func nodes_inside() -> Array:
 	var r := EditorInterface.get_edited_scene_root()
 	if r == null:
@@ -533,7 +533,7 @@ func nodes_inside() -> Array:
 	for n in [r] + r.find_children("*", "", true, false):
 		if n.get_script() == null or n.get_script().resource_path != path:
 			continue
-		var convert_2 := func(c):
+		var to_code := func(c):
 			var p := str(n.get_path_to(c))
 			return (
 				"$" + p
@@ -545,7 +545,7 @@ func nodes_inside() -> Array:
 			. find_children("*", "", true, false)
 			. filter(func(c): return c.owner != null)
 			. slice(0, 30)
-			. map(convert_2)
+			. map(to_code)
 		)
 	return []
 
@@ -563,7 +563,7 @@ func step(forward: bool) -> void:
 		blocks.load_text(code.text)
 
 
-# Blocks changed the script: replace only the part that differs, as one step of undo.
+## Blocks changed the script: replace only the part that differs, as one step of undo.
 func from_blocks(t: String) -> void:
 	var a := code.text
 	var n := mini(a.length(), t.length())
@@ -607,8 +607,8 @@ func set_typing(on: bool) -> void:
 		check()
 
 
-# Wait until the finger lifts, so the page does not move under it.
-var landed := Vector2.ZERO  # where the finger came down
+## Wait until the finger lifts, so the page does not move under it.
+var landed := Vector2.ZERO  # Where the finger came down.
 var sliding := false
 
 
@@ -616,7 +616,8 @@ func on_code_input(e: InputEvent) -> void:
 	if tap_number(e):
 		code.accept_event()
 		return
-	# No finger holds perfectly still. Godot takes the smallest move for a scroll and then doesn't put the cursor there.
+	# No finger holds perfectly still. Godot takes the smallest move for a scroll and then doesn't
+	# put the cursor there.
 	if e is InputEventScreenTouch and e.index == 0 and e.pressed:
 		landed = e.position
 		sliding = false
@@ -625,7 +626,7 @@ func on_code_input(e: InputEvent) -> void:
 		if not sliding:
 			code.accept_event()
 			return
-	# Tab takes the gray guess, Escape waves it away
+	# Tab takes the gray guess, Escape waves it away.
 	if e is InputEventKey and e.pressed and predict.best:
 		if e.keycode == KEY_TAB and not e.shift_pressed:
 			predict.take(predict.best)
@@ -637,7 +638,8 @@ func on_code_input(e: InputEvent) -> void:
 			return
 	if typing:
 		return
-	# Until you tap, the code takes no cursor, so a finger can scroll through it without the keyboard coming up.
+	# Until you tap, the code takes no cursor, so a finger can scroll through it without the
+	# keyboard coming up.
 	if (
 		e is InputEventMouseButton
 		and e.device != InputEvent.DEVICE_ID_EMULATION
@@ -694,7 +696,7 @@ func save() -> void:
 	EditorInterface.get_resource_filesystem().update_file(path)
 
 
-# The line with a mistake is red, but not while you are still writing it.
+## The line with a mistake is red, but not while you are still writing it.
 var red := -1
 
 
@@ -702,7 +704,7 @@ func shade() -> void:
 	var on := -1 if typing and bad == code.get_caret_line() else bad
 	if on < 0 and red < 0:
 		return
-	# it may have moved up or down since
+	# It may have moved up or down since.
 	for i in code.get_line_count():
 		if i != held and (i == on or code.get_line_background_color(i).a > 0):
 			code.set_line_background_color(i, Color(UI.BAD, .28 if i == on else 0.0))
@@ -749,7 +751,6 @@ func check() -> void:
 	foot.visible = n > 0 and not typing and not (UI.phone and pause.visible)
 
 
-# where the game stopped
 func show_line(line: int) -> void:
 	if in_blocks:
 		show_blocks(false)
@@ -773,7 +774,8 @@ func play_now() -> void:
 	play_wanted.emit()
 
 
-# Keys. Brackets and quotes come in pairs with the cursor between them, and typing the closing one steps over it.
+## Keys. Brackets and quotes come in pairs with the cursor between them, and typing the closing one
+## steps over it.
 const PAIRS := {"(": ")", "[": "]", "{": "}", '"': '"', "'": "'"}
 
 
@@ -830,7 +832,7 @@ func go(by: int) -> void:
 		code.set_caret_column(clampi(c, 0, code.get_line(l).length()))
 
 
-# Phone keyboards like to write curly quotation marks and long dashes, which code can't use.
+## Phone keyboards like to write curly quotation marks and long dashes, which code can't use.
 const CURLY := {
 	"\u201c": '"',
 	"\u201d": '"',
@@ -849,7 +851,7 @@ static func deep(s: String) -> int:
 	return s.length() - s.lstrip("\t").length()
 
 
-# after return and the like the block is over, and "else" goes below its "if"
+## After return and the like the block is over, and "else" goes below its "if"
 func tidy_indent() -> void:
 	var l := code.get_caret_line()
 	var t := code.get_line(l)
@@ -897,7 +899,8 @@ func straighten() -> void:
 	var col := code.get_caret_column()
 	for c in CURLY:
 		new = new.replace(c, CURLY[c])
-	# Enter inside a pair leaves the closing bracket below you. Writing it yourself then steps onto that one, instead of making a second.
+	# Enter inside a pair leaves the closing bracket below you. Writing it yourself then steps onto
+	# that one, instead of making a second.
 	var last := new.strip_edges()
 	if (
 		last in [")", "]", "}"]
@@ -937,7 +940,7 @@ func key(text: String, cb: Callable, wide := 1.0, ic := "") -> Button:
 	b.custom_minimum_size = Vector2(20, 50) * UI.S
 	b.clip_text = text.length() < 3
 	b.add_theme_font_size_override("font_size", int(19 * UI.S))
-	# narrow keys on small iPads still show their symbol; Godot leaves room for the widest of these
+	# Narrow keys on small iPads still show their symbol; Godot leaves room for the widest of these.
 	for st in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
 		var s := (
 			b
@@ -981,7 +984,7 @@ func draw_keys() -> void:
 	sym.add_child(after)
 	sym.move_child(after, 2)
 	var shut := key("", close_keyboard, 1.3, "keyboard_down")
-	# keys fill the row, and slide sideways where they would get too thin for a finger
+	# Keys fill the row, and slide sideways where they would get too thin for a finger.
 	if not UI.phone:
 		for b in sym.get_children():
 			b.custom_minimum_size.x = (42 if b.text.length() < 3 else 66) * UI.S
@@ -990,7 +993,8 @@ func draw_keys() -> void:
 		sym.size_flags_horizontal = SIZE_EXPAND_FILL
 		rows.add_child(UI.row([UI.slide(sym), shut]))
 		return
-	# Phones: keys as wide as a finger that slide sideways. On its side, everything shares one row to leave room for code.
+	# Phones: keys as wide as a finger that slide sideways. On its side, everything shares one row
+	# to leave room for code.
 	for b in sym.get_children():
 		b.custom_minimum_size = Vector2(38 if b.text.length() < 3 else 62, 42) * UI.S
 	shut.custom_minimum_size = Vector2(46, 42) * UI.S

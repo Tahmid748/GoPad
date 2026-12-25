@@ -25,7 +25,7 @@ func run_ipad() -> void:
 	g.frame.arrange()
 	await wait(6)
 	var level: String = g.root().scene_file_path
-	await tap(g.add_b)
+	await tap(g.add_button)
 	await wait(6)
 	ok(
 		"nodes come first",
@@ -49,7 +49,7 @@ func run_ipad() -> void:
 			g.made != ""
 			and g.root().scene_file_path == g.made
 			and g.root() is StaticBody3D
-			and g.play_b.text == "Save"
+			and g.play_button.text == "Save"
 		),
 		g.made
 	)
@@ -57,15 +57,15 @@ func run_ipad() -> void:
 	ok(
 		"straight into Reshape",
 		(
-			g.vm.visible
-			and g.vm.shape != null
-			and g.add_b.is_visible_in_tree()
+			g.model_viewport.visible
+			and g.model_viewport.shape != null
+			and g.add_button.is_visible_in_tree()
 			and find("Arrange", g.bar) != null
 		)
 	)
 	await shot("m_work")
 	var draft: String = g.made
-	await tap(g.add_b)
+	await tap(g.add_button)
 	await wait(10)
 	await shot("m_shapes")
 	await tap(find_tile("Cone"))
@@ -75,26 +75,26 @@ func run_ipad() -> void:
 		g.sel.name == "Cone" and is_equal_approx(g.sel.position.y, 1.5),
 		g.sel.position
 	)
-	ok("a new shape can be placed first", not g.vm.visible)
+	ok("a new shape can be placed first", not g.model_viewport.visible)
 	await tap(find("Reshape", g.bar))
 	await settle()
-	ok("can be reshaped", g.vm.visible and find("Save as object", g.bar) == null)
+	ok("can be reshaped", g.model_viewport.visible and find("Save as object", g.bar) == null)
 	await shot("m_reshape")
 	var low: MeshInstance3D = g.root().get_node("Cylinder")
-	await click(px(g.vm.cam.unproject_position(low.global_position)))
+	await click(px(g.model_viewport.cam.unproject_position(low.global_position)))
 	ok(
 		"tap another shape to work on it",
-		g.vm.visible and g.vm.sel == low and g.sel == low,
-		g.vm.sel
+		g.model_viewport.visible and g.model_viewport.sel == low and g.sel == low,
+		g.model_viewport.sel
 	)
 	await tap(find("Arrange", g.bar))
 	await wait(6)
 	ok(
 		"Arrange shows the whole object",
-		not g.vm.visible and g.bar.visible and find("Reshape", g.bar) != null
+		not g.model_viewport.visible and g.bar.visible and find("Reshape", g.bar) != null
 	)
 	await shot("m_arrange")
-	await tap(g.play_b)
+	await tap(g.play_button)
 	await g.get_tree().create_timer(.4).timeout
 	await wait(1)
 	await shot("m_save")
@@ -112,7 +112,12 @@ func run_ipad() -> void:
 	)
 	ok(
 		"back in the level",
-		g.root() and g.root().scene_file_path == level and g.made == "" and g.play_b.text == "Play",
+		(
+			g.root()
+			and g.root().scene_file_path == level
+			and g.made == ""
+			and g.play_button.text == "Play"
+		),
 		g.root().scene_file_path if g.root() else "none"
 	)
 	var n: Node = load("res://objects/rocket.tscn").instantiate()
@@ -128,7 +133,7 @@ func run_ipad() -> void:
 		n.get_children()
 	)
 	n.free()
-	await tap(g.add_b)
+	await tap(g.add_button)
 	await wait(6)
 	await b_in("Ready-made")
 	await wait(20)
@@ -147,12 +152,12 @@ func run_ipad() -> void:
 	await tap(find_tile("Cube"))
 	await settle()
 	await wait(20)
-	g.vm.tilt = .1
-	g.vm.yaw = 0
-	g.vm.aim()
+	g.model_viewport.tilt = .1
+	g.model_viewport.yaw = 0
+	g.model_viewport.aim()
 	await tap(find("Arrange", g.bar))
 	await wait(6)
-	var v: Control = g.v3
+	var v: Control = g.viewport_3d
 	var cube: Node3D = g.sel
 	ok(
 		"Arrange looks from the same side",
@@ -197,13 +202,13 @@ func run_ipad() -> void:
 	v.aim()
 	await g.get_tree().create_timer(.5).timeout
 	await wait(2)
-	ok("a way back shows up", g.find_b.visible)
+	ok("a way back shows up", g.find_button.visible)
 	await shot("m_lost")
-	await tap(find("Back to the object", g.find_b))
+	await tap(find("Back to the object", g.find_button))
 	await g.get_tree().create_timer(.5).timeout
 	ok(
 		"and brings you back",
-		not v.lost() and not g.find_b.visible and v.target.length() < 4,
+		not v.lost() and not g.find_button.visible and v.target.length() < 4,
 		v.target
 	)
 	for i in 60:
@@ -213,13 +218,13 @@ func run_ipad() -> void:
 	g.select(cube)
 	g.reshape()
 	await wait(6)
-	g.vm.target = Vector3(0, 50, 0)
-	g.vm.aim()
+	g.model_viewport.target = Vector3(0, 50, 0)
+	g.model_viewport.aim()
 	await g.get_tree().create_timer(.5).timeout
-	ok("also in Reshape", g.find_b.visible)
-	await tap(find("Back to the object", g.find_b))
+	ok("also in Reshape", g.find_button.visible)
+	await tap(find("Back to the object", g.find_button))
 	await wait(4)
-	ok("back in Reshape", not g.vm.lost())
+	ok("back in Reshape", not g.model_viewport.lost())
 	await tap(g.pill)
 	await wait(3)
 	await tap(find("3D level", g.tray))
@@ -230,14 +235,14 @@ func run_ipad() -> void:
 	await g.get_tree().create_timer(.5).timeout
 	ok(
 		"level can be seen",
-		not g.v3.lost() and not g.find_b.visible,
+		not g.viewport_3d.lost() and not g.find_button.visible,
 		[
-			g.v3.lost(),
-			g.find_b.visible,
-			g.v3.bounds(g.root()),
-			g.v3.target,
-			g.v3.dist,
-			g.v3.size,
+			g.viewport_3d.lost(),
+			g.find_button.visible,
+			g.viewport_3d.bounds(g.root()),
+			g.viewport_3d.target,
+			g.viewport_3d.dist,
+			g.viewport_3d.size,
 			g.made,
 			g.root().name
 		]
@@ -246,10 +251,10 @@ func run_ipad() -> void:
 	v.aim()
 	await g.get_tree().create_timer(.5).timeout
 	await wait(2)
-	ok("lost over the sea", g.find_b.visible)
-	await tap(find("Back to the level", g.find_b))
+	ok("lost over the sea", g.find_button.visible)
+	await tap(find("Back to the level", g.find_button))
 	await g.get_tree().create_timer(.5).timeout
-	ok("back to the level", not g.find_b.visible)
+	ok("back to the level", not g.find_button.visible)
 	await shot("m_back")
 	g.add_at = v.cam.unproject_position(Vector3(4, 0, 3))
 	g.add_object("res://objects/cube.tscn")
@@ -290,7 +295,7 @@ func run_ipad() -> void:
 	g.edit_made("res://objects/rocket.tscn")
 	await settle()
 	await wait(10)
-	await tap(g.play_b)
+	await tap(g.play_button)
 	await wait(4)
 	await b_in("Save")
 	await settle()
@@ -438,7 +443,7 @@ func run_ipad() -> void:
 	await tap(t)
 	await settle()
 	ok("opens an old one", g.made == "res://objects/rocket.tscn" and not g.made_new)
-	await tap(g.play_b)
+	await tap(g.play_button)
 	await wait(4)
 	await b_in("Save")
 	await settle()
@@ -458,15 +463,15 @@ func run_ipad() -> void:
 	await settle()
 	await wait(12)
 	var top := -1
-	for i in g.vm.shape.faces.size():
-		if g.vm.shape.normal(i).y > .9:
+	for i in g.model_viewport.shape.faces.size():
+		if g.model_viewport.shape.normal(i).y > .9:
 			top = i
-	g.vm.picks = [top]
-	g.vm.redraw()
-	g.vm.changed.emit()
+	g.model_viewport.picks = [top]
+	g.model_viewport.redraw()
+	g.model_viewport.changed.emit()
 	await wait(6)
 	var r1: Rect2 = g.bar.get_global_rect()
-	var plus: Rect2 = g.add_b.get_global_rect()
+	var plus: Rect2 = g.add_button.get_global_rect()
 	ok(
 		"fits upright",
 		r1.position.x >= 0 and r1.end.x <= g.size.x and not r1.intersects(plus),
@@ -476,8 +481,8 @@ func run_ipad() -> void:
 	await wait(3)
 	ok(
 		"messages leave the switch free",
-		not g.toast_l.get_global_rect().intersects(g.vm.kinds.get_global_rect()),
-		[g.toast_l.get_global_rect(), g.vm.kinds.get_global_rect()]
+		not g.toast_panel.get_global_rect().intersects(g.model_viewport.kinds.get_global_rect()),
+		[g.toast_panel.get_global_rect(), g.model_viewport.kinds.get_global_rect()]
 	)
 	await shot("m_upright")
 	g.tree_exiting.connect(

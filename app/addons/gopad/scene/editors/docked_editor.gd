@@ -1,11 +1,11 @@
 @tool
 extends "res://addons/gopad/scene/editors/node_editor.gd"
-# Shared by the editors that sit in a panel at the bottom: the panel, and a few small pieces to fill it with.
+## Base class for node editors that dock a panel at the bottom of the screen.
 
 const Num := preload("res://addons/gopad/inspector/inspector_panel.gd").Num
-const Files := preload("res://addons/gopad/file_system/file_browser.gd")
+const Page := preload("res://addons/gopad/gui/page.gd")
 var panel := PanelContainer.new()
-var keys := 0.0  # keyboard height the panel was placed for
+var keys := 0.0  # Keyboard height the panel was placed for.
 var tall := 0.0
 
 
@@ -20,7 +20,7 @@ func fill(rows: Array) -> void:
 		panel.remove_child(c)
 		c.queue_free()
 	var all := UI.row(rows, true)
-	# short of height too: the rows scroll once they fill half the screen
+	# Short of height too: the rows scroll once they fill half the screen.
 	if UI.phone:
 		for b in all.find_children("*", "BaseButton", true, false):
 			b.mouse_filter = MOUSE_FILTER_PASS
@@ -78,7 +78,7 @@ func _process(_dt: float) -> void:
 		place()
 
 
-# Slide the view if the panel, or the edge of the screen, hides what is being edited.
+## Slide the view if the panel, or the edge of the screen, hides what is being edited.
 func bring_in() -> void:
 	for i in 3:
 		await get_tree().process_frame
@@ -94,9 +94,9 @@ func bring_in() -> void:
 		Vector2(20, 76) * UI.S, Vector2(size.x - 40 * UI.S, panel.position.y - 96 * UI.S)
 	)
 	var p: Vector2
-	if node is CanvasItem and v == shell.v2:
+	if node is CanvasItem and v == shell.viewport_2d:
 		p = v.rect_of(node).get_center()
-	elif node is Node3D and v == shell.v3:
+	elif node is Node3D and v == shell.viewport_3d:
 		p = v.cam.unproject_position(node.global_position)
 	else:
 		return
@@ -117,7 +117,7 @@ func title(text: String) -> Label:
 	return short(UI.label("  " + text + "  ", 18, UI.INK, true), 24, 220)
 
 
-# cut off only when it is really long
+## Cut off only when it is really long.
 func short(l: Label, letters: int, width: float) -> Label:
 	if l.text.length() > letters:
 		l.clip_text = true
@@ -146,7 +146,7 @@ func number(text: String, v: float, low: float, step: float, cb: Callable) -> Co
 	return n
 
 
-# A big button that says what it does.
+## A big button that says what it does.
 func choice(text: String, note: String, ic: String, cb: Callable) -> Button:
 	var b := UI.button("", "", cb, "fill")
 	b.custom_minimum_size = Vector2(0, 84) * UI.S
@@ -172,9 +172,8 @@ func choice(text: String, note: String, ic: String, cb: Callable) -> Button:
 	return b
 
 
-# A pop-up page made like the ones in Files.
-func pop() -> Files:
-	var p := Files.new()
+func pop() -> Page:
+	var p := Page.new()
 	p.shell = shell
 	shell.show_sheet(p)
 	return p
@@ -184,7 +183,8 @@ func own_file(r: Resource) -> String:
 	return r.resource_path if r and r.resource_path != "" and not "::" in r.resource_path else ""
 
 
-# When what we edit is a file of its own, others may use it too, so a change makes a copy for this one.
+## When what we edit is a file of its own, others may use it too, so a change makes a copy for this
+## one.
 func file_note(r: Resource) -> Array:
 	if own_file(r) == "":
 		return []

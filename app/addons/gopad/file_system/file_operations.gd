@@ -1,6 +1,6 @@
 @tool
 extends RefCounted
-# Moving, copying and deleting project files, while keeping everything that uses them working.
+## Moves, copies and deletes project files while keeping references to them intact.
 
 const TEXT := ["tscn", "tres", "gd", "cfg", "json", "import", "gdshader", "gdshaderinc"]
 const SIDE := [".uid", ".import"]  # Godot's helper files, which travel with the real one
@@ -12,7 +12,13 @@ static func hidden(path: String) -> bool:
 		n.begins_with(".")
 		or (
 			path
-			in ["res://addons", "res://tests", "res://tools", "res://project.godot", "res://export_presets.cfg"]
+			in [
+				"res://addons",
+				"res://tests",
+				"res://tools",
+				"res://project.godot",
+				"res://export_presets.cfg"
+			]
 		)
 		or n.get_extension() in ["uid", "import", "tmp"]
 	)
@@ -71,8 +77,8 @@ static func title(p: String) -> String:
 
 
 static func nice(name: String) -> String:
-	var convert := func(w): return w.to_upper() if w.to_lower() in ["2d", "3d", "ui"] else w
-	return " ".join(Array(name.capitalize().split(" ")).map(convert))
+	var fix_case := func(w): return w.to_upper() if w.to_lower() in ["2d", "3d", "ui"] else w
+	return " ".join(Array(name.capitalize().split(" ")).map(fix_case))
 
 
 static func inside(p: String, dir: String) -> bool:
@@ -84,7 +90,7 @@ static func main_scene() -> String:
 	return ResourceUID.ensure_path(m) if m != "" else ""
 
 
-# What kind of scene this is, without running it: [root type, has its own light or sky].
+## What kind of scene this is, without running it: [root type, has its own light or sky].
 static func scene_kind(p: String) -> Array:
 	var s := load(p) as PackedScene
 	if s == null:
@@ -104,9 +110,9 @@ static func is_3d(p: String) -> bool:
 	return ClassDB.is_parent_class(scene_kind(p)[0], "Node3D")
 
 
-# files this one uses directly
+## Files this one uses directly.
 static func needs(p: String) -> Array:
-	var convert_2 := func(d):
+	var to_path := func(d):
 		return (
 			ResourceUID.ensure_path(d.get_slice("::", 0))
 			if (
@@ -115,10 +121,10 @@ static func needs(p: String) -> Array:
 			)
 			else d.get_slice("::", 2) if "::" in d else d
 		)
-	return Array(ResourceLoader.get_dependencies(p)).map(convert_2)
+	return Array(ResourceLoader.get_dependencies(p)).map(to_path)
 
 
-# does scene p use the other one, at any depth
+## Does scene p use the other one, at any depth.
 static func contains(p: String, other: String, seen := {}) -> bool:
 	if p == other:
 		return true
@@ -131,7 +137,7 @@ static func contains(p: String, other: String, seen := {}) -> bool:
 	return false
 
 
-# files outside this list that need something in it
+## Files outside this list that need something in it.
 static func users(gone: Array) -> Array:
 	var out := []
 	for f in all_files():
@@ -146,17 +152,17 @@ static func users(gone: Array) -> Array:
 	return out
 
 
-# Close these scenes in the editor. Returns the ones that were open.
+## Close these scenes in the editor. Returns the ones that were open.
 static func close(paths: Array) -> Array:
-	var keep := func(p): return paths.any(func(g): return inside(p, g))
-	var open := Array(EditorInterface.get_open_scenes()).filter(keep)
+	var is_affected := func(p): return paths.any(func(g): return inside(p, g))
+	var open := Array(EditorInterface.get_open_scenes()).filter(is_affected)
 	for p in open:
 		EditorInterface.open_scene_from_path(p)
 		EditorInterface.close_scene()
 	return open
 
 
-# Move or rename files and folders. moves: {old path: new path}. Returns what went wrong, or "".
+## Move or rename files and folders. moves: {old path: new path}. Returns what went wrong, or "".
 static func move(moves: Dictionary) -> String:
 	for a in moves:
 		var b: String = moves[a]
@@ -215,7 +221,7 @@ static func move(moves: Dictionary) -> String:
 	return err
 
 
-# Point every file that mentions an old path to the new one.
+## Point every file that mentions an old path to the new one.
 static func rewrite(map: Dictionary) -> Array:
 	var changed := []
 	var list := []
@@ -262,7 +268,7 @@ static func make_copy(p: String) -> String:
 	)
 	if DirAccess.copy_absolute(p, to) != OK:
 		return ""
-	# the copy needs an identity of its own
+	# The copy needs an identity of its own.
 	if p.get_extension() in ["tscn", "tres"]:
 		var t := FileAccess.get_file_as_string(to)
 		var e := t.find("]")
@@ -274,14 +280,14 @@ static func make_copy(p: String) -> String:
 	return to
 
 
-# A real iPad, iPhone or Android device. It has no recycle bin, and GoPad can't count on a second program. Tests switch it on.
+## A real iPad, iPhone or Android device. It has no recycle bin, and GoPad can't count on a second
+## program. Tests switch it on.
 static var android := OS.has_feature("android")
 static var on_device := OS.has_feature("ios") or android
-# the game runs in GoPad itself
+## The game runs in GoPad itself.
 static var play_inside := on_device or "--gopad-inside" in OS.get_cmdline_user_args()
 
 
-# a full path
 static func throw(p: String) -> Error:
 	if not on_device:
 		return OS.move_to_trash(p)
@@ -309,7 +315,7 @@ static func bin_note() -> String:
 	)
 
 
-# To the recycle bin where there is one. Returns what went wrong, or "".
+## To the recycle bin where there is one. Returns what went wrong, or "".
 static func trash(paths: Array) -> String:
 	EditorInterface.save_all_scenes()
 	close(paths)
@@ -324,7 +330,8 @@ static func trash(paths: Array) -> String:
 	return ""
 
 
-# Makes a folder and those above it. Godot's own way starts at the top of the device, and iOS refuses even to look there.
+## Makes a folder and those above it. Godot's own way starts at the top of the device, and iOS
+## refuses even to look there.
 static func make_dirs(d: String) -> bool:
 	if DirAccess.dir_exists_absolute(d):
 		return true
@@ -338,7 +345,6 @@ static func scan() -> void:
 		fs.scan()
 
 
-# ---- New things ----
 const SCENES := [
 	["3D level", "cube", "Ground, sun, sky and a camera"],
 	["3D object", "shape3", "Empty, to build something you can reuse"],
@@ -407,7 +413,7 @@ static func new_scene(kind: String, p: String, name: String) -> bool:
 	r.free()
 	if good:
 		EditorInterface.get_resource_filesystem().update_file(p)
-	# the first scene is where the game starts
+	# The first scene is where the game starts.
 	if good and main_scene() == "" and kind != "3D object":
 		ProjectSettings.set_setting("application/run/main_scene", p)
 		ProjectSettings.save()

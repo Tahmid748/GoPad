@@ -1,6 +1,6 @@
 @tool
 extends Control
-# Shared touch and mouse handling for the 3D and 2D views.
+## Touch and mouse handling shared by the 3D and 2D viewports.
 
 const UI := preload("res://addons/gopad/gui/ui_theme.gd")
 const Outlines := preload("res://addons/gopad/scene/node_gizmos.gd")
@@ -21,7 +21,7 @@ var pts := {}
 var one := {}
 var multi := {}
 var got_touch := false
-var guest: Control  # an open node editor, which may take one finger for itself
+var guest: Control  # An open node editor, which may take one finger for itself.
 
 
 func _init() -> void:
@@ -53,7 +53,7 @@ func has_sel() -> bool:
 	return live() and is_instance_valid(sel) and sel.is_inside_tree()
 
 
-# Filled in by each view.
+## Filled in by each view.
 func paint() -> void:
 	pass
 
@@ -173,13 +173,14 @@ func down(id: int, p: Vector2, alt: bool) -> void:
 		multi.from = middle()
 
 
-# Two fingers sliding never keep exactly the same distance, so sliding only moves. It zooms once they clearly part or close.
+## Two fingers sliding never keep exactly the same distance, so sliding only moves. It zooms once
+## they clearly part or close.
 func choose_way(m: Dictionary) -> void:
 	if multi.way == "zoom" or multi.move <= 14 * UI.S:
 		return
 	var slid: float = m.mid.distance_to(multi.from.mid)
 	var spread := absf(m.gap - multi.from.gap)
-	# a long slide: small changes on the way don't add up
+	# A long slide: small changes on the way don't add up.
 	if multi.way == "":
 		if maxf(slid, spread) < 8 * UI.S:
 			return
@@ -218,7 +219,7 @@ func moved(id: int, p: Vector2) -> void:
 	if one.kind == "":
 		if p.distance_to(one.at) < 7 * UI.S:
 			return
-		# an icon inside the selected object: move all of it
+		# An icon inside the selected object: move all of it.
 		if one.hit and Outlines.inner(self, one.hit):
 			one.hit = sel
 		if one.handle != "":
@@ -291,7 +292,7 @@ func up(id: int, _p: Vector2, cancel: bool) -> void:
 		picked.emit(g.hit)
 
 
-# The app went away with a finger down: that finger never comes up here.
+## The app went away with a finger down: that finger never comes up here.
 func let_go() -> void:
 	stop_one(false)
 	pts.clear()

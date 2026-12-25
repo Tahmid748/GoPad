@@ -1,6 +1,6 @@
 @tool
 extends "res://addons/gopad/scene/scene_viewport.gd"
-# The 3D level. Drag an object to slide it; pull its arrows to lift it or move it sideways.
+## Viewport for 3D scenes. Drag an object to slide it, or its arrows to move it along one axis.
 
 var box: SubViewportContainer
 var port: SubViewport
@@ -11,9 +11,9 @@ var yaw := .5
 var tilt := .5
 var tris := {}
 var ed := {}
-# in Make a 3D object: one object in empty space, so there is no floor to keep to
+## In Make a 3D object: one object in empty space, so there is no floor to keep to.
 var making := false
-var lamps := []  # only for looking, in scenes without a light or sky of their own
+var lamps := []  # Only for looking, in scenes without a light or sky of their own.
 var plain: Environment
 
 
@@ -62,7 +62,8 @@ func preview_light() -> void:
 	cam.environment = null if sky else plain
 
 
-# Soft light from all around, for building things. No side is dark, none is burnt out, each has its own shade, and nothing shines differently when you look from elsewhere.
+## Soft light from all around, for building things. No side is dark, none is burnt out, each has its
+## own shade, and nothing shines differently when you look from elsewhere.
 static func studio() -> Array:
 	var out := []
 	for x in [[Vector3(-.27, -.77, -.58), .55], [Vector3(.8, .5, .3), .25]]:
@@ -94,15 +95,14 @@ func aim() -> void:
 
 func look(d: Vector2) -> void:
 	yaw -= d.x * .007 / UI.S
-	tilt = clampf(tilt + d.y * .006 / UI.S, -1.5, 1.5)  # also from below
+	tilt = clampf(tilt + d.y * .006 / UI.S, -1.5, 1.5)  # Also from below.
 	aim()
 
 
 func pan(d: Vector2) -> void:
 	var k := dist / size.y * .78
 	target -= Vector3(cos(yaw), 0, -sin(yaw)) * d.x * k
-	# up and down as you see it
-	# from above: across the ground
+	# Up and down as you see it from above: across the ground.
 	if making or tilt < .35:
 		target += cam.global_basis.y * d.y * k
 	else:
@@ -119,7 +119,7 @@ func farthest() -> float:
 	return maxf(8, bounds(root).size.length() * 8) if making and live() else 120.0
 
 
-# The part of a phone's screen that no button covers.
+## The part of a phone's screen that no button covers.
 func gap() -> Rect2:
 	var e := UI.safe_edges(self)
 	var at := Vector2(e[0] + 12 * UI.S, e[1] + (74 if UI.wide else 138) * UI.S)
@@ -135,7 +135,7 @@ func gap() -> Rect2:
 	)
 
 
-# Shows all of a box in that part, from the same side.
+## Shows all of a box in that part, from the same side.
 func fill_gap(b: AABB) -> void:
 	target = b.get_center()
 	dist = clampf(b.size.length() * 2.4, .4, 60)
@@ -155,7 +155,7 @@ func into_gap(b: AABB) -> void:
 		aim()
 
 
-# the box as it shows on screen
+## The box as it shows on screen.
 func on_glass(b: AABB) -> Rect2:
 	var r := Rect2(cam.unproject_position(b.position), Vector2.ZERO)
 	for i in 8:
@@ -173,12 +173,12 @@ func focus_on(n: Node) -> void:
 	aim()
 
 
-# True when there is something to see but it is off the screen or no more than a speck.
+## True when there is something to see but it is off the screen or no more than a speck.
 func what() -> Node:
 	return root
 
 
-# everything worth looking at: huge things like the sea don't count
+## Everything worth looking at: huge things like the sea don't count.
 func things() -> AABB:
 	if what() != root or making:
 		return bounds(what())
@@ -199,7 +199,7 @@ var was_lost := false
 func lost() -> bool:
 	if not live() or not what() is Node3D or (what() == root and root.get_child_count() == 0):
 		return false
-	# a level can be big: look again only when you move
+	# A level can be big: look again only when you move.
 	if what() == root and not making and cam.global_transform == seen_from:
 		return was_lost
 	seen_from = cam.global_transform
@@ -207,30 +207,31 @@ func lost() -> bool:
 	var b := things()
 	if b.size == Vector3.ZERO:
 		return false
-	var matches := func(p): return range(8).all(func(i): return p.is_point_over(b.get_endpoint(i)))
+	var hides_box := func(p):
+		return range(8).all(func(i): return p.is_point_over(b.get_endpoint(i)))
 	was_lost = (
-		b.size.length() * px_at(b.get_center()) < size.y * .1 or cam.get_frustum().any(matches)
+		b.size.length() * px_at(b.get_center()) < size.y * .1 or cam.get_frustum().any(hides_box)
 	)
 	return was_lost
 
 
-# screen distance for one metre there
+## Screen distance for one metre there.
 func px_at(p: Vector3) -> float:
 	return (
 		size.y / (2 * tan(deg_to_rad(cam.fov) / 2) * maxf(p.distance_to(cam.global_position), .05))
 	)
 
 
-# Too close to see what it is, inside it, or looking somewhere else.
+## Too close to see what it is, inside it, or looking somewhere else.
 func bad_view(n: Node) -> bool:
 	var b := bounds(n)
 	if b.size == Vector3.ZERO:
 		return false
-	var matches_2 := func(p): return p.is_point_over(b.get_center())
+	var is_behind := func(p): return p.is_point_over(b.get_center())
 	return (
 		b.grow(b.size.length() * .1).has_point(cam.global_position)
 		or b.size.length() * px_at(b.get_center()) > size.length() * 1.6
-		or cam.get_frustum().any(matches_2)
+		or cam.get_frustum().any(is_behind)
 	)
 
 
@@ -261,7 +262,6 @@ func bounds(n: Node) -> AABB:
 		var b: AABB = v.global_transform * v.get_aabb()
 		out = b if first else out.merge(b)
 		first = false
-	# no picture, but it may have an outline
 	if first and n is Node3D:
 		out = Outlines.box3(n)
 		first = out.size == Vector3.ZERO
@@ -271,9 +271,9 @@ func bounds(n: Node) -> AABB:
 
 
 func marks() -> Array:
-	var keep := func(n):
+	var lights_scene := func(n):
 		return (n is Light3D or n is Camera3D) and n.get_parent() == root and n.is_visible_in_tree()
-	return root.find_children("*", "", true, false).filter(keep) if live() else []
+	return root.find_children("*", "", true, false).filter(lights_scene) if live() else []
 
 
 func hit(p: Vector2) -> Dictionary:
@@ -307,7 +307,7 @@ func hit(p: Vector2) -> Dictionary:
 		if w.distance_to(from) < near:
 			near = w.distance_to(from)
 			best = {"node": m, "point": w}
-	# pictures in 3D, which may always face you
+	# Pictures in 3D, which may always face you.
 	for q: SpriteBase3D in root.find_children("*", "SpriteBase3D", true, false):
 		if not q.is_visible_in_tree():
 			continue
@@ -333,7 +333,7 @@ func pick(p: Vector2) -> Node:
 	return top_object(h.node) if h else null
 
 
-# in Make a drag looks around until you tap a shape
+## In Make a drag looks around until you tap a shape.
 func can_drag(n: Node) -> bool:
 	return n is Node3D and (not making or n == sel)
 
@@ -387,7 +387,7 @@ func handle_at(p: Vector2) -> String:
 	return ""
 
 
-# Sideways as you see it now: the level direction closest to the screen's left-right.
+## Sideways as you see it now: the level direction closest to the screen's left-right.
 func side_axis() -> Vector3:
 	return Vector3.RIGHT if absf(cos(yaw)) >= absf(sin(yaw)) else Vector3.BACK
 
@@ -417,10 +417,10 @@ func start_edit(p: Vector2, mode: String) -> void:
 		"from": on_plane(p, y),
 		"solids": []
 	}
-	# nearly level with the floor, where a small drag would send things far away
+	# Nearly level with the floor, where a small drag would send things far away.
 	var toward := cam.global_basis.z
 	ed.flat = absf(toward.y) < .25
-	# along the side you are looking at: up and down from the front, across from above
+	# Along the side you are looking at: up and down from the front, across from above.
 	if making:
 		var n := (
 			Vector3.RIGHT
@@ -433,7 +433,7 @@ func start_edit(p: Vector2, mode: String) -> void:
 	ed.up = -1.0 if toward.y < 0 else 1.0
 	ed.axis = side_axis()
 	var way := cam.unproject_position(ed.pos + ed.axis) - cam.unproject_position(ed.pos)
-	ed.pull = way / maxf(way.length_squared(), 1.0)  # finger distance to level distance
+	ed.pull = way / maxf(way.length_squared(), 1.0)  # Finger distance to level distance.
 	for n in root.get_children():
 		if n != sel and n is PhysicsBody3D and n.visible:
 			ed.solids.append(bounds(n))

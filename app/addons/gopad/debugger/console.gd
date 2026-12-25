@@ -1,10 +1,11 @@
 @tool
 extends PanelContainer
-# What the running game says: its prints, warnings and mistakes. It lies over the game, the level or the code, and the game keeps running.
+## Output of the running game: prints, warnings and errors. Overlays the game, viewport or script
+## editor without pausing.
 
 const UI := preload("res://addons/gopad/gui/ui_theme.gd")
 const Ops := preload("res://addons/gopad/file_system/file_operations.gd")
-const MOST := 200  # lines kept
+const MOST := 200  # Lines kept.
 const WARN := Color("f2c14e")
 var shell: Control
 var said := []  # {kind: print, warn, bad or answer, text, file, line, times}
@@ -50,7 +51,7 @@ func setup(s: Control) -> void:
 	)
 
 
-# at the bottom, or on the right when a phone lies sideways
+## At the bottom, or on the right when a phone lies sideways.
 func fit() -> void:
 	if not visible:
 		return
@@ -61,7 +62,7 @@ func fit() -> void:
 	var low := kb + m if kb > 0 else maxf(m, UI.safe_bottom(shell))
 	var r := Rect2(m, 0, all.x - m * 2, 0)
 	var most: float = all.y - low - h.offset_top - 72 * UI.S
-	# a sideways phone has no room left for it over the keyboard
+	# A sideways phone has no room left for it over the keyboard.
 	head.visible = not (UI.wide and kb > 0)
 	if UI.wide:
 		r.size = Vector2(minf(400 * UI.S, all.x * .5), minf(most, all.y))
@@ -77,7 +78,6 @@ func fit() -> void:
 	to_end.call_deferred()
 
 
-# ---- Lines ----
 func add(kind: String, text: String, file := "", line := 0) -> void:
 	text = text.strip_edges(false, true).left(2000)
 	if text == "":
@@ -108,8 +108,8 @@ func filter(on: bool) -> void:
 
 
 func copy_all() -> void:
-	var convert := func(s): return s.text + where(s, "  (%s, line %d)")
-	DisplayServer.clipboard_set("\n".join(shown().map(convert)))
+	var to_line := func(s): return s.text + where(s, "  (%s, line %d)")
+	DisplayServer.clipboard_set("\n".join(shown().map(to_line)))
 	shell.toast("Copied")
 
 
@@ -124,7 +124,7 @@ func where(s: Dictionary, how := "%s, line %d") -> String:
 var next := 0
 
 
-# a game can print on every frame, so draw a few times a second
+## A game can print on every frame, so draw a few times a second.
 func _process(_d: float) -> void:
 	if not changed or Time.get_ticks_msec() < next:
 		return

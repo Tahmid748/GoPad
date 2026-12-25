@@ -1,6 +1,6 @@
 @tool
 extends RefCounted
-# Which touch editor opens for which node: [classes, button text, icon, script].
+## Maps node types to their editors: [classes, button text, icon, script].
 
 const DIR := "res://addons/gopad/editors/"
 const ALL := [
@@ -26,7 +26,7 @@ const ALL := [
 ]
 
 
-# [text, icon, path] for each editor that fits
+## [text, icon, path] for each editor that fits
 static func for_node(n: Node) -> Array:
 	var out := []
 	for e in ALL:

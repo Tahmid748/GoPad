@@ -1,21 +1,22 @@
 @tool
 extends RefCounted
-# Shared look: colors, icons and small widget builders.
+## Colors, icons and widget builders shared by the whole interface.
 
-# The look comes from the logo: an alligator in white lines that turns into solid cubes.
-# So what waits is a line, and what you pick or press is solid. Corners are cut like a block's, never round. The colors are calm, so what you make is the brightest thing on the screen.
-const BACK := Color("151d2e")  # behind panels: the start and loading screens
+## The look comes from the logo: an alligator in white lines that turns into solid cubes. So what
+## waits is a line, and what you pick or press is solid. Corners are cut like a block's, never
+## round. The colors are calm, so what you make is the brightest thing on the screen.
+const BACK := Color("151d2e")  # Behind panels: the start and loading screens.
 const PANEL := Color("1b2437")
-const LINE := Color("67728a")  # around panels
+const LINE := Color("67728a")  # Around panels.
 const INK := Color("e4e4ea")
 const SUB := Color("9ba4b7")
 const FIELD := Color("232d42")
 const FIELD2 := Color("3e4960")
-const ACCENT := Color("b4adcb")  # the front of a cube
-const SIDE := Color("7b7598")  # and its side, in the shade
+const ACCENT := Color("b4adcb")  # The front of a cube.
+const SIDE := Color("7b7598")  # And its side, in the shade.
 const ON := Color("1a1d2d")
 const TINT := Color("343a54")
-const BAD := Color("d99a8e")  # mistakes and warnings, and nothing else
+const BAD := Color("d99a8e")  # Mistakes and warnings, and nothing else.
 
 static var S := 1.0
 static var cache := {}
@@ -23,14 +24,14 @@ static var on_device := OS.has_feature("ios") or OS.has_feature("android")
 static var soft_keyboard := 0.0  # height of iPad Mode's keyboard, in points
 
 static var home_bar := 0.0  # space iPad Mode's home bar needs, in points
-# a screen the size of an iPhone. The shell works it out from the space there is
+## A screen the size of an iPhone. The shell works it out from the space there is.
 static var phone := false
-static var wide := false  # a phone held sideways
-# left, top, right: what iPhone Mode's Dynamic Island needs, in points
+static var wide := false  # A phone held sideways.
+## Left, top, right: what iPhone Mode's Dynamic Island needs, in points.
 static var edges := [0.0, 0.0, 0.0]
 
 
-# Left, top and right edges that a phone's island and round corners take.
+## Left, top and right edges that a phone's island and round corners take.
 static func safe_edges(c: Control) -> Array:
 	if not phone or not on_device:
 		return edges
@@ -183,7 +184,6 @@ const ICONS := {
 }
 
 
-# icon or name, as art/icon/draw.py made them
 static func art(name: String, high: float) -> Texture2D:
 	var key := "%s %s %s" % [name, high, S]
 	if not cache.has(key):
@@ -205,11 +205,11 @@ static func logo(px: int) -> Texture2D:
 	return art("icon", px)
 
 
-# One of the logo's cubes: a line drawing at 0, solid at 1.
+## One of the logo's cubes: a line drawing at 0, solid at 1.
 static func cube(on: CanvasItem, mid: Vector2, r: float, solid := 1.0) -> void:
-	var convert := func(i): return mid + Vector2.from_angle(PI / 6 + i * PI / 3) * r
-	# right bottom, bottom, left bottom, left top, top, right top
-	var p: Array = range(6).map(convert)
+	var corner := func(i): return mid + Vector2.from_angle(PI / 6 + i * PI / 3) * r
+	# Right bottom, bottom, left bottom, left top, top, right top.
+	var p: Array = range(6).map(corner)
 	if solid > 0:
 		for f in [
 			[[p[3], p[4], p[5], mid], Color("cfcbde")],
@@ -260,7 +260,7 @@ static func round_box(color: Color, radius := 12.0, x := 12.0, y := 6.0) -> Styl
 	return b
 
 
-# a solid cube seen from the front, with its side below. Pressed, it sinks
+## A solid cube seen from the front, with its side below. Pressed, it sinks.
 static func block(down := false, color := ACCENT) -> StyleBoxFlat:
 	var b := box(color)
 	var side := (1.0 if down else 5.0) * S
@@ -340,7 +340,7 @@ static func theme() -> Theme:
 	return t
 
 
-# a cube that sits left or right on a line
+## A cube that sits left or right on a line.
 static func switch(on: bool) -> Texture2D:
 	var key := "switch%s %s" % [on, S]
 	if not cache.has(key):
@@ -430,7 +430,8 @@ static func style(b: Button, kind: String) -> void:
 		b.custom_minimum_size = Vector2(84, 76) * S
 
 
-# A finger is never quite still. A tap on a button in a list counts until it really slides, and always when there is nothing to scroll.
+## A finger is never quite still. A tap on a button in a list counts until it really slides, and
+## always when there is nothing to scroll.
 static func steady(s: ScrollContainer) -> void:
 	var bars := [s.get_v_scroll_bar(), s.get_h_scroll_bar()]
 	var look := func():
@@ -453,7 +454,7 @@ static func steady(s: ScrollContainer) -> void:
 	look.call()
 
 
-# Something wider than the screen slides sideways under a finger.
+## Something wider than the screen slides sideways under a finger.
 static func slide(child: Control) -> ScrollContainer:
 	var s := ScrollContainer.new()
 	s.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -467,7 +468,7 @@ static func slide(child: Control) -> ScrollContainer:
 	return s
 
 
-# On a phone, a row that doesn't fit slides, and its Done or close button stays where it is.
+## On a phone, a row that doesn't fit slides, and its Done or close button stays where it is.
 static func squeeze(r: Control, room: float) -> void:
 	if not phone or not r is HBoxContainer or r.get_combined_minimum_size().x <= room:
 		return
@@ -489,7 +490,7 @@ static func squeeze(r: Control, room: float) -> void:
 	r.move_child(s, 0)
 
 
-# How buttons look in a phone's bar: the picture on top, a small word below.
+## How buttons look in a phone's bar: the picture on top, a small word below.
 static func small(b: Button) -> Button:
 	if b.text == "":
 		b.text = b.tooltip_text
@@ -554,7 +555,7 @@ static func scroll(child: Control) -> ScrollContainer:
 	child.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	s.add_child(child)
 	steady(s)
-	# so a finger that starts on a button can still scroll
+	# So a finger that starts on a button can still scroll.
 	for b in child.find_children("*", "BaseButton", true, false):
 		b.mouse_filter = Control.MOUSE_FILTER_PASS
 	return s

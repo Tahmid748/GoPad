@@ -22,7 +22,7 @@ func run_ipad() -> void:
 	ok("whole object, all parts", c.find_children("*", "MeshInstance3D", true, false).all(matches))
 	await hit_tool("One side")
 	DirAccess.remove_absolute(OUT + "game.json")
-	await tap(g.play_b)
+	await tap(g.play_button)
 	for i in 24:
 		if g.live.linked:
 			break
@@ -53,7 +53,7 @@ func run_ipad() -> void:
 	await wait(30)
 	# Reshape after painting, then paint again
 	g.select(null)
-	g.add_at = g.v3.cam.unproject_position(Vector3(4, 0, 3))
+	g.add_at = g.viewport_3d.cam.unproject_position(Vector3(4, 0, 3))
 	g.add_object("res://objects/cube.tscn")
 	await wait()
 	c = g.sel
@@ -73,12 +73,16 @@ func run_ipad() -> void:
 	g.reshape()
 	await wait(5)
 	var up := -1
-	for i in g.vm.shape.faces.size():
-		if g.vm.shape.normal(i).y > .9:
+	for i in g.model_viewport.shape.faces.size():
+		if g.model_viewport.shape.normal(i).y > .9:
 			up = i
-	ok("clean faces to reshape", g.vm.shape.faces.size() == 6, g.vm.shape.faces.size())
-	g.vm.picks = [up]
-	g.vm.apply("Pull", g.vm.Ops.pull(g.vm.shape, [up], .5))
+	ok(
+		"clean faces to reshape",
+		g.model_viewport.shape.faces.size() == 6,
+		g.model_viewport.shape.faces.size()
+	)
+	g.model_viewport.picks = [up]
+	g.model_viewport.apply("Pull", g.model_viewport.Ops.pull(g.model_viewport.shape, [up], .5))
 	await wait(6)
 	await shot("q_pull")
 	g.end_reshape()
@@ -127,7 +131,7 @@ func run_ipad() -> void:
 	await wait(4)
 	ok("undo sharp", not e().sharp and e().docs[0].side == 1024)
 	DirAccess.make_dir_recursive_absolute("res://pictures")
-	var pic: Image = g.v3.port.get_texture().get_image()
+	var pic: Image = g.viewport_3d.port.get_texture().get_image()
 	pic.resize(300, 200)
 	pic.save_png("res://pictures/view.png")
 	await load("res://addons/gopad/file_system/file_picker.gd").import(["res://pictures/view.png"])
@@ -180,8 +184,8 @@ func run_ipad() -> void:
 	await shot("q_ball")
 	await drag(px(Vector2(150, 350)), px(Vector2(150, 150)))
 	await wait(3)
-	g.v3.tilt = -.5
-	g.v3.aim()
+	g.viewport_3d.tilt = -.5
+	g.viewport_3d.aim()
 	e().set_alone(true)
 	await wait(2)
 	await tap(tool_b("#74b84a"))

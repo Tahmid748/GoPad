@@ -12,7 +12,7 @@ func e() -> Control:
 
 
 func spot(m: Node3D, p: Vector3) -> Vector2:
-	return px(g.v3.cam.unproject_position(m.global_transform * p))
+	return px(g.viewport_3d.cam.unproject_position(m.global_transform * p))
 
 
 # what the part shows here, read from what is really on it
@@ -87,7 +87,7 @@ func run_ipad() -> void:
 	await wait(6)
 	var r: Node = g.root()
 	var red := Color("ef5b45")
-	g.add_at = g.v3.cam.unproject_position(Vector3(4, 0, 3))
+	g.add_at = g.viewport_3d.cam.unproject_position(Vector3(4, 0, 3))
 	g.add_object("res://objects/cube.tscn")
 	await wait()
 	var c: Node3D = g.sel
@@ -103,11 +103,11 @@ func run_ipad() -> void:
 	ok("Paint opens", e() != null and e().get_script().resource_path.ends_with("paint.gd"))
 	ok("opening changes nothing", m.mesh == first)
 	await shot("p_open")
-	var yaw: float = g.v3.yaw
+	var yaw: float = g.viewport_3d.yaw
 	await drag(px(Vector2(150, 400)), px(Vector2(210, 400)))
-	ok("beside it looks around", g.v3.yaw != yaw and m.mesh == first)
-	g.v3.yaw = .4
-	g.v3.aim()
+	ok("beside it looks around", g.viewport_3d.yaw != yaw and m.mesh == first)
+	g.viewport_3d.yaw = .4
+	g.viewport_3d.aim()
 	# One fast stroke over the edge from the front to the top
 	await tap(tool_b("#ef5b45"))
 	if e().tip.soft:
@@ -123,8 +123,10 @@ func run_ipad() -> void:
 			like(col(m, front - Vector3(u, 0, 0)), red)
 			and like(col(m, top - Vector3(u, 0, 0)), red)
 			and unbroken(
-				g.v3.cam.unproject_position(m.global_transform * (front - Vector3(u, 0, 0))),
-				g.v3.cam.unproject_position(m.global_transform * (top - Vector3(u, 0, 0))),
+				g.viewport_3d.cam.unproject_position(
+					m.global_transform * (front - Vector3(u, 0, 0))
+				),
+				g.viewport_3d.cam.unproject_position(m.global_transform * (top - Vector3(u, 0, 0))),
 				red
 			)
 		),
@@ -139,9 +141,9 @@ func run_ipad() -> void:
 		e().slowest < 8000,
 		"%.1f ms at worst for one move, %d px" % [e().slowest / 1000.0, e().docs[0].side]
 	)
-	await tap(g.undo_b)
+	await tap(g.undo_button)
 	ok("undo", m.mesh == first and like(col(m, front - Vector3(u, 0, 0)), blue))
-	await tap(g.redo_b)
+	await tap(g.redo_button)
 	ok("redo", m.mesh != first and like(col(m, front - Vector3(u, 0, 0)), red))
 	await tap(tool_b("#3b5bdb"))
 	await drag(spot(m, front + Vector3(u * 2, 0, 0)), spot(m, front + Vector3(u * 2, u * 2, 0)))
@@ -157,7 +159,7 @@ func run_ipad() -> void:
 	await fingers(3)
 	ok("three fingers redo", like(col(m, front + Vector3(u * 2, u, 0)), Color("3b5bdb")))
 	var tall: int = g.hist().get_history_count()
-	await fingers(2, g.v3.cam.unproject_position(m.global_transform * front))
+	await fingers(2, g.viewport_3d.cam.unproject_position(m.global_transform * front))
 	ok(
 		"two fingers on the object leave no dab",
 		(
@@ -227,7 +229,7 @@ func run_ipad() -> void:
 		"painting on leaves the saved file alone",
 		m.get_active_material(0).albedo_texture != t and now.get_data() == saved
 	)
-	await tap(g.undo_b)
+	await tap(g.undo_button)
 	ok("undo goes back to the saved one", m.get_active_material(0).albedo_texture == t)
 	await tap(find("Done", e()))
 	await wait(4)
@@ -280,8 +282,8 @@ func run_ipad() -> void:
 		await wait()
 		tree = g.sel
 	await open_paint(tree)
-	g.v3.tilt = .3
-	g.v3.aim()
+	g.viewport_3d.tilt = .3
+	g.viewport_3d.aim()
 	await hit_tool("Fill")
 	await hit_tool("One side")
 	await hit_tool("Paint")
@@ -292,12 +294,12 @@ func run_ipad() -> void:
 	var leaves: MeshInstance3D = tree.get_node("Main")
 	var had := [trunk.mesh, leaves.mesh]
 	await wait(4)
-	await click(px(g.v3.cam.unproject_position(leaves.global_position)))
+	await click(px(g.viewport_3d.cam.unproject_position(leaves.global_position)))
 	await wait(2)
 	ok("only the part you touch", trunk.mesh == had[0] and leaves.mesh != had[1])
 	await drag(
-		px(g.v3.cam.unproject_position(trunk.global_position) + Vector2(0, 40)),
-		px(g.v3.cam.unproject_position(trunk.global_position) + Vector2(0, 10))
+		px(g.viewport_3d.cam.unproject_position(trunk.global_position) + Vector2(0, 40)),
+		px(g.viewport_3d.cam.unproject_position(trunk.global_position) + Vector2(0, 10))
 	)
 	ok("then the other", trunk.mesh != had[0])
 	await wait(3)
@@ -323,12 +325,12 @@ func run_ipad() -> void:
 	await click(spot(made, Vector3(0, .5, 0)))
 	await wait(3)
 	await shot("p_make")
-	await tap(g.play_b)
+	await tap(g.play_button)
 	await wait(8)
 	await name_it("Painted box", "Save")
 	await settle()
 	await wait(6)
-	await tap(g.add_b)
+	await tap(g.add_button)
 	await wait(6)
 	await b_in("Ready-made")
 	await wait(10)

@@ -1,7 +1,7 @@
 @tool
 extends Control
-# The Blocks side of the script editor: a tray of blocks on the left, the script as blocks on the right.
-# It never saves anything. It takes code in with load_text() and hands new code out through "changed".
+## Block view of the script editor: a palette on the left and the script on the right. Never saves;
+## code goes in through load_text() and comes out through "changed".
 
 const UI := preload("res://addons/gopad/gui/ui_theme.gd")
 const B := preload("res://addons/gopad/script/blocks/block_parser.gd")
@@ -33,16 +33,17 @@ const OP_WORDS := {
 signal changed(text: String)
 
 var doc := {}
-var base := "Node"  # what kind of node the script is for
-var nodes := []  # nodes inside the scripted one, as code
+var base := "Node"  # What kind of node the script is for.
+var nodes := []  # Nodes inside the scripted one, as code.
 var kinds := {}  # what those are: code -> {kind, signals}
 var wired := {}  # functions the scene itself runs: name -> {path, signal}
-# functions this script connects when it starts: name -> {path, signal, b}. The event says it, so the line for it stays out of sight
+## functions this script connects when it starts: name -> {path, signal, b}. The event says it, so
+## the line for it stays out of sight
 var wires := {}
 var show_start := false  # "when the game starts" is wanted, though it only connects
-var bad := -1  # line with a mistake
+var bad := -1  # Line with a mistake.
 var group := 0
-var tray_open := false  # on narrow screens
+var tray_open := false  # On narrow screens.
 var sel_line := -1
 var board: Control
 var tray: Control
@@ -52,23 +53,23 @@ var note: Label
 var note_t := 0
 var pic := fresh_pic()
 var tray_pic := fresh_pic()
-var at := Vector2.ZERO  # scroll
+var at := Vector2.ZERO  # scroll.
 var tray_at := 0.0
-var ty := 0.0  # how far down the tray is filled
+var ty := 0.0  # How far down the tray is filled.
 var glide := Vector2.ZERO
-var hold := {}  # the finger that is down
+var hold := {}  # The finger that is down.
 var fingers := {}
-var drag := {}  # the block being carried
+var drag := {}  # The block being carried.
 var target := {}
 var editing := {}
-var want_w := 0.0  # how wide you pulled the tray, in points; 0 is as wide as usual
-var folded := false  # the tray is put away; its groups stay
-var fold := 0.0  # blocks wider than this carry on below, so the tray never cuts one off
+var want_w := 0.0  # How wide you pulled the tray, in points; 0 is as wide as usual.
+var folded := false  # The tray is put away; its groups stay.
+var fold := 0.0  # Blocks wider than this carry on below, so the tray never cuts one off.
 
-var zoom := 1.0  # how big the blocks are; pinch, or the two buttons in the corner
-var u := 1.0  # one point at that size
-var pinch := {}  # two fingers: where they were and how far apart
-var next_zoom := {}  # at most one new size a frame
+var zoom := 1.0  # How big the blocks are; pinch, or the two buttons in the corner.
+var u := 1.0  # One point at that size.
+var pinch := {}  # Two fingers: where they were and how far apart.
+var next_zoom := {}  # At most one new size a frame.
 var zoomer: PanelContainer
 
 
@@ -134,7 +135,7 @@ func zoom_by(f: float) -> void:
 	keep_zoom()
 
 
-# what is under your fingers stays there
+## What is under your fingers stays there.
 func set_zoom(z: float, mid: Vector2) -> void:
 	z = clampf(z, LITTLE, BIG)
 	var by := z / zoom
@@ -191,13 +192,13 @@ func tray_w() -> float:
 const LEAST := 264.0  # the tray's narrowest
 
 
-# what you pulled it to, as long as the script keeps its own room
+## What you pulled it to, as long as the script keeps its own room.
 func tray_room() -> float:
 	var most := size.x - strip_w() - (24 if narrow() else 320) * UI.S
 	return clampf((want_w if want_w > 0 else 300.0) * UI.S, minf(LEAST * UI.S, most), maxf(most, 0))
 
 
-# reaches over the edge, where a finger lands
+## Reaches over the edge, where a finger lands.
 func grip_rect() -> Rect2:
 	return Rect2(tray_w() - 8 * UI.S, 0, 26 * UI.S, size.y) if tray_shown() else Rect2()
 
@@ -239,7 +240,6 @@ func say(t: String) -> void:
 	note.position = Vector2(board_x() + (size.x - board_x() - note.size.x) / 2, 14 * UI.S)
 
 
-# ---- In and out ----
 func open(t: String, base_type: String, inside: Array) -> void:
 	base = base_type
 	nodes = inside
@@ -281,7 +281,6 @@ func go_to(fn: String) -> void:
 			return
 
 
-# ---- Events that connect themselves ----
 func find_wires() -> void:
 	wires = {}
 	var known := {}
@@ -319,7 +318,7 @@ func unseen(line: String) -> bool:
 	return B.signature(line).name == "_ready" and doc.tops.any(only_wires)
 
 
-# what the top of a function says
+## What the top of a function says.
 func face(b: Dictionary) -> Dictionary:
 	var sh := B.show(b, true)
 	if b.kids == null:
@@ -328,8 +327,8 @@ func face(b: Dictionary) -> Dictionary:
 	var w: Dictionary = wires.get(g.name, wired.get(g.name, {}))
 	if w.is_empty():
 		return sh
-	var convert := func(x): return {"s": x, "give": x}
-	return {"group": "Events", "parts": [B.say(heard(w))] + g.args.map(convert)}
+	var to_argument := func(x): return {"s": x, "give": x}
+	return {"group": "Events", "parts": [B.say(heard(w))] + g.args.map(to_argument)}
 
 
 func heard(w: Dictionary) -> String:
@@ -341,19 +340,21 @@ func heard(w: Dictionary) -> String:
 	)
 
 
-# [heading, events], first for this node, then for those inside it
+## [heading, events], first for this node, then for those inside it
 func events() -> Array:
 	var mine := []
 	for b in doc.tops:
 		if not b.raw.begins_with("signal "):
 			continue
 		var h := B.head(b.raw).trim_prefix("signal ")
-		var convert_2 := func(a): return a.get_slice(":", 0).strip_edges()
+		var argument_name := func(a): return a.get_slice(":", 0).strip_edges()
 		mine.append(
 			[
 				h.get_slice("(", 0).strip_edges(),
 				(
-					Array(h.get_slice("(", 1).get_slice(")", 0).split(",", false)).map(convert_2)
+					Array(h.get_slice("(", 1).get_slice(")", 0).split(",", false)).map(
+						argument_name
+					)
 					if "(" in h
 					else []
 				)
@@ -369,7 +370,7 @@ func events() -> Array:
 	return out
 
 
-# "func _ready():" -> "when the game starts"
+## "func _ready():" -> "when the game starts"
 func name_of(line: String) -> String:
 	var w: Dictionary = wires.get(B.signature(line).name, wired.get(B.signature(line).name, {}))
 	if w:
@@ -382,7 +383,6 @@ func name_of(line: String) -> String:
 	)
 
 
-# ---- Laying blocks out ----
 func words(s: String, bold := true, px := 16) -> float:
 	return UI.font(bold).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, int(px * u)).x
 
@@ -460,7 +460,8 @@ func put_parts(
 				text(out, label_of(p), r, UI.BACK, false)
 
 
-# The same parts on as many lines as they need to stay within "fold". Long words go below, never off the edge.
+## The same parts on as many lines as they need to stay within "fold". Long words go below, never
+## off the edge.
 func lines_of(parts: Array, side: float) -> Array:
 	measure(parts)
 	if fold <= 0 or measure(parts).x + side <= fold:
@@ -517,7 +518,7 @@ func fresh_pic() -> Dictionary:
 	return {"nubs": [], "draw": [], "hits": [], "drops": [], "end": Vector2.ZERO}
 
 
-# One line of a block: its colored body with everything on it. Returns its size.
+## One line of a block: its colored body with everything on it. Returns its size.
 func bar(
 	out: Dictionary,
 	x: float,
@@ -534,7 +535,7 @@ func bar(
 	out.hits.append(info.merged({"r": Rect2(x, y, s.x, s.y), "what": "block"}))
 	box(out, Rect2(x, y, s.x, s.y), c, 18 if hat else 10, c.darkened(.28))
 	put_lines(out, ls, x + 15 * u, y + (s.y - m.y) / 2 + (2 * u if hat else 0.0), info, c)
-	# the tab that joins this block to the next one
+	# The tab that joins this block to the next one.
 	if not info.get("top", false) or hat:
 		out.nubs.append(
 			{
@@ -669,7 +670,6 @@ func keep_in() -> void:
 	tray.queue_redraw()
 
 
-# ---- The tray ----
 func globals() -> Array:
 	var out := []
 	for b in doc.tops:
@@ -684,8 +684,8 @@ func globals() -> Array:
 
 
 func functions() -> Array:
-	var keep := func(b): return b.raw.begins_with("func ")
-	return doc.tops.filter(keep).map(func(b): return B.signature(b.raw))
+	var is_function := func(b): return b.raw.begins_with("func ")
+	return doc.tops.filter(is_function).map(func(b): return B.signature(b.raw))
 
 
 func function_of(list: Array) -> Dictionary:
@@ -842,7 +842,6 @@ func strip_rect(i: int) -> Rect2:
 	return Rect2(6 * UI.S, 6 * UI.S + h * i, strip_w() - 12 * UI.S, h - 4 * UI.S)
 
 
-# ---- Drawing ----
 func paint(on: Control, p: Dictionary, off: Vector2) -> void:
 	var view := Rect2(Vector2.ZERO, on.size)
 	for d in p.draw + p.nubs:
@@ -979,7 +978,6 @@ func paint_drag() -> void:
 	paint(top, drag.pic, drag.p - drag.grab)
 
 
-# ---- Fingers ----
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventScreenTouch:
 		if e.pressed:
@@ -1010,7 +1008,7 @@ func _gui_input(e: InputEvent) -> void:
 			at -= d / fingers.size()
 			keep_in()
 			var g := gap_now()
-			# two fingers that only slide don't zoom
+			# Two fingers that only slide don't zoom.
 			if not pinch.on and absf(g.gap - pinch.from) > maxf(24 * UI.S, pinch.from * .12):
 				pinch.on = true
 				pinch.gap = g.gap
@@ -1069,7 +1067,7 @@ func hit(p: Vector2) -> Dictionary:
 	var from: Dictionary = tray_pic if in_tray else pic
 	var q := p + Vector2(0, tray_at) if in_tray else p - board.position + at
 	var got := {}
-	# the last one is on top
+	# The last one is on top.
 	for h in from.hits:
 		if h.r.has_point(q) and (not in_tray or h.what != "slot"):
 			got = h
@@ -1095,7 +1093,7 @@ func move(p: Vector2) -> void:
 	if hold.moving == "size":
 		pull_tray(p.x + hold.off)
 		return
-	# scrolled at first, then pulled out
+	# Scrolled at first, then pulled out.
 	if hold.moving == "":
 		if p.distance_to(hold.from) < 9 * UI.S:
 			return
@@ -1149,7 +1147,7 @@ func cancel() -> void:
 		lay()
 
 
-var before := {}  # the script as it was when a block was lifted
+var before := {}  # The script as it was when a block was lifted.
 
 
 func pick_up(p_now: Vector2, sure := false) -> void:
@@ -1186,7 +1184,7 @@ func pick_up(p_now: Vector2, sure := false) -> void:
 			B.tidy(h.list)
 			lay()
 		drag = {"kind": "do", "b": b, "new": tray_kind != ""}
-	# one that was folded in the tray is a single line again
+	# One that was folded in the tray is a single line again.
 	if tray_kind != "":
 		grab = grab.clamp(Vector2.ZERO, (p.end - Vector2(8, 8) * UI.S).max(Vector2.ZERO))
 	drag.merge({"pic": p, "grab": grab, "p": hold.last})
@@ -1274,7 +1272,7 @@ func insert(b: Dictionary, list: Array, i: int, new: bool) -> void:
 		edit_line(at_line(sel_line))
 
 
-# A second "for i" inside the first, or a second "var thing", would clash.
+## A second "for i" inside the first, or a second "var thing", would clash.
 func unique(b: Dictionary, fn: Dictionary) -> void:
 	if fn.is_empty():
 		return
@@ -1361,7 +1359,6 @@ func _process(dt: float) -> void:
 		keep_in()
 
 
-# ---- Changing the script ----
 func at_line(line: int) -> Dictionary:
 	for b in B.every(doc.tops):
 		if b.line == line:
@@ -1376,7 +1373,7 @@ func give_value(b: Dictionary, s: Dictionary, v: String) -> void:
 	commit(b)
 
 
-# "" and a message when it cannot be used
+## "" and a message when it cannot be used
 func free_name(n: String) -> String:
 	n = n.strip_edges().replace(" ", "_")
 	if n != "" and n[0] >= "0" and n[0] <= "9":
@@ -1486,7 +1483,7 @@ func add_event(e: Array) -> void:
 			return
 		ready.kids.append(B.block(line))
 		B.tidy(ready.kids)
-	# it was written, but nothing ran it
+	# It was written, but nothing ran it.
 	if there:
 		commit()
 		say("Now it runs " + e[0])
@@ -1498,8 +1495,8 @@ func add_event(e: Array) -> void:
 
 
 func event_face(e: Array) -> Dictionary:
-	var convert_3 := func(x): return {"s": x, "give": x}
-	return {"group": "Events", "parts": [B.say(e[0])] + B.signature(e[1]).args.map(convert_3)}
+	var to_argument := func(x): return {"s": x, "give": x}
+	return {"group": "Events", "parts": [B.say(e[0])] + B.signature(e[1]).args.map(to_argument)}
 
 
 func remove(h: Dictionary) -> void:
@@ -1510,19 +1507,18 @@ func remove(h: Dictionary) -> void:
 		if not h.top:
 			B.tidy(h.list)
 		else:
-			var n: String = B.signature(h.b.raw).name  # stop listening for an event that is gone
+			var n: String = B.signature(h.b.raw).name  # Stop listening for an event that is gone.
 			if n != "":
 				for b in B.every(doc.tops):
 					if b.kids != null:
-						var keep_2 := func(k): return not k.raw.ends_with(".connect(%s)" % n)
-						b.kids = b.kids.filter(keep_2)
+						var is_other := func(k): return not k.raw.ends_with(".connect(%s)" % n)
+						b.kids = b.kids.filter(is_other)
 						B.tidy(b.kids)
 	sel_line = -1
 	commit()
 	say("Block deleted. Undo brings it back.")
 
 
-# ---- The card at the bottom: choices for a block, or a value to fill in ----
 func open_card(kids: Array) -> void:
 	for c in card.get_children():
 		card.remove_child(c)
@@ -1572,7 +1568,7 @@ func slot_rect() -> Rect2:
 	return Rect2()
 
 
-# keep what you are changing in sight
+## Keep what you are changing in sight.
 func show_editing() -> void:
 	if not card.visible:
 		return
@@ -1589,7 +1585,7 @@ func show_editing() -> void:
 	keep_in()
 
 
-# [[label, value], ...]
+## [[label, value], ...]
 func chips(list: Array, pick: Callable, now := "") -> Control:
 	var f := HFlowContainer.new()
 	for c in ["h_separation", "v_separation"]:
@@ -1653,11 +1649,11 @@ func select(h: Dictionary) -> void:
 			commit(a)
 		bs.append(UI.button("Else if", "plus", redo.bind(on_plus), "fill"))
 		if not whole_if.more.any(func(a): return a.raw.begins_with("else")):
-			var on_plus_2 := func():
+			var add_else := func():
 				var a := B.block("else:", [B.block("pass")])
 				whole_if.more.append(a)
 				commit(a)
-			bs.append(UI.button("Else", "plus", redo.bind(on_plus_2), "fill"))
+			bs.append(UI.button("Else", "plus", redo.bind(add_else), "fill"))
 	if h.top and B.rx("^(@export )?var \\w").search(b.raw):
 		var on: bool = b.raw.begins_with("@export ")
 		var on_sliders := func():
@@ -1684,7 +1680,7 @@ func select(h: Dictionary) -> void:
 	board.queue_redraw()
 
 
-# The block's own line, as text. Whatever is typed becomes blocks again.
+## The block's own line, as text. Whatever is typed becomes blocks again.
 func edit_line(b: Dictionary) -> void:
 	if b.is_empty():
 		return
@@ -1761,11 +1757,11 @@ func edit_slot(b: Dictionary, s: Dictionary, list: Array) -> void:
 			close_card()
 			b.raw = b.raw.left(s.from) + ("(%s)" % v if s.tight else v) + b.raw.substr(s.to)
 			commit(b)
-		var convert_4 := func(o):
+		var operator_choice := func(o):
 			return [
 				OP_WORDS[o] if s.type == "logic" else "%s  %s" % [SIGNS.get(o, o), OP_WORDS[o]], o
 			]
-		open_card([title("Choose"), chips(OPS[s.type].map(convert_4), put, s.text)])
+		open_card([title("Choose"), chips(OPS[s.type].map(operator_choice), put, s.text)])
 		return
 	match s.type:
 		"axis":
@@ -1788,15 +1784,15 @@ func edit_slot(b: Dictionary, s: Dictionary, list: Array) -> void:
 			)
 			return
 		"action":
-			var convert_5 := func(a): return [a, quoted.call(a)]
-			open_card([title("Which control?"), chips(actions().map(convert_5), pick, s.text)])
+			var action_choice := func(a): return [a, quoted.call(a)]
+			open_card([title("Which control?"), chips(actions().map(action_choice), pick, s.text)])
 			return
 		"scene":
 			var out := []
 			scenes("res://", out)
-			var convert_6 := func(f):
+			var level_choice := func(f):
 				return [f.get_file().get_basename().capitalize(), quoted.call(f)]
-			open_card([title("Which level?"), chips(out.map(convert_6), pick, s.text)])
+			open_card([title("Which level?"), chips(out.map(level_choice), pick, s.text)])
 			return
 	var is_text: bool = s.type == "text"
 	var f := field(s.text.substr(1, s.text.length() - 2) if is_text else s.text)
@@ -1846,12 +1842,12 @@ func edit_slot(b: Dictionary, s: Dictionary, list: Array) -> void:
 				if m and not m.get_string(1) in fill:
 					fill.append(m.get_string(1))
 		fill += globals().filter(func(x): return not x in fill)
-		var keep_3 := func(x):
+		var has_property := func(x):
 			return (
 				s.type == "target"
 				and ClassDB.class_get_property_list(base).any(func(p): return p.name == x)
 			)
-		fill += ["position", "rotation", "scale", "visible"].filter(keep_3)
+		fill += ["position", "rotation", "scale", "visible"].filter(has_property)
 		if s.type != "bool":
 			fill += nodes.slice(0, 12)
 	elif s.type == "type":

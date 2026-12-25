@@ -1,8 +1,8 @@
 @tool
 extends CanvasLayer
-# Plays the game inside GoPad's own program, for iPads and iPhones, where an app can't start a second one.
-# The editor steps aside and stands still, the game gets Godot's real root, and afterwards everything is put back.
-# This needs GoPad's own build of Godot: EditorInterface.set_game_inside().
+## Runs the game inside the editor process, for iOS and Android, where an app cannot start a second
+## one. The editor is suspended, the game gets the real scene tree root, and everything is restored
+## afterwards. Requires EditorInterface.set_game_inside() from GoPad's engine patch.
 
 const UI := preload("res://addons/gopad/gui/ui_theme.gd")
 const Loading := preload("res://addons/gopad/gui/loading_screen.gd")
@@ -10,7 +10,7 @@ const Helper := preload("res://addons/gopad/run/game_helper.gd")
 signal ended
 var shell: Control
 var on := false
-# GoPad's buttons over the game, in real screen points whatever size the game asks for
+## GoPad's buttons over the game, in real screen points whatever size the game asks for.
 var host := Control.new()
 var stop_b: Button
 var trouble_b: Button
@@ -21,7 +21,7 @@ var level := ""
 var ending := false
 var starting := false
 
-# asked by name, as other builds of Godot don't have these
+## Asked by name, as other builds of Godot don't have these.
 static var engine: Object = Engine.get_singleton("EditorInterface")
 
 
@@ -54,7 +54,8 @@ func start(path: String) -> void:
 	var root := get_tree().root
 	var wait := Loading.over(shell, "Starting your game")
 	await wait.seen()
-	# A new project is still being read in when you are quick. Godot does that on other threads, and they must not meet the game.
+	# A new project is still being read in when you are quick. Godot does that on other threads, and
+	# they must not meet the game.
 	var files := EditorInterface.get_resource_filesystem()
 	var from := Time.get_ticks_msec()
 	while files.is_scanning() and Time.get_ticks_msec() - from < 60000:
@@ -96,12 +97,12 @@ func start(path: String) -> void:
 			var n: String = p.name.trim_prefix("autoload/")
 			if n != "GoPadPlay" and not root.has_node(n):
 				starters.append(n)
-	# scripts look for these names
+	# Scripts look for these names.
 	for n in starters:
 		if ProjectSettings.get_setting("autoload/" + n).begins_with("*"):
 			engine.set_game_global(n, null)
 			kept.globals.append(n)
-	# Godot leaves a game's scripts half asleep in the editor
+	# Godot leaves a game's scripts half asleep in the editor.
 	for f in scripts("res://"):
 		if ResourceLoader.has_cached(f):
 			var s := load(f) as GDScript
@@ -212,7 +213,7 @@ func step_aside(root: Window) -> void:
 			kept.window[p] = root.get(p)
 	for a in InputMap.get_actions():
 		kept.actions[a] = [InputMap.action_get_deadzone(a), InputMap.action_get_events(a)]
-	# or groups, cameras and lights of the level would mix with the game's
+	# Or groups, cameras and lights of the level would mix with the game's.
 	var r: Node = shell.root()
 	if r and r.is_inside_tree():
 		take(r)
@@ -296,7 +297,7 @@ func step_aside(root: Window) -> void:
 			and "--gopad-touch" in OS.get_cmdline_user_args()
 		)
 	)
-	# sideways whichever way you hold it, never upside down
+	# Sideways whichever way you hold it, never upside down.
 	if shell.Ops.on_device:
 		var way: int = g.call("display/window/handheld/orientation", 0)
 		DisplayServer.screen_set_orientation(
@@ -316,10 +317,10 @@ func take(n: Node) -> void:
 func stop() -> void:
 	if not on or ending:
 		return
-	ending = true  # or the game would open after it was stopped
+	ending = true  # Or the game would open after it was stopped.
 	while starting:
 		await get_tree().process_frame
-	# it couldn't start
+	# It couldn't start.
 	if not on:
 		return
 	await get_tree().process_frame  # not in the middle of the game's own work
@@ -350,7 +351,7 @@ func stop() -> void:
 	var worlds := [root.world_3d, root.world_2d]
 	for p in kept.window:
 		root.set(p, kept.window[p])
-	worlds.clear()  # only now, or Godot looks for them once more
+	worlds.clear()  # Only now, or Godot looks for them once more.
 	RenderingServer.set_default_clear_color(kept.clear)
 	AudioServer.set_bus_layout(kept.bus)
 	Engine.time_scale = 1
@@ -370,7 +371,7 @@ func stop() -> void:
 	if shell.Ops.on_device:
 		DisplayServer.screen_set_orientation(DisplayServer.SCREEN_SENSOR)
 		DisplayServer.virtual_keyboard_hide()
-	clean(level, {})  # before the level comes back, so it shows what is in the files
+	clean(level, {})  # Before the level comes back, so it shows what is in the files.
 	var away: Array = kept.away
 	away.reverse()
 	for a in away:
@@ -386,7 +387,8 @@ func stop() -> void:
 	ended.emit()
 
 
-# Files the level is made of are shared with the game. Read them again, in case it recoloured a material.
+## Files the level is made of are shared with the game. Read them again, in case it recoloured a
+## material.
 func clean(f: String, seen: Dictionary) -> void:
 	for d in ResourceLoader.get_dependencies(f):
 		var p := (
@@ -429,7 +431,6 @@ func ask(t: String) -> void:
 	shell.console.add("answer", "%s = %s" % [t, helper.find_out(t)])
 
 
-# ---- What the game says ----
 func hear() -> void:
 	if ears == null:
 		return
@@ -441,7 +442,7 @@ func hear() -> void:
 		shell.console.add(s[0], s[1], s[2], s[3])
 
 
-# may be called from any thread
+## May be called from any thread.
 class Ears:
 	extends Logger
 	var lock := Mutex.new()

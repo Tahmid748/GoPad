@@ -1,8 +1,8 @@
 @tool
 extends "res://addons/gopad/scene/editors/viewport_editor.gd"
-# Shape: choose what kind of solid a body or area is, fit it to what you see, and pull its sides in the level.
+## Chooses the shape of a body or area, fits it to the visible object and resizes it with handles.
 
-# marks shapes changed by hand, so nothing replaces them
+## Marks shapes changed by hand, so nothing replaces them.
 const Solid := preload("res://addons/gopad/modeler/collision_builder.gd")
 const FLAT := [
 	["Box", "square", "RectangleShape2D"],
@@ -31,7 +31,7 @@ func begin() -> String:
 			if node.shape == null or node.shape is WorldBoundaryShape3D
 			else Outlines.box3(node)
 		)
-		# the object too, so it all stays in sight once fitted
+		# The object too, so it all stays in sight once fitted.
 		for n in things():
 			b = b.merge(n.global_transform * n.get_aabb())
 		show_3d(b, 230)
@@ -40,8 +40,7 @@ func begin() -> String:
 	return ""
 
 
-# ---- Fitting ----
-# The pictures or 3D shapes this one stands for: next to it, or what its body sits in.
+## The pictures or 3D shapes this one stands for: next to it, or what its body sits in.
 func things() -> Array:
 	var up := node.get_parent()
 	for n in [up, up.get_parent() if up and up != shell.root() else null]:
@@ -53,7 +52,7 @@ func things() -> Array:
 			if deep
 			else ["Sprite2D", "AnimatedSprite2D", "Polygon2D", "TextureRect"]
 		):
-			# the body sits inside the picture itself
+			# The body sits inside the picture itself.
 			if n.is_class(c) and n != up:
 				all.append(n)
 			elif n == up:
@@ -66,7 +65,7 @@ func things() -> Array:
 	return []
 
 
-# Its corner points, inside the thing itself.
+## Its corner points, inside the thing itself.
 func outline(n: Node) -> Variant:
 	if n is MeshInstance3D:
 		if n.mesh == null:
@@ -118,7 +117,7 @@ func outline(n: Node) -> Variant:
 	)
 
 
-# Leaves out the see-through edges of a picture. part: which piece of it is shown, and r: where.
+## Leaves out the see-through edges of a picture. part: which piece of it is shown, and r: where.
 func seen(t: Texture2D, part: Rect2, r: Rect2, fx: bool, fy: bool) -> Rect2:
 	if preload("res://addons/gopad/scene/node_presets.gd").is_blank(t):
 		return r
@@ -139,7 +138,7 @@ func seen(t: Texture2D, part: Rect2, r: Rect2, fx: bool, fy: bool) -> Rect2:
 	return Rect2(r.position + u.position * k, u.size * k)
 
 
-# All of it, as seen from a node placed at t beside us.
+## All of it, as seen from a node placed at t beside us.
 func cloud(t: Variant) -> Variant:
 	var inv = (node.global_transform * node.transform.affine_inverse() * t).affine_inverse()
 	var out = PackedVector3Array() if deep else PackedVector2Array()
@@ -175,7 +174,7 @@ func fit(c: String) -> void:
 		return
 	var b = room(a)
 	var s = b.size
-	# lies down along something long
+	# Lies down along something long.
 	if c.begins_with("Capsule"):
 		var turn = null
 		if not deep:
@@ -208,7 +207,7 @@ func exact(a: PackedVector3Array) -> Shape3D:
 	return s
 
 
-# the outside only, with few enough points to be quick
+## The outside only, with few enough points to be quick.
 func hull(a: PackedVector3Array) -> Shape3D:
 	var b: AABB = room(a)
 	if b.get_shortest_axis_size() < .001:
@@ -290,8 +289,7 @@ func choose(c: String) -> void:
 	place(make(c, b.size), t, "Change shape")
 
 
-# ---- Pulling the sides ----
-# from the middle to each side, or null
+## From the middle to each side, or null.
 func half() -> Variant:
 	var s: Resource = node.shape
 	if s is RectangleShape2D or s is BoxShape3D:
@@ -321,7 +319,7 @@ func pace(p: Variant, d: Variant) -> Vector2:
 	return way(p, d) if deep else Outlines.xf2(v, node).basis_xform(d)
 
 
-# Each one: where it is, which side it pulls, and whether it makes the shape rounder or longer.
+## Each one: where it is, which side it pulls, and whether it makes the shape rounder or longer.
 func handles() -> Array:
 	var h = half()
 	var s: Resource = node.shape
@@ -341,7 +339,7 @@ func handles() -> Array:
 	var sides := []
 	if s is CircleShape2D or s is CapsuleShape2D:
 		sides = [[0, 1, true]]
-	# the side you see best
+	# The side you see best.
 	elif s is SphereShape3D or s is CapsuleShape3D or s is CylinderShape3D:
 		var best := 0.0
 		for a in [0, 1, 2] if s is SphereShape3D else [0, 2]:
@@ -363,10 +361,10 @@ func handles() -> Array:
 		var at = d * h[x[0]]
 		var w := pace(at, d)
 		var p := on_screen(at)
-		# it points right at you
+		# It points right at you.
 		if p == Vector2.INF or w.length() * (1.0 if not deep else v.dist) < 60 * UI.S and deep:
 			continue
-		var push := w.normalized() * 16 * UI.S  # just outside, so the edge stays in sight
+		var push := w.normalized() * 16 * UI.S  # Just outside, so the edge stays in sight.
 		out.append(
 			{
 				"axis": x[0],
@@ -448,7 +446,7 @@ func pull(p: Vector2) -> void:
 			size = maxf(size, h[0] * 2)
 		s.height = size
 	node.shape = s
-	# the other side stays put
+	# The other side stays put.
 	if not act.round:
 		node.position = (
 			act.pos
@@ -471,7 +469,6 @@ func dropped() -> void:
 	shell.commit(act.word, node, act.before)
 
 
-# ---- The card ----
 func trouble() -> String:
 	var up := node.get_parent()
 	var stays: bool = up is StaticBody3D

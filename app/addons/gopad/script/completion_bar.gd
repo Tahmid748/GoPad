@@ -1,7 +1,8 @@
 @tool
 extends Control
-# Predictions while you type: a row of names and lines to tap, and the best one in gray after the cursor.
-# Names come from Godot's own completion, asked through a scratch copy of the script; whole lines from guess.gd. All on the device.
+## Suggestions while typing: a row of names and lines, and the best one in gray after the cursor.
+## Names come from Godot's own completion, queried through a scratch copy of the script; whole lines
+## come from line_predictor.gd. Everything runs on the device.
 
 const UI := preload("res://addons/gopad/gui/ui_theme.gd")
 const Guess := preload("res://addons/gopad/script/line_predictor.gd")
@@ -93,17 +94,17 @@ class Quiet:
 
 
 var code: CodeEdit
-var facts := {}  # about the script: base, actions, nodes
-var names := []  # what the row shows: {show, put, from, to, kind, caret} or {line}
+var facts := {}  # About the script: base, actions, nodes.
+var names := []  # What the row shows: {show, put, from, to, kind, caret} or {line}
 var best := {}
-var shown := Rect2()  # where the gray guess was last drawn
+var shown := Rect2()  # Where the gray guess was last drawn.
 var chips := HBoxContainer.new()
 var row := ScrollContainer.new()
 var guess: RefCounted
 var other: CodeEdit  # Godot's own editor for the scratch script, never on screen
-var picks := {}  # what the person chose before
+var picks := {}  # What the person chose before.
 var stale := false
-var now: RefCounted  # guess, with this script as it is this moment
+var now: RefCounted  # Guess, with this script as it is this moment.
 static var liked := {}
 var on := false
 var dollar: Array[Dictionary] = []
@@ -140,7 +141,6 @@ func _process(_d: float) -> void:
 		queue_redraw()
 
 
-# ---- Starting and stopping ----
 func start(f: Dictionary) -> void:
 	facts = f
 	on = true
@@ -216,7 +216,6 @@ static func scripts(dir: String, depth := 0) -> Array:
 	return out.slice(0, 300)
 
 
-# ---- Asking ----
 func ask() -> void:
 	clear()
 	var at := code.get_caret_line()
@@ -242,12 +241,13 @@ func ask() -> void:
 		best = names[0]
 
 
-# Typing on in one line leaves the rest of the script as it was, so what was learned from it is kept.
+## Typing on in one line leaves the rest of the script as it was, so what was learned from it is
+## kept.
 var learned := ""  # the script without this line, when "now" was made
-var asked := {}  # the last question to Godot: {key, part, got}
+var asked := {}  # The last question to Godot: {key, part, got}
 
 
-# what other scripts taught, plus this one as it is now
+## What other scripts taught, plus this one as it is now.
 func guess_now() -> RefCounted:
 	var all := code.text.split("\n")
 	all.remove_at(code.get_caret_line())
@@ -264,7 +264,7 @@ func guess_now() -> RefCounted:
 	return g
 
 
-# Only lines that really work in this script, at most two.
+## Only lines that really work in this script, at most two.
 func checked(list: Array, at: int) -> Array:
 	var out := []
 	var all := plain(code.text).split("\n")
@@ -290,7 +290,7 @@ func checked(list: Array, at: int) -> Array:
 	return out
 
 
-# a line learned from another script may be about nodes that this scene doesn't have
+## A line learned from another script may be about nodes that this scene doesn't have.
 func here(l: String) -> bool:
 	for m in RegEx.create_from_string('[$%](\\w[\\w/]*|"[^"]+")').search_all(l):
 		# "%" also works out a rest, or fills in a text
@@ -300,18 +300,18 @@ func here(l: String) -> bool:
 			and l[m.get_start() - 1] in [" ", '"', ")"]
 		):
 			continue
-		var matches := func(n): return n.path == m.get_string()
-		if not m.get_string() in code.text and not facts.nodes.any(matches):
+		var is_node := func(n): return n.path == m.get_string()
+		if not m.get_string() in code.text and not facts.nodes.any(is_node):
 			return false
 	return true
 
 
-# a copy may not claim the same class name
+## A copy may not claim the same class name.
 static func plain(t: String) -> String:
 	return RegEx.create_from_string("(?m)^class_name[^\\n]*").sub(t, "", true)
 
 
-# The scratch copy says what the nodes and arguments are, so Godot knows what they can do.
+## The scratch copy says what the nodes and arguments are, so Godot knows what they can do.
 func typed(l: String, whole := true) -> String:
 	for d in dollar:
 		var found: Array = d.find.search_all(l)
@@ -405,8 +405,9 @@ func words(at: int, col: int, head: String, tail: String, quoted: bool) -> Array
 	var key := [at, before, tail.substr(to - col), learned.hash(), facts.hash()]
 	var got: Array
 	if not quoted and part != "" and asked.get("key") == key and part.begins_with(asked.part):
-		var keep := func(o): return part.to_lower().is_subsequence_of(o.insert_text.to_lower())
-		got = asked.got.filter(keep)
+		var still_fits := func(o):
+			return part.to_lower().is_subsequence_of(o.insert_text.to_lower())
+		got = asked.got.filter(still_fits)
 	else:
 		got = from_godot(at, head, tail)
 		asked = {"key": key, "part": part, "got": got}
@@ -415,7 +416,7 @@ func words(at: int, col: int, head: String, tail: String, quoted: bool) -> Array
 		var a := from
 		var b := to
 		var name := put.get_slice("(", 0)
-		# a whole string: an action, a path. Replace what is there, quotes and all
+		# A whole string: an action, a path. Replace what is there, quotes and all.
 		if put[0] in ['"', "'"]:
 			name = put.substr(1, put.length() - 2)
 			if name.begins_with("ui_") and not part.begins_with("ui"):
@@ -490,15 +491,15 @@ func words(at: int, col: int, head: String, tail: String, quoted: bool) -> Array
 				"fresh": fresh
 			}
 		)
-	# Godot can't tell what it is: offer what you used on it before
+	# Godot can't tell what it is: offer what you used on it before.
 	if owner and not quoted and not out:
 		for n: String in mates:
 			if n.to_lower().begins_with(part.to_lower()) and n != part:
 				out.append(
 					{"show": n, "put": n, "from": from, "to": to, "kind": 3, "score": mates[n]}
 				)
-	var keep_2 := func(n): return n.get("own", []) and before.ends_with(n.path + ".")
-	var scripted: Array = facts.nodes.filter(keep_2)
+	var is_own_script := func(n): return n.get("own", []) and before.ends_with(n.path + ".")
+	var scripted: Array = facts.nodes.filter(is_own_script)
 	if scripted:
 		for n: String in scripted[0].own:
 			if n.to_lower().begins_with(part.to_lower()) and not seen.has(n):
@@ -520,7 +521,7 @@ static func ranked(out: Array) -> Array:
 	return out.slice(0, 12)
 
 
-# mas finds move_and_slide.
+## Mas finds move_and_slide.
 static var snakes := {}  # name -> [its snake_case, the first letters of its words]
 
 
@@ -551,7 +552,6 @@ static func near(where: int) -> float:
 	)
 
 
-# ---- Applying ----
 func take(x: Dictionary) -> void:
 	if x.is_empty():
 		return
@@ -586,9 +586,8 @@ func take(x: Dictionary) -> void:
 	ask_soon()
 
 
-# ---- Showing ----
 func chip(x: Dictionary, first: bool) -> Button:
-	# a finger may start on one to slide the row
+	# A finger may start on one to slide the row.
 	var b := UI.button(
 		x.show, "sparkle" if x.has("line") else "", take.bind(x), "on" if first else "fill"
 	)
@@ -602,7 +601,7 @@ func chip(x: Dictionary, first: bool) -> Button:
 	return b
 
 
-# the part of the best guess you have not typed yet
+## The part of the best guess you have not typed yet.
 func rest() -> String:
 	var head := code.get_line(code.get_caret_line()).left(code.get_caret_column())
 	if best.has("line"):
@@ -631,7 +630,7 @@ func draw_best() -> void:
 	var top := Vector2(x, r.position.y + (r.size.y - f.get_height(fs)) / 2)
 	var t := rest()
 	shown = Rect2(top, f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs))
-	# no room on this row: end in dots, the button below has all of it
+	# No room on this row: end in dots, the button below has all of it.
 	if UI.phone and shown.end.x > size.x - 12 * UI.S:
 		shown.size.x = size.x - 12 * UI.S - x
 		if shown.size.x < 40 * UI.S:

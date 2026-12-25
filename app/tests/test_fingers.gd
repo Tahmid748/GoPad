@@ -173,7 +173,7 @@ func others(t: String, r: Node) -> void:
 		t + "Copy sits below Play",
 		(
 			b != null
-			and b.global_position.y > g.play_b.global_position.y
+			and b.global_position.y > g.play_button.global_position.y
 			and b.global_position.x > g.size.x * .7
 		)
 	)
@@ -186,13 +186,13 @@ func others(t: String, r: Node) -> void:
 		not (
 			[
 				g.bar,
-				g.add_b.get_parent().get_parent(),
+				g.add_button.get_parent().get_parent(),
 				g.pill.get_parent().get_parent(),
-				g.play_b.get_parent().get_parent()
+				g.play_button.get_parent().get_parent()
 			]
 			. any(matches)
 		),
-		[g.own.get_global_rect(), g.add_b.get_global_rect()]
+		[g.own.get_global_rect(), g.add_button.get_global_rect()]
 	)
 	var mid := find("Settings", g.bar).get_global_rect().get_center().x
 	ok(
@@ -225,7 +225,7 @@ func others(t: String, r: Node) -> void:
 	await wait(2)
 	g.frame.finger(0, c, false)
 	await wait(4)
-	ok(t + "a tap survives a change of the page", g.v3.locked(r.get_node("Tree")))
+	ok(t + "a tap survives a change of the page", g.viewport_3d.locked(r.get_node("Tree")))
 	ok(
 		t + "only Unlock then",
 		g.own.find_children("*", "Button", true, false).map(func(x): return x.text) == ["Unlock"]
@@ -234,10 +234,10 @@ func others(t: String, r: Node) -> void:
 	await wait(3)
 	# iOS says after half a second that the finger is down once more
 	var o: Node3D = r.get_node("Tree")
-	g.v3.focus_on(o)
+	g.viewport_3d.focus_on(o)
 	await wait(4)
 	var was := o.position
-	var from: Vector2 = g.v3.cam.unproject_position(g.v3.bounds(o).get_center())
+	var from: Vector2 = g.viewport_3d.cam.unproject_position(g.viewport_3d.bounds(o).get_center())
 	g.frame.finger(0, from, true)
 	await wait(1)
 	for i in 6:
@@ -252,7 +252,7 @@ func others(t: String, r: Node) -> void:
 	await wait(3)
 	ok(
 		t + "a slow drag is one drag",
-		o.position.distance_to(was) > half.distance_to(was) and g.v3.pts.is_empty(),
+		o.position.distance_to(was) > half.distance_to(was) and g.viewport_3d.pts.is_empty(),
 		[was, half, o.position]
 	)
 	g.undo()
@@ -282,8 +282,8 @@ func scenes_page(t: String) -> void:
 	g.files_ui.list()
 	await wait(4)
 	var home: String = g.root().scene_file_path
-	var keep_2 := func(b): return b.has_meta("path") and "coin" in b.get_meta("path")
-	var other: Button = g.files_ui.find_children("*", "Button", true, false).filter(keep_2)[0]
+	var keep := func(b): return b.has_meta("path") and "coin" in b.get_meta("path")
+	var other: Button = g.files_ui.find_children("*", "Button", true, false).filter(keep)[0]
 	other.pressed.emit()
 	await wait(20)
 	ok(t + "goes to the other scene", "coin" in g.root().scene_file_path, g.root().scene_file_path)
@@ -353,9 +353,9 @@ func flat(t: String) -> void:
 	for n in ["Stick", "Jump"]:
 		var c: Control = g.root().get_node("Screen/Touch controls/" + n)
 		g.select(null)
-		g.v2.fit()
+		g.viewport_2d.fit()
 		await wait(2)
-		await tap_at(g.v2.rect_of(c).get_center())
+		await tap_at(g.viewport_2d.rect_of(c).get_center())
 		ok(t + n + " can be picked in 2D", g.sel == c, g.sel)
 		g.open_settings()
 		await wait(8)

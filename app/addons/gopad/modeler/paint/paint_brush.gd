@@ -1,16 +1,16 @@
 @tool
 extends RefCounted
-# What the brush puts down: a color, a pattern made here in code, or the original look (the eraser).
+## What the brush applies: a color, a generated pattern, or the original surface when erasing.
 
-const FAINT := .34  # soft patterns and the soft eraser build up in thin layers
+const FAINT := .34  # Soft patterns and the soft eraser build up in thin layers.
 const PATTERNS := ["Wood", "Bricks", "Grass", "Stone", "Sand", "Spots", "Stripes", "Checks"]
-const TINTED := ["Spots", "Stripes", "Checks"]  # these use your color and leave gaps
+const TINTED := ["Spots", "Stripes", "Checks"]  # These use your color and leave gaps.
 const SIZE := 128
 static var made := {}  # name -> tile
 static var round_one: Image
 static var discs := {}
 
-var kind := "color"  # color, pattern or erase
+var kind := "color"  # Color, pattern or erase.
 var color := Color.RED
 var pattern := ""
 var soft := false
@@ -32,7 +32,6 @@ static func fade(t: float) -> float:
 	return a * a * .55
 
 
-# ---- Round stamps ----
 static func disc(size: int) -> Image:
 	if round_one == null:
 		round_one = Image.create_empty(256, 256, false, Image.FORMAT_RGBA8)
@@ -48,7 +47,7 @@ static func disc(size: int) -> Image:
 	return discs[size]
 
 
-# A dab of color. d is how far the patch is from the middle of the brush, 0 to 1.
+## A dab of color. d is how far the patch is from the middle of the brush, 0 to 1.
 func stamp(flat: float, d: float) -> Image:
 	var now := color.to_html() + str(soft)
 	if now != stamps_of:
@@ -70,7 +69,7 @@ func stamp(flat: float, d: float) -> Image:
 	return s
 
 
-# one quarter is worked out, the rest mirrors it
+## One quarter is worked out, the rest mirrors it.
 func master(d: float) -> Image:
 	var half := 48 if soft else 96
 	var b := PackedByteArray()
@@ -109,7 +108,6 @@ func master(d: float) -> Image:
 	return out
 
 
-# ---- Patterns ----
 static func faint(i: Image) -> Image:
 	var b := i.get_data()
 	for x in range(3, b.size(), 4):
@@ -117,7 +115,7 @@ static func faint(i: Image) -> Image:
 	return Image.create_from_data(i.get_width(), i.get_height(), false, Image.FORMAT_RGBA8, b)
 
 
-# [tile, the same but faint] at the right size for k pixels per unit
+## [tile, the same but faint] at the right size for k pixels per unit
 func tiles(k: float, sharp: bool) -> Array:
 	var t: Image = tile(pattern, color).duplicate()
 	var size := clampi(roundi(width * k), 4, 512)
@@ -133,7 +131,7 @@ func tiles(k: float, sharp: bool) -> Array:
 	return [t, null if sharp else faint(t)]
 
 
-# repeats without a seam
+## Repeats without a seam.
 static func noise(seed: int, often: float, cells := false) -> PackedByteArray:
 	var n := FastNoiseLite.new()
 	n.seed = seed

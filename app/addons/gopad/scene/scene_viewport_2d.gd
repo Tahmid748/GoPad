@@ -1,6 +1,6 @@
 @tool
 extends "res://addons/gopad/scene/scene_viewport.gd"
-# The flat view, for the game's on-screen UI and 2D nodes.
+## Viewport for 2D nodes and the game's interface.
 
 var port: SubViewport
 var peek: SubViewport
@@ -161,7 +161,7 @@ func rect_of(n: Node) -> Rect2:
 	return xf() * ((l.get_final_transform() * r) if l else r)
 
 
-# the picture it shows now
+## The picture it shows now.
 func first_frame(n: AnimatedSprite2D) -> Texture2D:
 	return (
 		n.sprite_frames.get_frame_texture(n.animation, n.frame)
@@ -174,7 +174,7 @@ func first_frame(n: AnimatedSprite2D) -> Texture2D:
 	)
 
 
-# a tile layer covers a lot, but only its tiles can be tapped
+## A tile layer covers a lot, but only its tiles can be tapped.
 func on_tile(n: Node, p: Vector2) -> bool:
 	if not n is TileMapLayer or n.tile_set == null or not n.get_used_rect().has_area():
 		return true
@@ -204,7 +204,7 @@ func pick(p: Vector2) -> Node:
 	return null
 
 
-# a finger on a level of tiles moves the view, unless the layer is chosen
+## A finger on a level of tiles moves the view, unless the layer is chosen.
 func can_drag(n: Node) -> bool:
 	return (
 		not (n is Control and n.get_parent() is Container) and not (n is TileMapLayer and n != sel)

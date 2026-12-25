@@ -2,7 +2,7 @@
 extends "res://tests/test_files.gd"
 # Closing GoPad while making something, then starting it again. run_test.sh starts it twice for --restart.
 
-const Pro := preload("res://addons/gopad/project_manager/project_store.gd")
+const ProjectStore := preload("res://addons/gopad/project_manager/project_store.gd")
 const LEVEL := "res://island.tscn"
 
 
@@ -16,7 +16,7 @@ func run_ipad() -> void:
 		await tap(find_tile("Cube"))
 		await settle()
 		await wait(20)
-		ok("making", g.made != "" and g.vm.visible)
+		ok("making", g.made != "" and g.model_viewport.visible)
 		g.save()
 		await settle()
 		say("HALF fails=%d" % fails)
@@ -24,7 +24,7 @@ func run_ipad() -> void:
 		return
 	ok("Projects stays in front", g.choosing and g.sheet.visible)  # as with --gopad-projects
 	for b in g.sheet.find_children("*", "Button", true, false):
-		if b.get_meta("name", "") == Pro.name_of(Pro.here()):
+		if b.get_meta("name", "") == ProjectStore.name_of(ProjectStore.here()):
 			await tap(b)
 			break
 	await wait(6)
@@ -33,8 +33,8 @@ func run_ipad() -> void:
 		(
 			g.made != ""
 			and g.made_new
-			and g.vm.visible
-			and g.play_b.text == "Save"
+			and g.model_viewport.visible
+			and g.play_button.text == "Save"
 			and g.root().scene_file_path == g.made
 		),
 		[g.made, g.made_new, g.root().scene_file_path]

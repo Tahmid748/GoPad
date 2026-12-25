@@ -1,7 +1,7 @@
 @tool
 extends "res://addons/gopad/scene/scene_viewport_3d.gd"
-# Reshape: the level is dimmed and one part of an object stands in front of it.
-# Tap faces, edges or points to pick them, drag an arrow to change them. Dragging anywhere else looks around.
+## Viewport of the modeler. Shows one part of an object in front of the dimmed scene. Tap to select
+## faces, edges or points and drag the arrows to change them; dragging elsewhere orbits.
 
 const Shape := preload("res://addons/gopad/modeler/editable_mesh.gd")
 const Ops := preload("res://addons/gopad/modeler/mesh_operations.gd")
@@ -14,36 +14,36 @@ signal snapped(on: bool)
 signal other_wanted(part: Node)
 signal paint_wanted
 
-var object: Node3D  # the whole object, which may have several parts
+var object: Node3D  # The whole object, which may have several parts.
 var parts: Array[MeshInstance3D] = []
-var collider: CollisionShape3D  # follows the shape, if the object has just one
-var solids := []  # the parts it stands for
-var shape: Shape  # null while you still have to choose a part
-var kind := "face"  # what a tap picks: face, edge or point
-var kinds: PanelContainer  # the switch for it
-var picks := []  # face numbers, edges as Vector2i with the smaller point first, or point numbers
+var collider: CollisionShape3D  # Follows the shape, if the object has just one.
+var solids := []  # The parts it stands for.
+var shape: Shape  # Null while you still have to choose a part.
+var kind := "face"  # What a tap picks: face, edge or point.
+var kinds: PanelContainer  # The switch for it.
+var picks := []  # Face numbers, edges as Vector2i with the smaller point first, or point numbers.
 var tool := "pull"
-var cutting := false  # a swipe across the shape cuts it
-var sweeping := false  # picking many: a finger that slides over the shape picks all it touches
-var sweep := {}  # one such slide: add or take away, how far the finger is and how far we looked
-var slash := {}  # the swipe so far: from, to, what it would cut
-var drawing := false  # cutting along a line you draw, not with a swipe
-var trail := []  # its spots so far
-# a freehand line under the finger: its places on screen, and the triangles to find them with
+var cutting := false  # A swipe across the shape cuts it.
+var sweeping := false  # Picking many: a finger that slides over the shape picks all it touches.
+var sweep := {}  # One such slide: add or take away, how far the finger is and how far we looked.
+var slash := {}  # The swipe so far: from, to, what it would cut.
+var drawing := false  # Cutting along a line you draw, not with a swipe.
+var trail := []  # Its spots so far.
+## A freehand line under the finger: its places on screen, and the triangles to find them with.
 var stroke := {}
 var shade: ColorRect
-var coloring := false  # the color row is open
-var wheel := false  # and so is the full picker
+var coloring := false  # The color row is open.
+var wheel := false  # And so is the full picker.
 var wheel_box: PanelContainer
-var trying := {}  # a color being tried out: becomes one undo step once the finger rests
+var trying := {}  # A color being tried out: becomes one undo step once the finger rests.
 var rest := Timer.new()
-var shown: Mesh  # the mesh our shape belongs to
+var shown: Mesh  # The mesh our shape belongs to.
 var front: SubViewport
 var front_cam: Camera3D
 var lines := MeshInstance3D.new()
 var tapped := Vector2.ZERO
-var glide: Tween  # moves the camera back when arrows would leave the screen
-var finger: Variant = null  # where the dragging finger is, until the shape has caught up
+var glide: Tween  # Moves the camera back when arrows would leave the screen.
+var finger: Variant = null  # Where the dragging finger is, until the shape has caught up.
 
 
 func _init() -> void:
@@ -86,10 +86,7 @@ func _init() -> void:
 	changed.connect(show_wheel_box)
 
 
-# ---- Starting and stopping ----
-
-
-# Returns why it can't, or "".
+## Returns why it can't, or "".
 func start(n: Node, from: Control) -> String:
 	parts.clear()
 	var why := "There is no shape here to change"
@@ -132,8 +129,8 @@ func start(n: Node, from: Control) -> String:
 	shade.visible = not making or root.find_children("*", "MeshInstance3D", true, false).size() > 1
 	object = n
 	collider = Share.only_collider(n, root)
-	var keep := func(m): return m.is_visible_in_tree() and m.mesh
-	solids = Share.solid_parts(collider, list.filter(keep))
+	var is_editable := func(m): return m.is_visible_in_tree() and m.mesh
+	solids = Share.solid_parts(collider, list.filter(is_editable))
 	if parts.size() == 1:
 		open(parts[0])
 	else:
@@ -161,20 +158,20 @@ func show_kinds() -> void:
 	for c in kinds.get_children():
 		kinds.remove_child(c)
 		c.queue_free()
-	kinds.visible = shape != null  # below the drop-down, which stays while making
+	kinds.visible = shape != null  # Below the drop-down, which stays while making.
 	kinds.offset_top = (
 		(12 if UI.wide or not (making or UI.phone) else 76) * UI.S + UI.safe_edges(self)[1]
 	)
-	var e := UI.safe_edges(self)  # it shares the top row there
+	var e := UI.safe_edges(self)  # It shares the top row there.
 	var short: bool = UI.wide and making and size.x - e[0] - e[2] < 705 * UI.S
-	var convert := func(t):
+	var kind_button := func(t):
 		var b := UI.button(
 			"" if short else t[0], t[1], use_kind.bind(t[1]), "on" if kind == t[1] else ""
 		)
 		b.tooltip_text = t[0]
 		return b
 	kinds.add_child(
-		UI.row([["Faces", "face"], ["Edges", "edge"], ["Points", "point"]].map(convert))
+		UI.row([["Faces", "face"], ["Edges", "edge"], ["Points", "point"]].map(kind_button))
 	)
 	kinds.reset_size()
 
@@ -232,7 +229,7 @@ func stop() -> void:
 	lines.mesh = null
 
 
-# After undo or redo: the object may have another shape now, or be gone. False if it is gone.
+## After undo or redo: the object may have another shape now, or be gone. False if it is gone.
 func reload() -> bool:
 	if shape == null:
 		return parts.all(func(m): return is_instance_valid(m) and m.is_inside_tree())
@@ -245,7 +242,7 @@ func reload() -> bool:
 	open(sel, false)
 	if shape == null:
 		return false
-	# the same points still have the same numbers
+	# The same points still have the same numbers.
 	if kind == "face":
 		picks = was.filter(func(f): return f < shape.faces.size())
 	elif old.faces == shape.faces:
@@ -255,7 +252,7 @@ func reload() -> bool:
 	return true
 
 
-# Copies of the parts, drawn in front of the dimmed level.
+## Copies of the parts, drawn in front of the dimmed level.
 func stand_in(list: Array) -> void:
 	for c in front.get_children():
 		if c != front_cam and c != lines and not c.has_meta("stay"):
@@ -288,12 +285,12 @@ func redraw() -> void:
 	overlay.queue_redraw()
 
 
-# Face outlines and the tint on picked faces, nudged towards the camera so they sit on the surface.
+## Face outlines and the tint on picked faces, nudged towards the camera so they sit on the surface.
 func line_mesh() -> ArrayMesh:
 	var m := ArrayMesh.new()
 	var v := PackedVector3Array()
 	var t := PackedVector3Array()
-	var look: Material = shape.materials[shape.mats[0]]  # seen on light and dark shapes
+	var look: Material = shape.materials[shape.mats[0]]  # Seen on light and dark shapes.
 	var ink: Color = (
 		Color("26262b")
 		if look is BaseMaterial3D and look.albedo_color.get_luminance() > .5
@@ -327,9 +324,8 @@ func line_mesh() -> ArrayMesh:
 	return m
 
 
-# ---- Camera ----
 func aim() -> void:
-	super()  # keeps the nudge on the outlines small, or hidden ones show through
+	super()  # Keeps the nudge on the outlines small, or hidden ones show through.
 	front_cam.global_transform = cam.global_transform
 	front_cam.near = maxf(dist * .05, .001)
 
@@ -357,7 +353,7 @@ func look_at_it(n: Node = null) -> void:
 	aim()
 
 
-# If an arrow has no room on screen, step back until it does.
+## If an arrow has no room on screen, step back until it does.
 func make_room() -> void:
 	if arrows().is_empty() or fits():
 		return
@@ -367,7 +363,7 @@ func make_room() -> void:
 	aim()
 	if UI.phone:
 		into_gap(b)
-	# a phone has little room: rather a shorter arrow than a tiny object
+	# A phone has little room: rather a shorter arrow than a tiny object.
 	for i in 4 if UI.phone else 20:
 		if fits():
 			break
@@ -382,14 +378,16 @@ func make_room() -> void:
 	if glide:
 		glide.kill()
 	glide = create_tween()
-	var callback := func(t: float):
+	var move_camera := func(t: float):
 		target = was[0].lerp(to[0], t)
 		dist = lerpf(was[1], to[1], t)
 		aim()
-	glide.tween_method(callback, 0.0, 1.0, .2).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	glide.tween_method(move_camera, 0.0, 1.0, .2).set_ease(Tween.EASE_OUT).set_trans(
+		Tween.TRANS_CUBIC
+	)
 
 
-# arrows stay clear of a phone's buttons
+## Arrows stay clear of a phone's buttons.
 func in_view(p: Vector2) -> Vector2:
 	if not UI.phone:
 		return super(p)
@@ -449,13 +447,12 @@ func moved(id: int, p: Vector2) -> void:
 		overlay.queue_redraw()
 
 
-# ---- Picking ----
 func pick(p: Vector2) -> Node:
 	tapped = p
 	return null
 
 
-# no hold gesture here, but keep up with the finger, once per frame
+## No hold gesture here, but keep up with the finger, once per frame.
 func _process(_dt: float) -> void:
 	if finger != null:
 		var p: Vector2 = finger
@@ -488,7 +485,7 @@ func tap(p: Vector2) -> void:
 		return
 	else:
 		var x: Variant = face_at(p) if kind == "face" else near_at(p)
-		# another part of the object? work on that one
+		# Another part of the object? work on that one.
 		if x == null and making:
 			var h := hit(p)
 			if h and h.node != sel and h.node is MeshInstance3D:
@@ -496,14 +493,14 @@ func tap(p: Vector2) -> void:
 				return
 		if kind != "face":
 			cutting = false
-		# a miss lets go, but not while picking many
+		# A miss lets go, but not while picking many.
 		if x == null:
 			picks = picks if sweeping else []
 		elif x in picks:
 			picks.erase(x)
 		else:
 			picks.append(x)
-		# one point can't turn or grow
+		# One point can't turn or grow.
 		if kind == "point" and picks.size() < 2:
 			tool = "move"
 		redraw()
@@ -522,7 +519,7 @@ func face_at(p: Vector2) -> Variant:
 	return of[int(h.x) * 3] if h.x >= 0 else null
 
 
-# The edge or point closest to the finger that isn't hidden behind the shape, or null.
+## The edge or point closest to the finger that isn't hidden behind the shape, or null.
 func near_at(p: Vector2) -> Variant:
 	var x: Transform3D = sel.global_transform
 	var found := []
@@ -558,7 +555,7 @@ func near_at(p: Vector2) -> Variant:
 	return null
 
 
-# The nearest triangle facing you, as (its number, distance). (-1, INF) if there is none.
+## The nearest triangle facing you, as (its number, distance). (-1, INF) if there is none.
 func ray(p: Vector2, m: Node3D, v: PackedVector3Array) -> Vector2:
 	var out := Vector2(-1, INF)
 	var x := m.global_transform
@@ -582,10 +579,8 @@ func use_tool(t: String) -> void:
 	changed.emit()
 
 
-# ---- Arrows ----
-
-
-# name -> {at: on screen, free: where it would be on an endless screen, axis: direction in the shape, pull: screen distance for one metre}
+## name -> {at: on screen, free: where it would be on an endless screen, axis: direction in the
+## shape, pull: screen distance for one metre}
 func arrows() -> Dictionary:
 	if not has_sel() or shape == null or picks.is_empty() or cutting or sweeping:
 		return {}
@@ -603,7 +598,7 @@ func arrows() -> Dictionary:
 		"turn", "size":
 			var free := at + (Vector2(100, 0) if tool == "turn" else Vector2(72, 72)) * UI.S
 			return {tool: {"at": in_view(free), "free": free, "axis": n, "pull": Vector2.RIGHT}}
-		# on the edge that is easiest to push, nearest the bottom of the screen
+		# On the edge that is easiest to push, nearest the bottom of the screen.
 		"shrink":
 			var best := -INF
 			for e: Array in Ops.rim(shape, moving()):
@@ -623,7 +618,7 @@ func arrows() -> Dictionary:
 	var dirs := {"out": n}
 	if kind != "face":
 		dirs = {"up": Vector3.UP, "side": Vector3.RIGHT, "depth": Vector3.BACK}
-		# no face can grow that way
+		# No face can grow that way.
 		if kind == "edge" and tool == "pull":
 			for k: String in dirs.keys():
 				if picks.all(func(e): return Ops.along(shape, e, dirs[k])):
@@ -636,7 +631,7 @@ func arrows() -> Dictionary:
 	for k: String in dirs:
 		var axis: Vector3 = dirs[k]
 		var pull := on_screen(axis, mid)
-		# it points at you or away: use a slanted arrow instead
+		# It points at you or away: use a slanted arrow instead.
 		if pull.length() < scale * .3:
 			pull = (
 				Vector2(-.7, .7)
@@ -665,15 +660,15 @@ func px_per_metre(p: Vector3) -> float:
 	)
 
 
-# How far one metre along an axis goes on screen at this spot, leaving out perspective.
+## How far one metre along an axis goes on screen at this spot, leaving out perspective.
 func on_screen(axis: Vector3, p: Vector3) -> Vector2:
 	var world: Vector3 = (sel.global_basis * axis).normalized()
 	return Vector2(world.dot(cam.global_basis.x), -world.dot(cam.global_basis.y)) * px_per_metre(p)
 
 
-# Pull and Shrink treat separate groups of faces on their own; the arrow belongs to the first.
+## Pull and Shrink treat separate groups of faces on their own; the arrow belongs to the first.
 func moving() -> Array:
-	# face numbers stay the same during a drag
+	# Face numbers stay the same during a drag.
 	if ed.has("group"):
 		return ed.group
 	return Ops.groups(shape, picks)[0] if kind == "face" and tool in ["pull", "shrink"] else picks
@@ -687,7 +682,7 @@ func core(s: Shape) -> Vector3:
 	return Ops.middle(s, moving()) if kind == "face" else Ops.mean(s, corners())
 
 
-# The points that move when what you picked moves.
+## The points that move when what you picked moves.
 func corners() -> Array:
 	if kind == "face":
 		return Ops.points_of(shape, picks)
@@ -700,11 +695,11 @@ func corners() -> Array:
 	return out.keys()
 
 
-# the faces around picked edges or points
+## The faces around picked edges or points.
 func touching() -> Array:
 	var who := corners()
-	var keep_2 := func(f): return who.any(func(p): return p in shape.faces[f])
-	return range(shape.faces.size()).filter(keep_2)
+	var touches_selection := func(f): return who.any(func(p): return p in shape.faces[f])
+	return range(shape.faces.size()).filter(touches_selection)
 
 
 func handles() -> Dictionary:
@@ -715,9 +710,9 @@ func handles() -> Dictionary:
 	return out
 
 
-# ---- Changing ----
 func state(n: Node) -> Dictionary:
-	var out := {"mesh": n.mesh}  # the mesh must come first: it decides how many materials there are
+	# The mesh must come first: it decides how many materials there are.
+	var out := {"mesh": n.mesh}
 	for i in n.mesh.get_surface_count():
 		out["surface_material_override/%d" % i] = n.get_surface_override_material(i)
 	return out
@@ -735,7 +730,8 @@ func start_edit(p: Vector2, mode: String) -> void:
 	ed.who = corners()
 	ed.mid = core(shape)
 	ed.amount = 0.0
-	ed.long = (sel.global_basis * ed.axis).length()  # metres in the level for one unit in the shape
+	# Metres in the level for one unit in the shape.
+	ed.long = (sel.global_basis * ed.axis).length()
 	one.word = {"size": "Resize"}.get(tool, tool.capitalize())
 
 
@@ -791,7 +787,7 @@ func follow(p: Vector2) -> void:
 					next = Ops.resize(ed.base, ed.who, ed.mid, 1 + amount)
 				_:
 					next = Ops.shift(ed.base, ed.who, ed.axis * amount)
-			# no room: stay at the last good shape
+			# No room: stay at the last good shape.
 			if next == null or not next.problems().is_empty():
 				tip = ed.tip
 			else:
@@ -805,12 +801,12 @@ func follow(p: Vector2) -> void:
 	overlay.queue_redraw()
 
 
-# Small things need smaller steps.
+## Small things need smaller steps.
 func step() -> float:
 	return .1 if bounds(sel).get_longest_axis_size() >= .5 else .02
 
 
-# A change made with one tap.
+## A change made with one tap.
 func begin(mode: String) -> void:
 	keep_color()
 	super(mode)
@@ -877,7 +873,7 @@ func export() -> void:
 	refused.emit("Couldn't export it" if f == "" else "Exported to " + f.trim_prefix("res://"))
 
 
-# The collision for the shape as it is now, or null to leave it alone.
+## The collision for the shape as it is now, or null to leave it alone.
 func new_solid() -> Shape3D:
 	return Share.solid(collider, solids) if is_instance_valid(collider) and sel in solids else null
 
@@ -931,7 +927,7 @@ func show_wheel_box() -> void:
 	fit_wheel()
 
 
-# it scrolls when the screen is short
+## It scrolls when the screen is short.
 func fit_wheel() -> void:
 	var s: Control = wheel_box.get_child(0)
 	s.custom_minimum_size.y = minf(
@@ -942,7 +938,7 @@ func fit_wheel() -> void:
 	wheel_box.reset_size()
 
 
-# shows at once, while the finger is still moving
+## Shows at once, while the finger is still moving.
 func try_color(c: Color) -> void:
 	if shape == null or picks.is_empty():
 		return
@@ -970,7 +966,7 @@ func paint_faces(c: Color) -> void:
 	apply("Color", Ops.color(shape, picks, c))
 
 
-# the new mesh carries its own materials
+## The new mesh carries its own materials.
 func put(m: ArrayMesh) -> void:
 	sel.mesh = m
 	shown = m
@@ -1008,7 +1004,6 @@ func stop_one(cancel: bool) -> void:
 		make_room()
 
 
-# ---- Picking many ----
 func set_sweeping(on: bool) -> void:
 	keep_color()
 	sweeping = on
@@ -1022,7 +1017,7 @@ func set_sweeping(on: bool) -> void:
 	changed.emit()
 
 
-# starting on something picked takes away instead
+## Starting on something picked takes away instead.
 func begin_sweep(p: Vector2) -> void:
 	sweep = {"before": picks.duplicate(), "at": p, "to": p, "first": true, "add": true}
 	var v := PackedVector3Array()
@@ -1038,7 +1033,7 @@ func begin_sweep(p: Vector2) -> void:
 			sweep.of = of
 
 
-# look under the whole way the finger went, a bit each frame
+## Look under the whole way the finger went, a bit each frame.
 func go_on() -> void:
 	if not has_sel() or shape == null or (sweep.at == sweep.to and not sweep.first):
 		return
@@ -1121,7 +1116,6 @@ func pick_more(how: String) -> void:
 	changed.emit()
 
 
-# ---- Cutting ----
 func set_cutting(on: bool) -> void:
 	keep_color()
 	cutting = on
@@ -1137,7 +1131,8 @@ func set_cutting(on: bool) -> void:
 	changed.emit()
 
 
-# Picked points are joined; picked edges are cut through their middles, and the new points are picked so they can be moved right away.
+## Picked points are joined; picked edges are cut through their middles, and the new points are
+## picked so they can be moved right away.
 func cut_picked() -> void:
 	if kind == "point":
 		var next := Ops.connect_points(shape, picks)
@@ -1167,7 +1162,7 @@ func add_points() -> void:
 	new_points(Ops.add_points(shape, picks), "Add points to")
 
 
-# got: the shape, its new points
+## got: the shape, its new points
 func new_points(got: Array, word: String) -> void:
 	apply(word, got[0])
 	if shape == got[0]:
@@ -1180,7 +1175,7 @@ func new_points(got: Array, word: String) -> void:
 		changed.emit()
 
 
-# Starting on the shape or right beside it cuts; starting further away still looks around.
+## Starting on the shape or right beside it cuts; starting further away still looks around.
 func by_shape(p: Vector2) -> bool:
 	if shape == null:
 		return false
@@ -1225,7 +1220,8 @@ func plan_cut() -> void:
 	tip_at = in_view(slash.to - Vector2(0, 34) * UI.S)
 
 
-# Straight into the face the swipe crosses most. Corners near its ends catch it; with Snap on it lines up with the shape and the grid.
+## Straight into the face the swipe crosses most. Corners near its ends catch it; with Snap on it
+## lines up with the shape and the grid.
 func cut_plane() -> Variant:
 	tip = ""
 	var seen := {}
@@ -1277,7 +1273,7 @@ func cut_plane() -> Variant:
 	return Plane(away, off)
 
 
-# the corner within a finger's reach, or -1
+## The corner within a finger's reach, or -1.
 func catch(p: Vector3, c: PackedInt32Array, reach := 26 * UI.S) -> int:
 	var x: Transform3D = sel.global_transform
 	var at := cam.unproject_position(x * p)
@@ -1305,18 +1301,17 @@ func end_cut(cancel: bool) -> void:
 	var had := shape.faces.size()
 	var was := picks.duplicate()
 	apply("Cut", got.shape)
-	# both halves stay picked
+	# Both halves stay picked.
 	if shape == got.shape and was:
 		picks = was + range(had, shape.faces.size())
 		redraw()
 		changed.emit()
 
 
-# ---- Cutting along a line you draw ----
 func set_drawing(on: bool) -> void:
 	drawing = on
 	trail = []
-	# a drawn line may go anywhere
+	# A drawn line may go anywhere.
 	if on:
 		picks = []
 	redraw()
@@ -1332,7 +1327,7 @@ func take_back() -> bool:
 	return true
 
 
-# Where a finger meets the shape: [face, place in the shape], or null.
+## Where a finger meets the shape: [face, place in the shape], or null.
 func place(p: Vector2) -> Variant:
 	if not has_sel() or shape == null:
 		return null
@@ -1360,7 +1355,7 @@ func place_in(p: Vector2, v: PackedVector3Array, of: PackedInt32Array) -> Varian
 	)
 
 
-# The same as a spot for the cut. Corners and edges catch it; with Snap on, the grid does too.
+## The same as a spot for the cut. Corners and edges catch it; with Snap on, the grid does too.
 func spot_of(got: Array, reach: float, grid: bool) -> Dictionary:
 	var f: int = got[0]
 	var at: Vector3 = got[1]
@@ -1397,7 +1392,7 @@ func spot_of(got: Array, reach: float, grid: bool) -> Dictionary:
 	if grid and n.abs()[n.abs().max_axis_index()] > .999:
 		var to := on_grid(at)
 		to -= n * n.dot(to - at)
-		# the grid may put it right on an edge
+		# The grid may put it right on an edge.
 		for k in c.size():
 			var a := shape.points[c[k]]
 			var b := shape.points[c[(k + 1) % c.size()]]
@@ -1415,7 +1410,7 @@ func spot_of(got: Array, reach: float, grid: bool) -> Dictionary:
 	return Knife.on_face(f, at)
 
 
-# counted from the middle, like the swipe
+## Counted from the middle, like the swipe.
 func on_grid(p: Vector3) -> Vector3:
 	var mid := shape.size_box().get_center()
 	var out := p
@@ -1430,7 +1425,7 @@ func add_spot(p: Vector2) -> void:
 		finish_cut(true)
 		return
 	var got: Variant = place(p)
-	# just beside it still counts
+	# Just beside it still counts.
 	for i in 8:
 		if got == null:
 			got = place(p + Vector2.from_angle(i * PI / 4) * 14 * UI.S)
@@ -1458,7 +1453,8 @@ func spot_on_screen(s: Dictionary) -> Vector2:
 	return cam.unproject_position(sel.global_transform * s.at)
 
 
-# A freehand line: only the places where it bends are kept. Coming back to where it began closes it.
+## A freehand line: only the places where it bends are kept. Coming back to where it began closes
+## it.
 func end_stroke(cancel: bool) -> void:
 	var line: PackedVector2Array = stroke.line
 	stroke = {}
@@ -1526,7 +1522,7 @@ func finish_cut(closed := false, was: Variant = null) -> void:
 	var got: Array = Knife.cut(shape, trail, closed)
 	if got[0] == null or not got[0].problems().is_empty():
 		refused.emit(got[1] if got[0] == null else "That would break the shape")
-		# a freehand line goes as it came
+		# A freehand line goes as it came.
 		if was != null:
 			trail = was
 		overlay.queue_redraw()
@@ -1542,7 +1538,7 @@ func finish_cut(closed := false, was: Variant = null) -> void:
 		tool = "pull"
 		show_kinds()
 	apply("Cut", got[0])
-	# the new face is ready to pull
+	# The new face is ready to pull.
 	if alone and shape == got[0]:
 		picks = [f]
 		redraw()
@@ -1576,7 +1572,6 @@ func draw_trail() -> void:
 		dot(trail[i].at, 9 if i == 0 and trail.size() > 2 else 6, UI.INK if i == 0 else UI.ACCENT)
 
 
-# ---- Drawing ----
 func marks() -> Array:
 	return []
 
@@ -1584,7 +1579,7 @@ func marks() -> Array:
 func paint() -> void:
 	if not has_sel() or shape == null:
 		return
-	# dots to aim for, on the side facing you
+	# Dots to aim for, on the side facing you.
 	if kind == "point" and shape.points.size() < 1500:
 		var seen := {}
 		var eye: Vector3 = sel.global_transform.affine_inverse() * cam.global_position

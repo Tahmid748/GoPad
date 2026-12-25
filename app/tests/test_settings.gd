@@ -114,7 +114,7 @@ func run_ipad() -> void:
 	var r: Node = g.root()
 	await make_files()
 	# The node list
-	await tap(g.add_b)
+	await tap(g.add_button)
 	await wait(8)
 	await shot("s_list")
 	var l: Node = g.sheet.find_children("*", "ScrollContainer", true, false)[0].get_parent()

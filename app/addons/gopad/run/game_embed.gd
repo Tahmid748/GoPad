@@ -1,6 +1,6 @@
 @tool
 extends Control
-# Holds Godot's own embedded-game panel, borrowed from its Game tab, so the running game appears here.
+## Shows the running game inside the shell, using the embedded window of Godot's Game workspace.
 
 var panel: Control
 var home: Node
@@ -9,7 +9,7 @@ var single := false
 
 
 func _init() -> void:
-	mouse_filter = MOUSE_FILTER_IGNORE  # only the game window itself should show
+	mouse_filter = MOUSE_FILTER_IGNORE  # Only the game window itself should show.
 	modulate.a = 0
 	hide()
 
@@ -21,13 +21,13 @@ func take() -> bool:
 	var views := base.find_children("*", "GameView", true, false)
 	var found := base.find_children("*", "EmbeddedProcess", true, false)
 	if views.is_empty() or found.is_empty():
-		# on a phone they run in GoPad itself
+		# On a phone they run in GoPad itself.
 		if not OS.has_feature("ios") and not OS.has_feature("android"):
 			push_warning(
 				"GoPad Engine: this Godot can't embed games, so they open in their own window."
 			)
 		return false
-	# 4.8 has a toggle button for this, older versions a menu item
+	# 4.8 has a toggle button for this, older versions a menu item.
 	for b: Button in views[0].find_children("*", "Button", true, false):
 		if (
 			b.toggle_mode
@@ -45,7 +45,7 @@ func take() -> bool:
 	home = panel.get_parent()
 	place = panel.get_index()
 	home.remove_child(panel)
-	var t := Theme.new()  # no focus border, so the game fills the screen
+	var t := Theme.new()  # No focus border, so the game fills the screen.
 	t.set_stylebox("FocusViewport", "EditorStyles", StyleBoxEmpty.new())
 	theme = t
 	add_child(panel)
@@ -55,7 +55,7 @@ func take() -> bool:
 	return true
 
 
-# Embedded, not floating, stretched to fill.
+## Embedded, not floating, stretched to fill.
 func set_options(m: PopupMenu) -> void:
 	for i in m.item_count:
 		var t := m.get_item_text(i)
@@ -70,7 +70,8 @@ func set_options(m: PopupMenu) -> void:
 			m.id_pressed.emit(m.get_item_id(i))
 
 
-# Godot can't embed in single-window mode. Lift it only while a game runs; the user's setting stays as it is.
+## Godot can't embed in single-window mode. Lift it only while a game runs; the user's setting stays
+## as it is.
 func before_play() -> void:
 	if get_tree().root.gui_embed_subwindows:
 		single = true

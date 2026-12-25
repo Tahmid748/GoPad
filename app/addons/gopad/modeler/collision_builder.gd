@@ -1,21 +1,21 @@
 @tool
 extends RefCounted
-# Makes collision from what you see. The same choices as Godot's Mesh > Create Collision Shape, and it works on whole objects too.
+## Builds collision shapes from visible meshes. Offers the same choices as Godot's Mesh > Create
+## Collision Shape, and also works on objects made of several parts.
 
-# on a shape: which kind made it, "+" at the end for one for each part, or OWN
+## On a shape: which kind made it, "+" at the end for one for each part, or OWN.
 const KIND := "gopad_solid"
-const FROM := "gopad_from"  # on a shape in a shared body: the part it was made for
-const OWN := "own"  # the person changed it by hand, so nothing else may
-const MANY := 300000  # points; splitting more than this takes too long
+const FROM := "gopad_from"  # On a shape in a shared body: the part it was made for.
+const OWN := "own"  # The person changed it by hand, so nothing else may.
+const MANY := 300000  # points; splitting more than this takes too long.
 
 
-# ---- What goes where ----
-# can this level change it?
+## Can this level change it?
 static func theirs(n: Node, root: Node) -> bool:
 	return n == root or n.owner == root
 
 
-# What is seen in n, except parts that already have a body of their own.
+## What is seen in n, except parts that already have a body of their own.
 static func parts(n: Node3D) -> Array:
 	var out := []
 	var todo: Array[Node] = [n]
@@ -30,11 +30,12 @@ static func parts(n: Node3D) -> Array:
 
 
 static func shapes_in(b: Node) -> Array:
-	var keep := func(c): return c is CollisionShape3D or c is CollisionPolygon3D
-	return b.get_children().filter(keep) if b else []
+	var is_shape := func(c): return c is CollisionShape3D or c is CollisionPolygon3D
+	return b.get_children().filter(is_shape) if b else []
 
 
-# The body this belongs to: itself, the one around it, or one made for it earlier. Null if there is none.
+## The body this belongs to: itself, the one around it, or one made for it earlier. Null if there is
+## none.
 static func body_of(n: Node3D, root: Node) -> CollisionObject3D:
 	var up: Node = n
 	while up and up != root.get_parent():
@@ -49,16 +50,16 @@ static func body_of(n: Node3D, root: Node) -> CollisionObject3D:
 
 
 static func made_body(b: Node, n: Node) -> bool:
-	var matches := func(c): return c is CollisionShape3D or c is CollisionPolygon3D
+	var is_shape := func(c): return c is CollisionShape3D or c is CollisionPolygon3D
 	return (
 		b != null
 		and b.get_parent() == n
 		and b.get_script() == null
-		and b.get_children().all(matches)
+		and b.get_children().all(is_shape)
 	)
 
 
-# The shapes that stand for n. In a body with other parts, only the ones made for n.
+## The shapes that stand for n. In a body with other parts, only the ones made for n.
 static func shapes_of(n: Node3D, b: CollisionObject3D) -> Array:
 	if b == null:
 		return []
@@ -72,7 +73,7 @@ static func shapes_of(n: Node3D, b: CollisionObject3D) -> Array:
 	return all.filter(func(s): return s.get_meta(FROM, "") == path)
 
 
-# "" if they don't agree
+## "" if they don't agree
 static func kind_of(all: Array) -> String:
 	if all.is_empty():
 		return ""
@@ -95,12 +96,11 @@ static func why_not(n: Node3D, root: Node) -> String:
 	return ""
 
 
-# ---- Making the shapes ----
 static func turned(t: Transform3D) -> Transform3D:
 	return Transform3D(Basis(t.basis.get_rotation_quaternion()), t.origin)
 
 
-# Shapes for n, placed inside base (where the body is in the level). Each is [shape, transform].
+## Shapes for n, placed inside base (where the body is in the level). Each is [shape, transform].
 static func build(kind: String, each: bool, n: Node3D, base: Transform3D) -> Array:
 	var meshes := parts(n)
 	var out := []
@@ -149,7 +149,7 @@ static func make(kind: String, tris: PackedVector3Array) -> Array:
 			o.height = maxf(s[a], r * 2)
 			o.radius = r
 			return [[o, at * lie(a)]]
-		# stands along the side that differs from the other two
+		# Stands along the side that differs from the other two.
 		"Cylinder":
 			var a := Vector3.AXIS_Y
 			var off := func(i): return absf(s[(i + 1) % 3] - s[(i + 2) % 3])
@@ -219,8 +219,8 @@ static func node_for(s: Array, kind: String, from := "") -> CollisionShape3D:
 	return c
 
 
-# ---- When the object changes later ----
-# The new shape and place of a single shape, or {} to leave it alone. meshes: the parts it stands for.
+## The new shape and place of a single shape, or {} to leave it alone. meshes: the parts it stands
+## for.
 static func again(c: CollisionShape3D, meshes: Array) -> Dictionary:
 	var kind: String = c.get_meta(KIND, "")
 	var b := c.get_parent() as Node3D

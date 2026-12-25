@@ -1,7 +1,7 @@
 @tool
 extends "res://addons/gopad/scene/editors/node_editor.gd"
-# Animate: a timeline under the level. Turn on Record, move the red marker, then move things.
-# What you see at the marker is only a preview: the level's own values come back before every save, undo and Play.
+## Timeline editor for [AnimationPlayer], docked under the viewport. The pose shown at the playhead
+## is a preview: scene values are restored before every save, undo and run.
 
 const Pose := preload("res://addons/gopad/animation/animation_pose.gd")
 const Line := preload("res://addons/gopad/animation/animation_timeline.gd")
@@ -24,8 +24,8 @@ var time := 0.0
 var recording := false
 var playing := false
 var way := 1.0  # -1 on the way back
-var key := {}  # the chosen dot: {path, type, t}
-var picked := {}  # the chosen row: {path, type}
+var key := {}  # The chosen dot: {path, type, t}
+var picked := {}  # The chosen row: {path, type}
 var clip := {}
 var dock_p := PanelContainer.new()
 var head := HBoxContainer.new()
@@ -109,7 +109,6 @@ func fit() -> void:
 	line.fit()
 
 
-# ---- The animation ----
 func anim() -> Animation:
 	return node.get_animation(cur) if cur != "" and node.has_animation(cur) else null
 
@@ -124,8 +123,8 @@ func rows() -> Array:
 
 
 func names() -> Array:
-	var keep := func(n): return n.get_file() != "RESET"
-	return Array(node.get_animation_list()).map(func(n): return String(n)).filter(keep)
+	var is_playable := func(n): return n.get_file() != "RESET"
+	return Array(node.get_animation_list()).map(func(n): return String(n)).filter(is_playable)
 
 
 func first_name() -> String:
@@ -137,7 +136,8 @@ static func lib_of(n: String) -> String:
 	return n.get_slice("/", 0) if "/" in n else ""
 
 
-# One step in the history. change gets a copy of the library to work on, sets is [[node, property, value]].
+## One step in the history. change gets a copy of the library to work on, sets is [[node, property,
+## value]].
 func act(
 	what: String, lib: String, change: Callable, sets := [], merge := false, more := Callable()
 ) -> void:
@@ -166,7 +166,7 @@ func act(
 	show_pose()
 
 
-# The usual case: change the open animation.
+## The usual case: change the open animation.
 func alter(what: String, change: Callable, merge := false, sets := [], more := Callable()) -> void:
 	var a := anim()
 	if a == null:
@@ -254,7 +254,8 @@ func rename_anim(t: String) -> String:
 		return ""
 	if node.has_animation(full):
 		return "That name is taken"
-	# Godot's own rename also follows autoplay, blends and "next", so it has to happen while the library is in use.
+	# Godot's own rename also follows autoplay, blends and "next", so it has to happen while the
+	# library is in use.
 	pose.rest()
 	playing = false
 	var ur: EditorUndoRedoManager = shell.ur()
@@ -295,7 +296,6 @@ func set_auto(on: bool) -> void:
 	act("Play when the game starts", "", Callable(), [[node, "autoplay", cur if on else ""]])
 
 
-# ---- Moving through time ----
 func show_pose() -> void:
 	if shut or not is_instance_valid(node) or shell.view().one.get("kind") == "edit":
 		return
@@ -305,8 +305,8 @@ func show_pose() -> void:
 	else:
 		pose.rest()
 	line.queue_redraw()
-	shell.v3.overlay.queue_redraw()
-	shell.v2.overlay.queue_redraw()
+	shell.viewport_3d.overlay.queue_redraw()
+	shell.viewport_2d.overlay.queue_redraw()
 	shell.settings.refresh()
 
 
@@ -378,7 +378,6 @@ func sounds(a: Animation, t0: float, t1: float) -> void:
 					speaker.play()
 
 
-# ---- Rows and dots ----
 func is_row(r: Dictionary) -> bool:
 	return not picked.is_empty() and picked.path == r.path and picked.type == r.type
 
@@ -417,7 +416,6 @@ func the_row() -> Dictionary:
 	return {}
 
 
-# its place in the row, or -1
 func the_key() -> int:
 	var r := the_row()
 	if r and key:
@@ -559,8 +557,8 @@ func retarget(n: Node) -> void:
 	alter("Use for " + n.name, func(a): a.track_set_path(r.i, p))
 
 
-# ---- Adding keys ----
-# Something changed in the level or in Settings. If it belongs in the animation, swap that change for a key.
+## Something changed in the level or in Settings. If it belongs in the animation, swap that change
+## for a key.
 func edited(n: Node, props: Array) -> void:
 	if (
 		shut
@@ -571,7 +569,6 @@ func edited(n: Node, props: Array) -> void:
 		or not n.is_inside_tree()
 	):
 		return
-	# an ordinary change to the level
 	if not recording and not pose.shown(n, props):
 		return
 	var h: UndoRedo = shell.hist()
@@ -579,7 +576,7 @@ func edited(n: Node, props: Array) -> void:
 		return
 	playing = false
 	time = snappedf(time, .001)
-	# pinned to another place on the screen
+	# Pinned to another place on the screen.
 	var smooth: bool = not ("transform" in props or "offset_left" in props)
 	var fixed := props.any(func(p): return p.begins_with("anchor_"))
 	var list := props if fixed else plain(n, props)
@@ -655,7 +652,7 @@ static func value(n: Node, prop: String) -> Variant:
 
 
 static func keyable(n: Node, prop: String) -> bool:
-	var matches := func(x): return prop.begins_with(x)
+	var is_in_group := func(x): return prop.begins_with(x)
 	if (
 		(
 			prop
@@ -682,7 +679,7 @@ static func keyable(n: Node, prop: String) -> bool:
 				"layout_",
 				"auto_translate"
 			]
-			. any(matches)
+			. any(is_in_group)
 		)
 	):
 		return false
@@ -710,7 +707,8 @@ static func keyable(n: Node, prop: String) -> bool:
 	)
 
 
-# A color on a 3D object lives in its material. The object needs a material of its own, or others would change along.
+## A color on a 3D object lives in its material. The object needs a material of its own, or others
+## would change along.
 func color_key(n: MeshInstance3D, p: String, c: Color, sets: Array) -> Array:
 	var m: BaseMaterial3D = n.get(p) if n.get(p) is BaseMaterial3D else null
 	var here: String = shell.root().scene_file_path + "::"
@@ -726,7 +724,7 @@ func color_key(n: MeshInstance3D, p: String, c: Color, sets: Array) -> Array:
 	return [n, p + ":albedo_color", c, m.albedo_color]
 
 
-# keys is [[node, property, value, the level's own value]]
+## Keys is [[node, property, value, the level's own value]]
 func put(keys: Array, sets := [], merge := false) -> void:
 	var b: Animation = anim().duplicate()
 	var said_n := []
@@ -773,14 +771,14 @@ func put_one(a: Animation, n: Node, prop: String, v: Variant, was: Variant) -> D
 		r = pose.row(a, i)
 		if typeof(v) in [TYPE_BOOL, TYPE_STRING, TYPE_OBJECT]:
 			a.value_track_set_update_mode(i, Animation.UPDATE_DISCRETE)
-		# it starts from where it is in the level
+		# It starts from where it is in the level.
 		if time > .001:
 			a.track_insert_key(i, 0, was, 1.0 if steps(a, r) else -2.0)
 	if r.prop == "quaternion" and v is Vector3:
 		v = Basis.from_euler(v).get_rotation_quaternion()
 	elif r.prop == "rotation_degrees" and prop == "rotation":
 		v = v * (180.0 / PI)
-	var e := 1.0 if steps(a, r) else -2.0  # move like the dot before it
+	var e := 1.0 if steps(a, r) else -2.0  # Move like the dot before it.
 	var before := a.track_find_key(r.i, time, Animation.FIND_MODE_NEAREST)
 	if before >= 0:
 		e = a.track_get_key_transition(r.i, before)
@@ -808,7 +806,7 @@ func add_color(n: Node) -> void:
 	put([k], sets)
 
 
-# [text, icon, what it does]
+## [text, icon, what it does]
 func common(n: Node) -> Array:
 	var out := []
 	for p in [
@@ -839,7 +837,7 @@ func event_key(type: int, path: String, what: String, v: Variant, more := Callab
 	for r in pose.rows:
 		if is_row(r):
 			i = r.i
-	var callback := func(a):
+	var insert_key := func(a):
 		var to := i
 		if to < 0:
 			to = a.add_track(type)
@@ -848,7 +846,7 @@ func event_key(type: int, path: String, what: String, v: Variant, more := Callab
 			a.audio_track_insert_key(to, time, v)
 		else:
 			a.track_insert_key(to, time, v)
-	alter(what, callback, false, [], more)
+	alter(what, insert_key, false, [], more)
 
 
 func add_call(n: Node, method: String) -> void:
@@ -897,7 +895,6 @@ func add_sound(f: String) -> void:
 	)
 
 
-# ---- The interface ----
 func refresh() -> void:
 	if shut:
 		return
@@ -920,7 +917,7 @@ func refresh() -> void:
 	var s: Control = shell.settings
 	if s.visible and is_instance_valid(shell.sel) and s.node != shell.sel:
 		s.show_node(shell.sel)
-	show_pose.call_deferred()  # after edited() has seen what the person did
+	show_pose.call_deferred()  # After edited() has seen what the person did.
 
 
 func sheet(page: String, a: Variant = null) -> void:
@@ -1143,7 +1140,6 @@ func said_key(a: Animation, r: Dictionary, k: int) -> String:
 	return r.title
 
 
-# nothing here yet: lead straight in
 func empty(done: Button) -> void:
 	for x in [UI.label("  Animate", 18, UI.INK, true), UI.gap(), done]:
 		head.add_child(x)

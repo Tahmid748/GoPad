@@ -8,8 +8,13 @@ func p2(p: Vector2) -> Vector2:
 
 
 func face_to(d: Vector3) -> int:
-	for i in g.vm.shape.faces.size():
-		if (g.vm.sel.global_basis * g.vm.shape.normal(i)).normalized().dot(d) > .98:
+	for i in g.model_viewport.shape.faces.size():
+		if (
+			(g.model_viewport.sel.global_basis * g.model_viewport.shape.normal(i)).normalized().dot(
+				d
+			)
+			> .98
+		):
 			return i
 	return -1
 
@@ -19,17 +24,21 @@ func settle() -> void:
 
 
 func on_face(i: int) -> Vector2:
-	return p2(g.vm.cam.unproject_position(g.vm.sel.global_transform * g.vm.shape.center(i)))
+	return p2(
+		g.model_viewport.cam.unproject_position(
+			g.model_viewport.sel.global_transform * g.model_viewport.shape.center(i)
+		)
+	)
 
 
 func pull(k: String, metres: float) -> void:
 	await settle()
-	var a: Dictionary = g.vm.arrows()[k]
+	var a: Dictionary = g.model_viewport.arrows()[k]
 	await drag(p2(a.at), p2(a.at + a.pull * metres))
 
 
 func tall() -> float:
-	return g.vm.sel.mesh.get_aabb().size.y
+	return g.model_viewport.sel.mesh.get_aabb().size.y
 
 
 func run(shell: Control) -> void:
@@ -61,14 +70,14 @@ func run(shell: Control) -> void:
 	)
 	var r: Node = g.root()
 	var tag := "ipad_model_" if g.frame else "model_"
-	g.add_at = g.v3.cam.unproject_position(Vector3(4, 0, 3))
+	g.add_at = g.viewport_3d.cam.unproject_position(Vector3(4, 0, 3))
 	g.add_object("res://objects/cube.tscn")
 	await wait()
 	var c: Node3D = g.sel
 	var m: MeshInstance3D = c.get_node("Main")
 	var first := m.mesh
 	var paint: Material = m.get_active_material(0)
-	var v: Control = g.vm
+	var v: Control = g.model_viewport
 	await shot(tag + "1_level")
 	await hit_b(find("Reshape", g.bar))
 	await wait(5)
@@ -76,10 +85,10 @@ func run(shell: Control) -> void:
 		"Reshape opens",
 		(
 			v.visible
-			and not g.v3.visible
+			and not g.viewport_3d.visible
 			and v.shape
 			and v.shape.faces.size() == 6
-			and not g.add_b.is_visible_in_tree()
+			and not g.add_button.is_visible_in_tree()
 		)
 	)
 	ok("opening changes nothing", m.mesh == first)
@@ -197,11 +206,11 @@ func run(shell: Control) -> void:
 	ok(
 		"Done returns to the level",
 		(
-			g.v3.visible
+			g.viewport_3d.visible
 			and not v.visible
 			and g.sel == c
 			and m.mesh == done
-			and g.add_b.is_visible_in_tree()
+			and g.add_button.is_visible_in_tree()
 		)
 	)
 	await shot(tag + "7_done")
@@ -263,8 +272,8 @@ func run(shell: Control) -> void:
 	await wait()
 	ok(
 		"scripted objects are refused",
-		not v.visible and g.toast_l.visible,
-		g.toast_l.get_child(0).get_child(0).text
+		not v.visible and g.toast_panel.visible,
+		g.toast_panel.get_child(0).get_child(0).text
 	)
 	g.select(c)
 	g.reshape()
@@ -277,7 +286,7 @@ func run(shell: Control) -> void:
 	await wait()
 	ok(
 		"undoing the object itself leaves Reshape",
-		not c.is_inside_tree() and not v.visible and g.v3.visible,
+		not c.is_inside_tree() and not v.visible and g.viewport_3d.visible,
 		[c.is_inside_tree(), v.visible]
 	)
 	for i in 5:
@@ -328,20 +337,20 @@ func tool_b(t: String) -> Button:
 
 
 func only(i: int) -> void:
-	g.vm.picks = [i]
-	g.vm.redraw()
-	g.vm.make_room()
-	g.vm.changed.emit()
+	g.model_viewport.picks = [i]
+	g.model_viewport.redraw()
+	g.model_viewport.make_room()
+	g.model_viewport.changed.emit()
 	await settle()
 
 
 func chair(tag: String) -> void:
 	g.select(null)
-	g.add_at = g.v3.cam.unproject_position(Vector3(4, 0, 3))
+	g.add_at = g.viewport_3d.cam.unproject_position(Vector3(4, 0, 3))
 	g.add_object("res://objects/cube.tscn")
 	await wait()
 	g.sel.position = Vector3(1, 2, 4)
-	var v: Control = g.vm
+	var v: Control = g.model_viewport
 	g.reshape()
 	await settle()
 	var m: MeshInstance3D = v.sel
@@ -482,10 +491,13 @@ func chair(tag: String) -> void:
 
 # Cuts: a swipe across, a swipe on one face, joined points, from an edge.
 func pixel(i: int) -> Color:
-	return g.vm.front.get_texture().get_image().get_pixelv(
+	return g.model_viewport.front.get_texture().get_image().get_pixelv(
 		Vector2i(
-			g.vm.cam.unproject_position(
-				g.vm.sel.global_transform * (g.vm.shape.center(i) + Vector3(.05, .05, .05))
+			g.model_viewport.cam.unproject_position(
+				(
+					g.model_viewport.sel.global_transform
+					* (g.model_viewport.shape.center(i) + Vector3(.05, .05, .05))
+				)
 			)
 		)
 	)
@@ -493,13 +505,13 @@ func pixel(i: int) -> Color:
 
 func cuts(tag: String) -> void:
 	g.select(null)
-	g.add_at = g.v3.cam.unproject_position(Vector3(4, 0, 3))
+	g.add_at = g.viewport_3d.cam.unproject_position(Vector3(4, 0, 3))
 	g.add_object("res://objects/cube.tscn")
 	await wait()
 	g.sel.position = Vector3(1, 2, 4)
 	g.reshape()
 	await settle()
-	var v: Control = g.vm
+	var v: Control = g.model_viewport
 	var m: MeshInstance3D = v.sel
 	var first := m.mesh
 	var shades := []
@@ -643,20 +655,20 @@ func cuts(tag: String) -> void:
 	n = v.shape.faces.size() - 1
 	await only2([f[0], f[1]])
 	await hit_b(tool_b("Cut"))
-	ok("neighbours are refused", v.shape.faces.size() == n + 1 and g.toast_l.visible)
+	ok("neighbours are refused", v.shape.faces.size() == n + 1 and g.toast_panel.visible)
 
 
 func connects(tag: String) -> void:
 	await hit_b(find("Done", g.bar))
 	await wait(4)
 	g.select(null)
-	g.add_at = g.v3.cam.unproject_position(Vector3(4, 0, 3))
+	g.add_at = g.viewport_3d.cam.unproject_position(Vector3(4, 0, 3))
 	g.add_object("res://objects/cube.tscn")
 	await wait()
 	g.sel.position = Vector3(1, 2, 4)
 	g.reshape()
 	await settle()
-	var v: Control = g.vm
+	var v: Control = g.model_viewport
 	for d in [Vector3.BACK, Vector3.FORWARD]:
 		await only(face_to(d))
 		await use("Shrink")
@@ -680,25 +692,25 @@ func connects(tag: String) -> void:
 	ok("one undo", v.shape.faces.size() == 14)
 	g.redo()
 	await wait()
-	g.v3.target = g.sel.position
-	g.v3.dist = .5
-	g.v3.aim()
+	g.viewport_3d.target = g.sel.position
+	g.viewport_3d.dist = .5
+	g.viewport_3d.aim()
 	await hit_b(find("Done", g.bar))
 	await wait(4)
 	ok(
 		"Done never leaves you inside the object",
-		not g.v3.bad_view(g.sel) and is_equal_approx(g.v3.yaw, .3),
-		[g.v3.dist, g.v3.yaw]
+		not g.viewport_3d.bad_view(g.sel) and is_equal_approx(g.viewport_3d.yaw, .3),
+		[g.viewport_3d.dist, g.viewport_3d.yaw]
 	)
 	await shot(tag + "join_3_done")
-	g.v3.dist = 14
-	g.v3.yaw = 1.0
-	g.v3.aim()
+	g.viewport_3d.dist = 14
+	g.viewport_3d.yaw = 1.0
+	g.viewport_3d.aim()
 	g.reshape()
 	await wait(4)
 	await hit_b(find("Done", g.bar))
 	await wait(4)
-	ok("a good view of the level is kept", is_equal_approx(g.v3.dist, 14.0))
+	ok("a good view of the level is kept", is_equal_approx(g.viewport_3d.dist, 14.0))
 	g.reshape()
 	await wait(4)
 	await hit_b(find("Points", v.kinds))
@@ -706,7 +718,11 @@ func connects(tag: String) -> void:
 
 
 func at3(x: float, y: float, z: float) -> Vector2:
-	return p2(g.vm.cam.unproject_position(g.vm.sel.global_transform * Vector3(x, y, z)))
+	return p2(
+		g.model_viewport.cam.unproject_position(
+			g.model_viewport.sel.global_transform * Vector3(x, y, z)
+		)
+	)
 
 
 # a freehand line through these places
@@ -726,13 +742,13 @@ func draws(tag: String) -> void:
 	await hit_b(find("Done", g.bar))
 	await wait(4)
 	g.select(null)
-	g.add_at = g.v3.cam.unproject_position(Vector3(4, 0, 3))
+	g.add_at = g.viewport_3d.cam.unproject_position(Vector3(4, 0, 3))
 	g.add_object("res://objects/cube.tscn")
 	await wait()
 	g.sel.position = Vector3(1, 2, 4)
 	g.reshape()
 	await settle()
-	var v: Control = g.vm
+	var v: Control = g.model_viewport
 	v.yaw = .5
 	v.tilt = .6
 	v.aim()
@@ -853,13 +869,13 @@ func edge_pulls(tag: String) -> void:
 	await hit_b(find("Done", g.bar))
 	await wait(4)
 	g.select(null)
-	g.add_at = g.v3.cam.unproject_position(Vector3(4, 0, 3))
+	g.add_at = g.viewport_3d.cam.unproject_position(Vector3(4, 0, 3))
 	g.add_object("res://objects/cube.tscn")
 	await wait()
 	g.sel.position = Vector3(1, 2, 4)
 	g.reshape()
 	await settle()
-	var v: Control = g.vm
+	var v: Control = g.model_viewport
 	v.yaw = .5
 	v.tilt = .5
 	v.aim()
@@ -869,14 +885,14 @@ func edge_pulls(tag: String) -> void:
 	await only2([0])
 	ok("no Pull for a point", tool_b("Pull") == null)
 	await hit_b(find("Edges", v.kinds))
-	var keep_2 := func(x):
+	var keep := func(x):
 		return (
 			v.shape.points[x.x].y > .4
 			and v.shape.points[x.y].y > .4
 			and v.shape.points[x.x].z > .4
 			and v.shape.points[x.y].z > .4
 		)
-	var e: Vector2i = v.shape.edges().filter(keep_2)[0]
+	var e: Vector2i = v.shape.edges().filter(keep)[0]
 	await only2([e])
 	await use("Pull")
 	ok(
@@ -929,28 +945,28 @@ func edge_pulls(tag: String) -> void:
 
 
 func only2(p: Array) -> void:
-	g.vm.picks = p
-	g.vm.redraw()
-	g.vm.changed.emit()
+	g.model_viewport.picks = p
+	g.model_viewport.redraw()
+	g.model_viewport.changed.emit()
 	await settle()
 
 
 # A ramp becomes a house: walls pulled down from below, ridge moved to the middle.
 func house(tag: String) -> void:
 	g.select(null)
-	g.add_at = g.v3.cam.unproject_position(Vector3(4, 0, 3))
+	g.add_at = g.viewport_3d.cam.unproject_position(Vector3(4, 0, 3))
 	g.add_object("res://objects/ramp.tscn")
 	await wait()
 	g.sel.position = Vector3(1, 2, 4)
 	g.reshape()
 	await settle()
-	var v: Control = g.vm
+	var v: Control = g.model_viewport
 	var m: MeshInstance3D = v.sel
 	await hit_b(find("Edges", v.kinds))
 	ok("Edges can be chosen", v.kind == "edge" and v.picks.is_empty())
 	await shot(tag + "house_1_edges")
-	var keep_3 := func(e): return v.shape.points[e.x].y > .4 and v.shape.points[e.y].y > .4
-	var ridge: Vector2i = v.shape.edges().filter(keep_3)[0]
+	var keep := func(e): return v.shape.points[e.x].y > .4 and v.shape.points[e.y].y > .4
+	var ridge: Vector2i = v.shape.edges().filter(keep)[0]
 	var spot: Vector2 = v.cam.unproject_position(
 		m.global_transform * ((v.shape.points[ridge.x] + v.shape.points[ridge.y]) / 2)
 	)
@@ -1022,7 +1038,7 @@ func house(tag: String) -> void:
 # Mirror, collision, Save as object, Export.
 func finish(tag: String) -> void:
 	g.select(null)
-	g.add_at = g.v3.cam.unproject_position(Vector3(4, 0, 3))
+	g.add_at = g.viewport_3d.cam.unproject_position(Vector3(4, 0, 3))
 	g.add_object("res://objects/cube.tscn")
 	await wait()
 	var n: Node3D = g.sel
@@ -1031,12 +1047,12 @@ func finish(tag: String) -> void:
 	var old := solid.shape
 	g.reshape()
 	await settle()
-	var v: Control = g.vm
+	var v: Control = g.model_viewport
 	await shot(tag + "finish_1_bar")
 	await hit_b(tool_b("Snap"))
-	ok("snap can be turned off", not v.snap and not g.v3.snap)
+	ok("snap can be turned off", not v.snap and not g.viewport_3d.snap)
 	await hit_b(tool_b("Snap"))
-	ok("and on", v.snap and g.v3.snap)
+	ok("and on", v.snap and g.viewport_3d.snap)
 	await only(face_to(Vector3.RIGHT))
 	await hit_b(tool_b("Mirror"))
 	ok(
@@ -1065,7 +1081,11 @@ func finish(tag: String) -> void:
 	await wait()
 	await hit_b(tool_b("Save as object"))
 	var f := "res://objects/test_bench.tscn"
-	ok("saved as an object", FileAccess.file_exists(f), g.toast_l.get_child(0).get_child(0).text)
+	ok(
+		"saved as an object",
+		FileAccess.file_exists(f),
+		g.toast_panel.get_child(0).get_child(0).text
+	)
 	await shot(tag + "finish_3_saved")
 	await hit_b(tool_b("Export"))
 	var glb := "res://exports/test_bench.glb"
@@ -1077,7 +1097,7 @@ func finish(tag: String) -> void:
 			FileAccess.file_exists(glb)
 			and doc.append_from_file(ProjectSettings.globalize_path(glb), st) == OK
 		),
-		g.toast_l.get_child(0).get_child(0).text
+		g.toast_panel.get_child(0).get_child(0).text
 	)
 	var back: Node = doc.generate_scene(st)
 	var box := AABB()
@@ -1107,15 +1127,13 @@ func finish(tag: String) -> void:
 	var text := FileAccess.get_file_as_string(g.root().scene_file_path)
 	ok("the level doesn't need GoPad", not "addons/gopad" in text and "gopad_model" in text)
 	DirAccess.copy_absolute(g.root().scene_file_path, OUT + "saved_level.tscn")
-	var keep_5 := func(m): return m.mesh.has_meta("gopad_model")
+	var keep := func(m): return m.mesh.has_meta("gopad_model")
 	var convert := func(m): return [str(g.root().get_path_to(m)), str(m.mesh.get_aabb().size)]
 	say(
 		(
 			"sizes %s"
 			% JSON.stringify(
-				g.root().find_children("*", "MeshInstance3D", true, false).filter(keep_5).map(
-					convert
-				)
+				g.root().find_children("*", "MeshInstance3D", true, false).filter(keep).map(convert)
 			)
 		)
 	)
@@ -1137,7 +1155,7 @@ func press_tile(t: String) -> void:
 
 func in_game() -> void:
 	var c: Node3D = g.root().get_node("Crate 3")
-	await hit_b(g.play_b)
+	await hit_b(g.play_button)
 	for i in 24:
 		if g.live.linked:
 			break
@@ -1151,8 +1169,8 @@ func in_game() -> void:
 	g.select(c)
 	g.reshape()
 	await wait()
-	g.vm.open(c.get_node("Main"))
-	g.vm.look_at_it()
+	g.model_viewport.open(c.get_node("Main"))
+	g.model_viewport.look_at_it()
 	await wait()
 	await click(on_face(face_to(Vector3.UP)))
 	await pull("out", .7)
@@ -1164,7 +1182,11 @@ func in_game() -> void:
 	g.show_game(true)
 	ok(
 		"going back to the game closes Reshape",
-		not g.vm.visible and g.pill.is_visible_in_tree() and not g.add_b.is_visible_in_tree()
+		(
+			not g.model_viewport.visible
+			and g.pill.is_visible_in_tree()
+			and not g.add_button.is_visible_in_tree()
+		)
 	)
-	await hit_b(g.play_b)
+	await hit_b(g.play_button)
 	await g.get_tree().create_timer(1.5).timeout

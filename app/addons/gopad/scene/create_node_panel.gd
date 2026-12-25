@@ -1,6 +1,7 @@
 @tool
 extends VBoxContainer
-# Every kind of node Godot has: the common ones first, the rest by group or through search. What they are is in node_notes.gd.
+## Lists every node type: common ones first, the rest by category or search. Descriptions are in
+## node_descriptions.gd.
 
 const UI := preload("res://addons/gopad/gui/ui_theme.gd")
 const Notes := preload("res://addons/gopad/scene/node_descriptions.gd")
@@ -21,7 +22,7 @@ func setup(s: Control, into: Node) -> void:
 	shell = s
 	parent = into
 	size_flags_vertical = SIZE_EXPAND_FILL
-	var top := VBoxContainer.new()  # on a phone only the search box stays when you scroll
+	var top := VBoxContainer.new()  # On a phone only the search box stays when you scroll.
 	where = HFlowContainer.new()
 	(top if UI.phone else self).add_child(where)
 	draw_where()
@@ -37,11 +38,11 @@ func setup(s: Control, into: Node) -> void:
 		for k in ["h_separation", "v_separation"]:
 			f.add_theme_constant_override(k, int(6 * UI.S))
 	for g in ["Common"] + Notes.ALL.keys().filter(func(k): return k != "For experts"):
-		var callback := func():
+		var show_group := func():
 			group = g
 			box.text = ""
 			fill()
-		groups.add_child(UI.button(g, "", callback, "fill"))
+		groups.add_child(UI.button(g, "", show_group, "fill"))
 	rows = VBoxContainer.new()
 	top.add_child(rows)
 	page = UI.scroll(top)
@@ -61,10 +62,12 @@ func draw_where() -> void:
 	if is_instance_valid(shell.sel) and shell.sel != shell.root():
 		spots.append(shell.sel)
 	for n in spots:
-		var callback_2 := func():
+		var choose_parent := func():
 			parent = n
 			draw_where.call_deferred()
-		where.add_child(UI.button(String(n.name), "", callback_2, "on" if n == parent else "fill"))
+		where.add_child(
+			UI.button(String(n.name), "", choose_parent, "on" if n == parent else "fill")
+		)
 
 
 func fill() -> void:
@@ -91,9 +94,9 @@ func fill() -> void:
 		return
 	var mine := every.filter(func(t): return Notes.find(t)[0] == group)
 	var order: Array = Notes.ALL[group].map(func(t): return t[0])
-	var compare := func(a, b):
+	var common_first := func(a, b):
 		return order.find(a) < order.find(b) if a in order and b in order else a in order
-	mine.sort_custom(compare)
+	mine.sort_custom(common_first)
 	var other := "3D" if shell.flat else "2D"
 	var here := mine.filter(func(t): return not t.ends_with(other) or group == other)
 	var there := mine.filter(func(t): return t.ends_with(other) and group != other)
@@ -118,15 +121,17 @@ static func search(q: String, flat: bool, all: Array) -> Array:
 
 
 static func kinds() -> Array:
-	var keep := func(c):
+	var is_available := func(c):
 		return (
 			ClassDB.can_instantiate(c)
 			and ClassDB.is_class_enabled(c)
 			and ClassDB.class_get_api_type(c) == ClassDB.API_CORE
 			and not c in Notes.HIDDEN
 		)
-	var convert := func(c): return String(c)
-	var out := Array(ClassDB.get_inheriters_from_class("Node")).filter(keep).map(convert)
+	var to_string_name := func(c): return String(c)
+	var out := Array(ClassDB.get_inheriters_from_class("Node")).filter(is_available).map(
+		to_string_name
+	)
 	for c in ProjectSettings.get_global_class_list():
 		if ClassDB.is_parent_class(c.base, "Node") and not c.path.begins_with("res://addons/"):
 			out.append(String(c.class))
@@ -155,7 +160,7 @@ func add(type: String) -> void:
 		if type == "WorldEnvironment"
 		else []
 	)
-	# Godot only uses one
+	# Godot only uses one.
 	if sky.is_empty():
 		shell.add_node(type, parent)
 	else:
@@ -187,7 +192,7 @@ func row(type: String, note: String) -> Button:
 	return b
 
 
-# A new node, ready to be seen where Godot's own default would be blank.
+## A new node, ready to be seen where Godot's own default would be blank.
 static func make(type: String, into: Node = null) -> Node:
 	if ClassDB.class_exists(type):
 		return Start.make(type, into)

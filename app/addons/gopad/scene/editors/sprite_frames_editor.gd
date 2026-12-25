@@ -1,7 +1,7 @@
 @tool
 extends "res://addons/gopad/scene/editors/docked_editor.gd"
-# Frames: the pictures and animations of an AnimatedSprite2D or AnimatedSprite3D.
-# What plays in the level is a stand-in, so looking at an animation never changes the scene.
+## Edits the frames and animations of [AnimatedSprite2D] and [AnimatedSprite3D]. A stand-in plays
+## the preview, so the scene itself never changes.
 
 const Pick := preload("res://addons/gopad/file_system/file_picker.gd")
 const Cut := preload("res://addons/gopad/scene/editors/sprite_sheet_slicer.gd")
@@ -30,9 +30,9 @@ const LOOKS := [
 	"layers"
 ]
 var anim := &"default"
-var at := 0  # the chosen frame
+var at := 0  # The chosen frame.
 var playing := true
-var shown := 0  # the frame on show
+var shown := 0  # The frame on show.
 var clock := 0.0
 var way := 1
 var twin: Node
@@ -61,8 +61,8 @@ func count() -> int:
 
 
 func bare() -> bool:
-	var matches := func(a): return frames().get_frame_count(a) == 0
-	return frames() == null or Array(frames().get_animation_names()).all(matches)
+	var is_empty := func(a): return frames().get_frame_count(a) == 0
+	return frames() == null or Array(frames().get_animation_names()).all(is_empty)
 
 
 func picture(i: int) -> Texture2D:
@@ -83,7 +83,6 @@ func sharp_value(on: bool) -> int:
 	return TEXTURE_FILTER_NEAREST if on else TEXTURE_FILTER_PARENT_NODE
 
 
-# ---- The panel ----
 func refresh() -> void:
 	if not is_instance_valid(node) or not node.is_inside_tree():
 		return
@@ -216,8 +215,8 @@ func play_code() -> String:
 	if node == r:
 		return call_it
 	var p := String(r.get_path_to(node))
-	var matches_2 := func(x): return x.is_valid_ascii_identifier()
-	return ("$%s." % p if Array(p.split("/")).all(matches_2) else '$"%s".' % p) + call_it
+	var is_plain := func(x): return x.is_valid_ascii_identifier()
+	return ("$%s." % p if Array(p.split("/")).all(is_plain) else '$"%s".' % p) + call_it
 
 
 func draw_face() -> void:
@@ -240,7 +239,6 @@ static func put(on: Control, t: Texture2D, r: Rect2) -> void:
 	on.draw_texture_rect(t, Rect2(r.get_center() - s / 2, s), false)
 
 
-# ---- Playing it here ----
 func play_or_stop() -> void:
 	playing = not playing
 	clock = 0.0
@@ -270,7 +268,7 @@ func _process(dt: float) -> void:
 		clock += dt * frames().get_animation_speed(anim)
 		var mode := frames().get_animation_loop_mode(anim)
 		for i in 100:
-			# rest a moment, then show it again
+			# Rest a moment, then show it again.
 			var last := shown == n - 1 and mode == SpriteFrames.LOOP_NONE
 			var d := (
 				maxf(length(shown), .01)
@@ -292,7 +290,7 @@ func _process(dt: float) -> void:
 			strip.queue_redraw()
 
 
-# the stand-in looks like the node, which itself is not drawn while this is open
+## The stand-in looks like the node, which itself is not drawn while this is open.
 func dress() -> void:
 	if count() == 0:
 		undress()
@@ -329,7 +327,6 @@ func undress() -> void:
 		)
 
 
-# ---- Changing it. Always on a copy, so undo, other sprites and the running game are right. ----
 func change(what: String, how: Callable, more := {}, merge := false) -> void:
 	var f: SpriteFrames = frames().duplicate() if frames() else SpriteFrames.new()
 	how.call(f)
@@ -382,7 +379,7 @@ func add_frames(list: Array) -> void:
 		return
 	if anim == &"":
 		anim = &"default"
-	# the first ones: make it work right away
+	# The first ones: make it work right away.
 	if fresh:
 		more = {"animation": anim, "autoplay": String(anim), "frame": 0}
 		var s: Vector2 = list[0].get_size()
@@ -441,7 +438,6 @@ func reorder(a: int, b: int) -> void:
 	change("Move frame", on_move_frame)
 
 
-# ---- Animations ----
 func animations() -> void:
 	var p := pop()
 	var v := VBoxContainer.new()
@@ -458,7 +454,7 @@ func animations() -> void:
 		)
 		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		b.set_meta("animation", a)
-		var convert := func(t):
+		var action_button := func(t):
 			var x := UI.button("", t[0], t[2], "fill")
 			x.tooltip_text = "%s %s" % [t[1], a]
 			x.custom_minimum_size.y = 52 * UI.S
@@ -469,7 +465,7 @@ func animations() -> void:
 				["copy", "Copy", copy_animation.bind(p, a)],
 				["trash", "Delete", delete_animation.bind(p, a)]
 			]
-			. map(convert)
+			. map(action_button)
 		)
 		v.add_child(UI.row([b] + tools))
 	p.page(
@@ -500,15 +496,15 @@ func new_animation() -> void:
 		anim = n
 		at = 0
 		shown = 0
-		var on_new_animation_2 := func(f):
+		var add_animation := func(f):
 			f.add_animation(n)
 			f.set_animation_speed(n, 8)
-		change("New animation", on_new_animation_2)
+		change("New animation", add_animation)
 		return ""
 	pop().ask("New animation", "", "Make animation", Callable(), on_make_animation)
 
 
-func rename_animation(p: Files, a: StringName) -> void:
+func rename_animation(p: Page, a: StringName) -> void:
 	var on_rename := func(n):
 		n = tidy(n)
 		if n == String(a):
@@ -529,7 +525,7 @@ func rename_animation(p: Files, a: StringName) -> void:
 	p.ask("Rename", a, "Rename", animations, on_rename)
 
 
-func copy_animation(_p: Files, a: StringName) -> void:
+func copy_animation(_p: Page, a: StringName) -> void:
 	var n := "%s 2" % a
 	var i := 3
 	while frames().has_animation(n):
@@ -539,7 +535,7 @@ func copy_animation(_p: Files, a: StringName) -> void:
 	animations()
 
 
-func delete_animation(_p: Files, a: StringName) -> void:
+func delete_animation(_p: Page, a: StringName) -> void:
 	var only := frames().get_animation_names().size() == 1
 	var on_delete_animation := func(f):
 		f.remove_animation(a)
@@ -553,7 +549,8 @@ func delete_animation(_p: Files, a: StringName) -> void:
 		animations()
 
 
-# The row of frames. Tap one to choose it. Drag the chosen one, or hold any, to move it; other drags slide the row.
+## The row of frames. Tap one to choose it. Drag the chosen one, or hold any, to move it; other
+## drags slide the row.
 class Strip:
 	extends Control
 	const W := 88.0

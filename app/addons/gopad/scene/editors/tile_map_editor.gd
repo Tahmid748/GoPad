@@ -1,6 +1,6 @@
 @tool
 extends "res://addons/gopad/scene/editors/docked_editor.gd"
-# Tiles: choose tiles from a picture and paint them into a TileMapLayer with a finger.
+## Picks tiles from a texture and paints them into a [TileMapLayer].
 
 const Pick := preload("res://addons/gopad/file_system/file_picker.gd")
 const Cut := preload("res://addons/gopad/scene/editors/sprite_sheet_slicer.gd")
@@ -16,18 +16,18 @@ const TOOLS := [
 ]
 const EMPTY := [-1, Vector2i(-1, -1), 0]
 var tool := "Draw"
-var src := -1  # the picture on show, as an id in the tile set
+var src := -1  # The picture on show, as an id in the tile set.
 var pal: Sheet = Sheet.new()
-var picked := Rect2i()  # chosen tiles in the picture
+var picked := Rect2i()  # Chosen tiles in the picture.
 var from := Vector2i.ZERO
 var stamp := {}  # place in the stamp -> [picture, tile, variant]
-var wide := Vector2i.ONE  # size of the stamp
+var wide := Vector2i.ONE  # Size of the stamp.
 var before := PackedByteArray()
-var old := {}  # what this stroke replaced
+var old := {}  # What this stroke replaced.
 var drawing := false
 var began := Vector2i.ZERO
 var last := Vector2i.ZERO
-var marks := {}  # tiles being made solid, or not, by this finger
+var marks := {}  # Tiles being made solid, or not, by this finger.
 var hard := true
 var built := []
 
@@ -52,7 +52,7 @@ func stop() -> void:
 		pal.queue_free()
 
 
-# a new layer starts at the top left of the game screen, filling the width
+## A new layer starts at the top left of the game screen, filling the width.
 func bring_in() -> void:
 	for i in 3:
 		await get_tree().process_frame
@@ -63,7 +63,7 @@ func bring_in() -> void:
 		or not node.is_inside_tree()
 	):
 		return
-	var v: Control = shell.v2
+	var v: Control = shell.viewport_2d
 	var room := Rect2(
 		Vector2(20, 80) * UI.S, Vector2(size.x - 40 * UI.S, panel.position.y - 96 * UI.S)
 	)
@@ -95,7 +95,6 @@ func source() -> TileSetAtlasSource:
 	)
 
 
-# ---- The panel ----
 func refresh() -> void:
 	if not is_instance_valid(node) or not node.is_inside_tree():
 		return
@@ -117,7 +116,7 @@ func refresh() -> void:
 		built = now
 		build()
 	pal.queue_redraw()
-	shell.v2.overlay.queue_redraw()
+	shell.viewport_2d.overlay.queue_redraw()
 
 
 func build() -> void:
@@ -145,12 +144,12 @@ func build() -> void:
 	var all := sources()
 	if all.size() > 1:
 		for id in all:
-			var callback := func():
+			var show_source := func():
 				src = id
 				stamp = {}
 				picked = Rect2i()
 				refresh()
-			var b := UI.button("", "", callback, "on" if id == src else "fill")
+			var b := UI.button("", "", show_source, "on" if id == src else "fill")
 			b.icon = node.tile_set.get_source(id).texture
 			b.expand_icon = true
 			b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -176,10 +175,10 @@ func build() -> void:
 	)
 	var tools := TOOLS.map(
 		func(t):
-			var callback_3 := func():
+			var use_tool := func():
 				tool = t[0]
 				refresh()
-			return UI.button(t[0], t[1], callback_3, "on" if tool == t[0] else "fill")
+			return UI.button(t[0], t[1], use_tool, "on" if tool == t[0] else "fill")
 	)
 	var say: String = (
 		{
@@ -210,7 +209,6 @@ func build() -> void:
 	)
 
 
-# ---- The picture of tiles ----
 func press(c: Vector2i) -> void:
 	from = c
 	if tool == "Solid":
@@ -246,7 +244,7 @@ func lift(cancel: bool) -> void:
 	refresh.call_deferred()
 
 
-# these tiles become the stamp
+## These tiles become the stamp.
 func take(r: Rect2i) -> bool:
 	var s := source()
 	var got := {}
@@ -293,18 +291,17 @@ func solid_mark(on: CanvasItem, r: Rect2) -> void:
 	on.draw_line(r.position, r.end, UI.ACCENT, 1.5 * UI.S)
 
 
-# ---- Changing the tile set. Every layer in this scene that shares it follows. ----
 func set_tiles(what: String, ts: TileSet, more := {}) -> void:
 	var was: TileSet = node.tile_set
 	var u: EditorUndoRedoManager = shell.ur()
 	u.create_action(what, UndoRedo.MERGE_DISABLE, shell.root())
-	var keep := func(x):
+	var is_layer := func(x):
 		return (
 			x is TileMapLayer
 			and (x == node or (was != null and x.tile_set == was and x.owner == shell.root()))
 		)
 	for n in ([shell.root()] + shell.root().find_children("*", "TileMapLayer", true, false)).filter(
-		keep
+		is_layer
 	):
 		u.add_do_property(n, "tile_set", ts)
 		u.add_undo_property(n, "tile_set", was)
@@ -394,12 +391,11 @@ func set_solid(list: Array, on: bool) -> void:
 	set_tiles("Make solid" if on else "Make not solid", ts)
 
 
-# ---- Painting in the level ----
-# from the layer's own space to the view
+## From the layer's own space to the view.
 func to_screen() -> Transform2D:
 	var l: CanvasLayer = node.get_canvas_layer_node()
 	return (
-		shell.v2.xf()
+		shell.viewport_2d.xf()
 		* (l.get_final_transform() if l else Transform2D())
 		* node.get_global_transform()
 	)
@@ -421,7 +417,7 @@ func put(c: Vector2i, t: Array) -> void:
 	node.set_cell(c, t[0], t[1], t[2])
 
 
-# the stamp repeats from origin on
+## The stamp repeats from origin on.
 func put_stamp(c: Vector2i, origin: Vector2i) -> void:
 	var t = stamp.get(Vector2i(posmod(c.x - origin.x, wide.x), posmod(c.y - origin.y, wide.y)))
 	if t:
@@ -443,7 +439,7 @@ static func line(a: Vector2i, b: Vector2i) -> Array:
 
 
 func view_down(v: Control, p: Vector2) -> bool:
-	if v != shell.v2 or src == -1:
+	if v != shell.viewport_2d or src == -1:
 		return false
 	if tool == "Solid":
 		shell.toast("Tap tiles in the picture below")
@@ -528,7 +524,7 @@ func pick_up(c: Vector2i) -> void:
 	refresh()
 
 
-# the cells under a part of the layer
+## The cells under a part of the layer.
 func map_rect(r: Rect2) -> Rect2i:
 	var a: Vector2i = node.local_to_map(r.position)
 	var out := Rect2i(a, Vector2i.ZERO)
@@ -538,10 +534,13 @@ func map_rect(r: Rect2) -> Rect2i:
 	return out
 
 
-# stays inside the game screen and the tiles already there
+## Stays inside the game screen and the tiles already there.
 func flood(c: Vector2i) -> void:
 	var room := map_rect(
-		to_screen().affine_inverse() * (shell.v2.xf() * Rect2(Vector2.ZERO, shell.v2.screen()))
+		(
+			to_screen().affine_inverse()
+			* (shell.viewport_2d.xf() * Rect2(Vector2.ZERO, shell.viewport_2d.screen()))
+		)
 	)
 	var used: Rect2i = node.get_used_rect()
 	if used.has_area():
@@ -562,7 +561,12 @@ func flood(c: Vector2i) -> void:
 
 
 func view_paint(v: Control) -> void:
-	if v != shell.v2 or src == -1 or not is_instance_valid(node) or not node.is_inside_tree():
+	if (
+		v != shell.viewport_2d
+		or src == -1
+		or not is_instance_valid(node)
+		or not node.is_inside_tree()
+	):
 		return
 	var o: Control = v.overlay
 	var x := to_screen()

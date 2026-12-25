@@ -1,19 +1,20 @@
 @tool
 extends "res://addons/gopad/scene/editors/node_editor.gd"
-# Shared by editors that work directly in the level: a small card of tools at the bottom, and dots big enough to touch.
+## Base class for node editors that work directly in the viewport, with a small toolbar and touch-
+## sized handles.
 
 const Outlines := preload("res://addons/gopad/scene/node_gizmos.gd")
 const REACH := 24.0
-var own_handles := true  # the views leave out their own arrows and boxes
-var v: Control  # the view the node is in
+var own_handles := true  # The views leave out their own arrows and boxes.
+var v: Control  # The view the node is in.
 var deep := false
 var card: PanelContainer
-var act := {}  # what the finger is doing
+var act := {}  # What the finger is doing.
 
 
 func start() -> String:
 	deep = node is Node3D
-	v = shell.v3 if deep else shell.v2
+	v = shell.viewport_3d if deep else shell.viewport_2d
 	if (
 		deep and absf(node.global_basis.determinant()) < 1e-9
 		or not deep and absf(node.get_global_transform().determinant()) < 1e-9
@@ -50,7 +51,7 @@ func show_card(title: String, hint: String, bad: bool, kids: Array) -> void:
 	h.size_flags_horizontal = SIZE_EXPAND_FILL
 	h.name = "Hint"
 	head.append(h)
-	var under := UI.phone and not UI.wide and hint != ""  # upright, a hint gets its own line
+	var under := UI.phone and not UI.wide and hint != ""  # Upright, a hint gets its own line.
 	if under:
 		head.erase(h)
 		head.append(UI.gap())
@@ -100,19 +101,20 @@ func dot(p: Vector2, on := false, r := 10.0) -> void:
 	v.overlay.draw_circle(p, r * UI.S, UI.ACCENT if on else UI.INK, true, -1, true)
 
 
-# Along a direction inside a 3D node: how far on the screen, per unit. Pulling a handle divides by it.
+## Along a direction inside a 3D node: how far on the screen, per unit. Pulling a handle divides by
+## it.
 func way(at: Vector3, d: Vector3) -> Vector2:
 	var a := Outlines.spot(v, node.global_transform * at)
 	var b := Outlines.spot(v, node.global_transform * (at + d * .1))
 	return (b - a) * 10 if a != Vector2.INF and b != Vector2.INF else Vector2.ZERO
 
 
-# The part of the view the card leaves free.
+## The part of the view the card leaves free.
 func free_view() -> Rect2:
 	return Rect2(Vector2(20, 84) * UI.S, size - Vector2(40, 84 + 150) * UI.S)
 
 
-# Bring something into sight, and closer if it would be too small to touch.
+## Bring something into sight, and closer if it would be too small to touch.
 func show_2d(r: Rect2, least: float) -> void:
 	var on := Outlines.xf2(v, node) * r
 	var room := free_view()
@@ -156,9 +158,8 @@ func show_3d(b: AABB, least: float) -> void:
 	v.aim()
 
 
-# ---- Fingers ----
-# An empty spot is ours too, so a tap there never picks another object. Dragging from there still moves the view.
-# what is under the finger
+## An empty spot is ours too, so a tap there never picks another object. Dragging from there still
+## moves the view. what is under the finger.
 func grab(_p: Vector2) -> Dictionary:
 	return {"kind": "empty"}
 
@@ -175,7 +176,7 @@ func dropped() -> void:
 	pass
 
 
-# the properties a drag changes
+## The properties a drag changes.
 func now() -> Dictionary:
 	return {}
 

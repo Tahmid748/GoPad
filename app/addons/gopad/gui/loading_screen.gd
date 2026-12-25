@@ -1,9 +1,10 @@
 @tool
 extends ColorRect
-# What you see while something slow happens. The logo's cubes fill up when it is known how far along it is, and take turns when it isn't.
+## Covers slow operations. The logo's blocks fill with progress when it is known, and cycle when it
+## is not.
 
 const UI := preload("res://addons/gopad/gui/ui_theme.gd")
-var part := -1.0  # 0 to 1; below 0 is not known
+var part := -1.0  # 0 to 1; below 0 is not known.
 var shown := 0.0
 var spin := 0.0
 var title: Label
@@ -51,7 +52,7 @@ func to(p: float, small := "") -> void:
 	mark.queue_redraw()
 
 
-# wait until it is really on the screen, so what follows may freeze it
+## Wait until it is really on the screen, so what follows may freeze it.
 func seen() -> void:
 	for i in 2:
 		await get_tree().process_frame
@@ -68,7 +69,7 @@ func _process(d: float) -> void:
 	mark.queue_redraw()
 
 
-# a row of cubes: lines at first, solid as far as it is. Not known: they take turns
+## A row of cubes: lines at first, solid as far as it is. Not known: they take turns.
 func paint() -> void:
 	var n := 9
 	var r := 12 * UI.S

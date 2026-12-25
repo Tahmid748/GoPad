@@ -1,7 +1,8 @@
 @tool
 extends RefCounted
-# Guesses the next line of code: from what usually comes next in a game, and from what you wrote before in this project.
-# Knows nothing of the screen or of Godot's editor, so it can be tested alone. Nothing leaves the device.
+## Predicts the next line of code from common game patterns and from the project's own scripts.
+## Independent of the interface and the editor, so it can be tested alone. Nothing leaves the
+## device.
 
 const START := {
 	"max_health": "100",
@@ -56,7 +57,7 @@ func learn(text: String) -> void:
 		var s := l.strip_edges()
 		if s == "" or s.begins_with("#"):
 			continue
-		# only what is inside functions
+		# Only what is inside functions.
 		if l[0] in [" ", "\t"] and s != "pass":
 			if last != "":
 				if not follows.has(last):
@@ -73,7 +74,8 @@ func learn(text: String) -> void:
 			after_dot[a][m.get_string(2)] = after_dot[a].get(m.get_string(2), 0) + 1
 
 
-# facts: base (the kind of node), actions (input names), nodes ([{path, kind, anims}]). Gives back whole lines with their indent, best first.
+## facts: base (the kind of node), actions (input names), nodes ([{path, kind, anims}]). Gives back
+## whole lines with their indent, best first.
 func lines(text: String, at: int, typed_line: String, facts: Dictionary) -> Array:
 	var all := text.split("\n")
 	var typed := typed_line.strip_edges(true, false)
@@ -97,7 +99,7 @@ func lines(text: String, at: int, typed_line: String, facts: Dictionary) -> Arra
 			or (typed == "" and x[0] < 50)
 		):
 			continue
-		# it is in this function already
+		# It is in this function already.
 		if deep > 0 and body in c.body:
 			continue
 		seen[body] = true
@@ -133,8 +135,9 @@ func look(all: PackedStringArray, at: int, facts: Dictionary) -> Dictionary:
 				start = i
 				c.head = l.strip_edges()
 				c.fn = l.get_slice("func ", 1).get_slice("(", 0).strip_edges()
-				var convert := func(a): return a.get_slice(":", 0).get_slice("=", 0).strip_edges()
-				c.args = Array(l.get_slice("(", 1).get_slice(")", 0).split(",")).map(convert)
+				var argument_name := func(a):
+					return a.get_slice(":", 0).get_slice("=", 0).strip_edges()
+				c.args = Array(l.get_slice("(", 1).get_slice(")", 0).split(",")).map(argument_name)
 			break
 	for i in all.size():
 		var l := all[i]
@@ -160,7 +163,7 @@ func look(all: PackedStringArray, at: int, facts: Dictionary) -> Dictionary:
 	return c
 
 
-# the person's own variable for it, or a plain number
+## The person's own variable for it, or a plain number.
 func have(c: Dictionary, names: Array, else_: String) -> String:
 	for n in names:
 		if n in c.vars:
@@ -243,7 +246,7 @@ func top_level(out: Array, typed: String, c: Dictionary) -> void:
 	if "health" in " ".join(c.vars):
 		want.append("take_damage(amount)")
 	want.append_array(["_input(event)", "_process(delta)"])
-	# nothing left to set up: on to what it does
+	# Nothing left to set up: on to what it does.
 	var ready: bool = c.above.begins_with("var ") or c.above.begins_with("@") or c.above_deep > 0
 	var first := true
 	for i in want.size():
@@ -269,7 +272,7 @@ func inside(out: Array, typed: String, deep: int, c: Dictionary) -> void:
 	var physics: bool = c.walks and c.fn == "_physics_process"
 	var add := func(score: int, s: String, back := 0) -> void:
 		out.append([score, "\t".repeat(maxi(1, deep - back)) + s])
-	# What you wrote yourself after the same line
+	# What you wrote yourself after the same line.
 	for s: String in follows.get(up, {}):
 		if fits(s, c):
 			add.call(75 + mini(follows[up][s], 5), s)
@@ -277,7 +280,7 @@ func inside(out: Array, typed: String, deep: int, c: Dictionary) -> void:
 		for s: String in known:
 			if s.begins_with(typed) and fits(s, c):
 				add.call(55 + mini(known[s], 10), s)
-	# What games do
+	# What games do.
 	if physics:
 		if up == c.head:
 			add.call(90, "if not is_on_floor():")
@@ -371,7 +374,7 @@ func inside(out: Array, typed: String, deep: int, c: Dictionary) -> void:
 				)
 			)
 		)
-	# Good to have once you start typing
+	# Good to have once you start typing.
 	add.call(20, "var tween = create_tween()")
 	add.call(21, "await get_tree().create_timer(1.0).timeout")
 	add.call(22, "for i in 10:")
@@ -390,7 +393,8 @@ func inside(out: Array, typed: String, deep: int, c: Dictionary) -> void:
 			add.call(52, "print(%s)" % l.get_string(1))
 
 
-# A line from another script is only any good if its names exist here too. The real check comes later; this one is quick.
+## A line from another script is only any good if its names exist here too. The real check comes
+## later; this one is quick.
 func fits(s: String, c: Dictionary) -> bool:
 	if not c.has("names"):
 		c.names = {}
@@ -410,11 +414,11 @@ func fits(s: String, c: Dictionary) -> bool:
 			or w in ClassDB.class_get_property_list(c.base).map(func(p): return p.name)
 		):
 			return false
-	var matches := func(b): return b.begins_with(s.get_slice("=", 0))
+	var is_declared := func(b): return b.begins_with(s.get_slice("=", 0))
 	return (
 		not s.ends_with(",")
 		and not s.ends_with("\\")
 		and not s in ["else:", "return", "break", "continue", "pass"]
 		and s.length() < 90
-		and (not s.begins_with("var ") or not c.body.any(matches))
+		and (not s.begins_with("var ") or not c.body.any(is_declared))
 	)

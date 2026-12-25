@@ -30,17 +30,21 @@ func run_ipad() -> void:
 		await pause(.5)
 		ok(
 			"button beside Stop counts problems",
-			g.console_b.is_visible_in_tree() and g.console_b.text == "2" and on_screen(g.console_b),
-			[g.console_b.text, g.console_b.get_global_rect()]
+			(
+				g.console_button.is_visible_in_tree()
+				and g.console_button.text == "2"
+				and on_screen(g.console_button)
+			),
+			[g.console_button.text, g.console_button.get_global_rect()]
 		)
 		ok(
 			"buttons keep apart",
-			not g.console_b.get_parent().get_parent().get_global_rect().intersects(
+			not g.console_button.get_parent().get_parent().get_global_rect().intersects(
 				g.pill.get_parent().get_parent().get_global_rect()
 			)
 		)
 		await shot("con_%s_play" % t)
-		await tap(g.console_b)
+		await tap(g.console_button)
 		await wait(8)
 		ok(
 			"opens over the game, which plays on",
@@ -177,8 +181,12 @@ func run_ipad() -> void:
 		await pause(.6)
 		ok(
 			"Stop stops",
-			not EditorInterface.is_playing_scene() and not p.visible and not g.console_b.visible,
-			[EditorInterface.is_playing_scene(), p.visible, g.console_b.visible]
+			(
+				not EditorInterface.is_playing_scene()
+				and not p.visible
+				and not g.console_button.visible
+			),
+			[EditorInterface.is_playing_scene(), p.visible, g.console_button.visible]
 		)
 		await number(5)
 		g.code.leave()

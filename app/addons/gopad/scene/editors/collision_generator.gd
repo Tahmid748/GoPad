@@ -1,9 +1,10 @@
 @tool
 extends "res://addons/gopad/scene/editors/viewport_editor.gd"
-# Collision: makes the selected object solid. Pick a shape and it is there at once, drawn around the object.
+## Adds a collision shape that fits the selected object.
 
 const Solid := preload("res://addons/gopad/modeler/collision_builder.gd")
-# Name, icon, what it is. Godot's own word comes first, because that is what guides on the internet call it.
+## Name, icon, what it is. Godot's own word comes first, because that is what guides on the internet
+## call it.
 const KINDS := [
 	["Box", "cube", "Quick, and right for most things"],
 	["Ball", "ball", "Rolls well"],
@@ -18,8 +19,8 @@ const KINDS := [
 	],
 	["Exact", "exact", "Trimesh: every dent and hole. For ground and buildings"]
 ]
-var each := false  # a shape for each part
-var area := false  # only notices what touches it
+var each := false  # A shape for each part.
+var area := false  # Only notices what touches it.
 
 
 static func can(n: Node, root: Node) -> bool:
@@ -90,7 +91,7 @@ func choose(kind: String) -> void:
 		if b:
 			put_back(ur, node, b, [b] + old)
 	else:
-		# it follows the object's size as it is now
+		# It follows the object's size as it is now.
 		if b.get_parent() == node:
 			ur.add_do_property(b, "transform", node.global_transform.affine_inverse() * base)
 			ur.add_undo_property(b, "transform", b.transform)
@@ -137,7 +138,7 @@ func done() -> void:
 	shell.refresh()
 
 
-# a switch changed: make the same kind the new way
+## A switch changed: make the same kind the new way.
 func again() -> void:
 	var k: String = Solid.kind_of(mine()).trim_suffix("+")
 	if k in ["", Solid.OWN]:

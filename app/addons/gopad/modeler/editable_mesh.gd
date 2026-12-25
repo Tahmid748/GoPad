@@ -1,23 +1,21 @@
 @tool
 extends RefCounted
-# An editable 3D shape: points, and faces that can have any number of corners.
-# It is stored as plain data on a normal ArrayMesh, so projects open in Godot without GoPad.
-# Faces list their corners clockwise seen from outside, like Godot. No interface code here.
+## Editable mesh of points and n-gon faces. Stored as plain metadata on an [ArrayMesh], so projects
+## open in Godot without GoPad. Faces list their corners clockwise seen from outside, like Godot.
+## Contains no interface code.
 
 const KEY := "gopad_model"
 const VERSION := 1
-const MANY := 2000  # above this many faces, editing may feel slow
+const MANY := 2000  # Above this many faces, editing may feel slow.
 
 var points := PackedVector3Array()
 var faces: Array[PackedInt32Array] = []
-var uvs: Array[PackedVector2Array] = []  # one per corner, matching faces
-var mats := PackedInt32Array()  # one per face: its place in materials
-var materials: Array[Material] = []  # may hold null
-
-# ---- Reading a mesh ----
+var uvs: Array[PackedVector2Array] = []  # One per corner, matching faces.
+var mats := PackedInt32Array()  # One per face: its place in materials.
+var materials: Array[Material] = []  # May hold null.
 
 
-# Why this mesh can't be reshaped, or "" if it can.
+## Why this mesh can't be reshaped, or "" if it can.
 static func why_not(m: Mesh) -> String:
 	if m == null or m.get_surface_count() == 0:
 		return "There is no shape here to change"
@@ -41,7 +39,7 @@ static func why_not(m: Mesh) -> String:
 	return ""
 
 
-# The shape of an object, with the materials you see on it. Null if why_not() gives a reason.
+## The shape of an object, with the materials you see on it. Null if why_not() gives a reason.
 static func from_node(n: MeshInstance3D) -> RefCounted:
 	if n.skin != null:
 		return null
@@ -52,7 +50,7 @@ static func from_node(n: MeshInstance3D) -> RefCounted:
 	return from_mesh(n.mesh, look)
 
 
-# Vertex colors and smooth shading are not kept.
+## Vertex colors and smooth shading are not kept.
 static func from_mesh(m: Mesh, look: Array[Material] = []) -> RefCounted:
 	if why_not(m) != "":
 		return null
@@ -106,7 +104,8 @@ func convert_mesh(m: Mesh) -> void:
 	tidy()
 
 
-# Finds the point already at p, or adds it. Cells are searched with their neighbours, so a match can't fall between two.
+## Finds the point already at p, or adds it. Cells are searched with their neighbours, so a match
+## can't fall between two.
 func join(p: Vector3, near: float, exact: Dictionary, cells: Dictionary) -> int:
 	if exact.has(p):
 		return exact[p]
@@ -126,7 +125,7 @@ func join(p: Vector3, near: float, exact: Dictionary, cells: Dictionary) -> int:
 	return points.size() - 1
 
 
-# Turns neighbouring triangles that lie flat together into one face.
+## Turns neighbouring triangles that lie flat together into one face.
 func merge_flat(near: float) -> void:
 	var use := edge_uses()
 	var normals := PackedVector3Array()
@@ -178,7 +177,7 @@ func merge_flat(near: float) -> void:
 				open[Vector2i(a, b)] = true
 				open[Vector2i(b, a)] = true
 		var ring := outline(group, open)
-		# has a hole or touches itself: leave its triangles alone
+		# Has a hole or touches itself: leave its triangles alone.
 		if ring.is_empty():
 			for f in group:
 				nf.append(faces[f])
@@ -193,7 +192,7 @@ func merge_flat(near: float) -> void:
 	mats = nm
 
 
-# The single loop around a group of faces, as [corners, uvs]. Empty if there isn't exactly one.
+## The single loop around a group of faces, as [corners, uvs]. Empty if there isn't exactly one.
 func outline(group: Array, inside: Dictionary) -> Array:
 	var next := {}
 	var uv := {}
@@ -226,7 +225,7 @@ func outline(group: Array, inside: Dictionary) -> Array:
 	return [ring, out] if ring.size() == next.size() else []
 
 
-# Removes points that sit in the middle of a straight edge and shape nothing.
+## Removes points that sit in the middle of a straight edge and shape nothing.
 func drop_middles(near: float) -> void:
 	var users := {}
 	for f in faces.size():
@@ -275,7 +274,7 @@ func drop_middles(near: float) -> void:
 			uvs[f] = u
 
 
-# Forgets points no face uses.
+## Forgets points no face uses.
 func tidy() -> void:
 	var to := {}
 	var kept := PackedVector3Array()
@@ -290,10 +289,7 @@ func tidy() -> void:
 	points = kept
 
 
-# ---- Facts about the shape ----
-
-
-# Which faces use each edge, in the direction they use it.
+## Which faces use each edge, in the direction they use it.
 func edge_uses() -> Dictionary:
 	var out := {}
 	for f in faces.size():
@@ -305,7 +301,7 @@ func edge_uses() -> Dictionary:
 	return out
 
 
-# Every edge once, smaller point first.
+## Every edge once, smaller point first.
 func edges() -> Array[Vector2i]:
 	var seen := {}
 	for f in faces:
@@ -318,7 +314,7 @@ func edges() -> Array[Vector2i]:
 	return out
 
 
-# Closed means no holes: every edge has as many faces on one side as on the other.
+## Closed means no holes: every edge has as many faces on one side as on the other.
 func is_closed() -> bool:
 	var use := edge_uses()
 	for e: Vector2i in use:
@@ -327,7 +323,7 @@ func is_closed() -> bool:
 	return faces.size() > 0
 
 
-# Points outwards, as long as the face's area.
+## Points outwards, as long as the face's area.
 func area_of(f: PackedInt32Array) -> Vector3:
 	var sum := Vector3.ZERO
 	for k in range(1, f.size() - 1):
@@ -355,7 +351,7 @@ func size_box() -> AABB:
 	return b
 
 
-# Everything wrong with the data. Empty means it is safe to bake.
+## Everything wrong with the data. Empty means it is safe to bake.
 func problems() -> PackedStringArray:
 	var out := PackedStringArray()
 	var used := {}
@@ -392,16 +388,13 @@ func problems() -> PackedStringArray:
 	return out
 
 
-# ---- Making a mesh ----
-
-
-# Three corner places (not point numbers) for each triangle of a face, clockwise like the face.
+## Three corner places (not point numbers) for each triangle of a face, clockwise like the face.
 func triangles(face: int) -> PackedInt32Array:
 	var f := faces[face]
 	if f.size() == 3:
 		return PackedInt32Array([0, 1, 2])
 	var n := normal(face)
-	# split along the shorter way, so mirrored faces bend alike
+	# Split along the shorter way, so mirrored faces bend alike.
 	if f.size() == 4:
 		var a := points[f[0]]
 		var b := points[f[1]]
@@ -421,7 +414,7 @@ func triangles(face: int) -> PackedInt32Array:
 		var d := points[p] - points[f[0]]
 		flat.append(Vector2(d.dot(x), d.dot(y)))
 		big = maxf(big, d.length())
-	# Godot's splitter ignores tiny shapes
+	# Godot's splitter ignores tiny shapes.
 	for i in flat.size():
 		flat[i] /= maxf(big, .0000001)
 	var out := Geometry2D.triangulate_polygon(flat)
@@ -430,7 +423,7 @@ func triangles(face: int) -> PackedInt32Array:
 		for k in range(1, f.size() - 1):
 			out.append_array([0, k, k + 1])
 		return out
-	# corner order gives the direction
+	# Corner order gives the direction.
 	for i in range(0, out.size(), 3):
 		var a := out[i]
 		var b := out[i + 1]
@@ -480,10 +473,7 @@ func bake() -> ArrayMesh:
 	return m
 
 
-# ---- Saving ----
-
-
-# Plain data. Materials stay on the mesh: face material 0 is its first surface, and so on.
+## Plain data. Materials stay on the mesh: face material 0 is its first surface, and so on.
 func write(order: Array) -> Dictionary:
 	var sizes := PackedInt32Array()
 	var corners := PackedInt32Array()
@@ -504,7 +494,7 @@ func write(order: Array) -> Dictionary:
 	}
 
 
-# False if the data is damaged; the mesh itself can still be converted then.
+## False if the data is damaged; the mesh itself can still be converted then.
 func read(d: Variant) -> bool:
 	if not d is Dictionary or not d.get("version") is int or d.version > VERSION:
 		return false

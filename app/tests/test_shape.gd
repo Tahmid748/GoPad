@@ -410,8 +410,8 @@ func edge_pulls() -> void:
 	)
 	ok("none along itself", Ops.pull_edges(s, [e], s.points[e.y] - s.points[e.x])[1].is_empty())
 	var open: RefCounted = Ops.remove(s, [facing(s, Vector3.UP)])
-	var keep_2 := func(x): return open.points[x.x].y > .4 and open.points[x.y].y > .4
-	var top: Array = open.edges().filter(keep_2)
+	var keep := func(x): return open.points[x.x].y > .4 and open.points[x.y].y > .4
+	var top: Array = open.edges().filter(keep)
 	var up: Array = Ops.pull_edges(open, top, Vector3(0, .5, 0))
 	ok("beside a hole has no problems", up[0].problems().is_empty(), up[0].problems())
 	var matches := func(f):
@@ -571,8 +571,8 @@ func connects() -> void:
 	slab.size = Vector3(3, .5, 1)
 	var u: RefCounted = Shape.from_mesh(slab)
 	u = Ops.slice(Ops.slice(u, Plane(Vector3.RIGHT, .5)).shape, Plane(Vector3.RIGHT, -.5)).shape
-	var keep_3 := func(f): return u.normal(f).y > .9 and absf(u.center(f).x) > .6
-	var tops := range(u.faces.size()).filter(keep_3)
+	var keep := func(f): return u.normal(f).y > .9 and absf(u.center(f).x) > .6
+	var tops := range(u.faces.size()).filter(keep)
 	u = Ops.pull(u, tops, 1.0)
 	u = Ops.slice(u, Plane(Vector3.UP, .75)).shape
 	var keep_4 := func(f):

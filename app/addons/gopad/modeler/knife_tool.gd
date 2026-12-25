@@ -1,13 +1,12 @@
 @tool
 extends RefCounted
-# Cuts along a line you draw. The line is a list of spots on the shape: on a corner, on an edge, or somewhere on a face.
-# It may cross many faces, bend inside them, or close into an outline. No interface code here.
+## Cuts a mesh along a drawn line. The line is a list of spots, each on a corner, an edge or a face.
+## It may cross many faces, bend inside them or close into an outline. Contains no interface code.
 
 const Shape := preload("res://addons/gopad/modeler/editable_mesh.gd")
 const Ops := preload("res://addons/gopad/modeler/mesh_operations.gd")
 
 
-# ---- Spots: {at, faces, point (or -1), edge, t} ----
 static func corner(s: Shape, p: int) -> Dictionary:
 	return {
 		"at": s.points[p],
@@ -18,7 +17,7 @@ static func corner(s: Shape, p: int) -> Dictionary:
 	}
 
 
-# e: smaller point first
+## e: smaller point first
 static func on_edge(s: Shape, e: Vector2i, t: float) -> Dictionary:
 	if t < .0005:
 		return corner(s, e.x)
@@ -51,7 +50,7 @@ static func near_of(s: Shape) -> float:
 	return maxf(s.size_box().get_longest_axis_size() * .0002, .000001)
 
 
-# positions as seen straight onto the face
+## Positions as seen straight onto the face.
 static func lay_flat(s: Shape, f: int, list: Array) -> PackedVector2Array:
 	var n := s.normal(f)
 	var x := n.cross(Vector3.UP if absf(n.y) < .9 else Vector3.RIGHT).normalized()
@@ -68,10 +67,8 @@ static func outline(s: Shape, f: int) -> PackedVector2Array:
 	return lay_flat(s, f, Array(s.faces[f]).map(func(p): return s.points[p]))
 
 
-# ---- Finding the way ----
-
-
-# From spot to spot over the surface: {nodes, faces}, where faces[i] holds the line from node i to the next (-1 along an edge). Empty if there is no way.
+## From spot to spot over the surface: {nodes, faces}, where faces[i] holds the line from node i to
+## the next (-1 along an edge). Empty if there is no way.
 static func route(s: Shape, spots: Array, closed := false) -> Dictionary:
 	var near := near_of(s)
 	var nodes := []
@@ -96,7 +93,7 @@ static func route(s: Shape, spots: Array, closed := false) -> Dictionary:
 	return {"nodes": nodes, "faces": faces}
 
 
-# Steps from a to b, each [face, where it leaves that face].
+## Steps from a to b, each [face, where it leaves that face].
 static func between(s: Shape, a: Dictionary, b: Dictionary) -> Array:
 	var along := false
 	for f: int in a.faces:
@@ -171,7 +168,7 @@ static func on_rim(o: PackedVector2Array, p: Vector2) -> bool:
 	return false
 
 
-# True if the line stays inside the outline. It may start and end on it.
+## True if the line stays inside the outline. It may start and end on it.
 static func clear(o: PackedVector2Array, line: PackedVector2Array) -> bool:
 	for i in line.size() - 1:
 		var a := line[i]
@@ -185,13 +182,13 @@ static func clear(o: PackedVector2Array, line: PackedVector2Array) -> bool:
 	return true
 
 
-# only a real crossing, not a touch at an end
+## Only a real crossing, not a touch at an end.
 static func crosses(a: Vector2, b: Vector2, c: Vector2, d: Vector2) -> bool:
 	var x: Variant = Geometry2D.segment_intersects_segment(a, b, c, d)
 	return x != null and x.distance_to(a) > .0003 and x.distance_to(b) > .0003
 
 
-# An end in the middle of a face goes on straight to its edge.
+## An end in the middle of a face goes on straight to its edge.
 static func run_out(s: Shape, from: Dictionary, end: Dictionary) -> Dictionary:
 	var f: int = end.faces[0]
 	var c := s.faces[f]
@@ -213,7 +210,6 @@ static func run_out(s: Shape, from: Dictionary, end: Dictionary) -> Dictionary:
 	return out
 
 
-# ---- Cutting. Gives back [shape or null, why not]. ----
 static func cut(s: Shape, spots: Array, closed := false) -> Array:
 	var way := route(s, spots, closed)
 	if way.is_empty() or way.nodes.size() < (3 if closed else 2):
@@ -281,7 +277,7 @@ static func cut(s: Shape, spots: Array, closed := false) -> Array:
 		if nc.size() > c.size():
 			out.faces[f] = nc
 			out.uvs[f] = nu
-	# Pieces of the line that run through one face, from rim to rim
+	# Pieces of the line that run through one face, from rim to rim.
 	var n := ids.size()
 	var first := 0
 	if closed:
@@ -317,7 +313,7 @@ static func cut(s: Shape, spots: Array, closed := false) -> Array:
 	return [out, ""]
 
 
-# f: the face as it was, for its texture. g: the piece of it to split.
+## f: the face as it was, for its texture. g: the piece of it to split.
 static func split_along(s: Shape, out: Shape, f: int, g: int, chain: Array) -> bool:
 	var c := out.faces[g]
 	var u := out.uvs[g]
@@ -335,7 +331,7 @@ static func split_along(s: Shape, out: Shape, f: int, g: int, chain: Array) -> b
 	back.reverse()
 	var bu := mu.duplicate()
 	bu.reverse()
-	var one := walk_ring(c, u, i, j)  # each piece: its part of the rim, then home along the line
+	var one := walk_ring(c, u, i, j)  # Each piece: its part of the rim, then home along the line.
 	var two := walk_ring(c, u, j, i)
 	out.faces[g] = one[0] + back
 	out.uvs[g] = one[1] + bu
@@ -373,7 +369,8 @@ static func tangled(s: Shape, f: int, chain: Array, closed := false) -> bool:
 	return false
 
 
-# An outline drawn in the middle of one face. The rest of the face gets two edges out to the rim, as a face can't have a hole.
+## An outline drawn in the middle of one face. The rest of the face gets two edges out to the rim,
+## as a face can't have a hole.
 static func window(s: Shape, out: Shape, f: int, ids: Array) -> Array:
 	var loop := PackedInt32Array(ids)
 	if tangled(out, f, ids, true):

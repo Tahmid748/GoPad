@@ -90,7 +90,7 @@ func find(text: String, under: Node) -> Button:
 
 
 func at(n: Node) -> Vector2:
-	return g.v3.cam.unproject_position(g.v3.bounds(n).get_center())
+	return g.viewport_3d.cam.unproject_position(g.viewport_3d.bounds(n).get_center())
 
 
 func run(shell: Control) -> void:
@@ -126,7 +126,7 @@ func run(shell: Control) -> void:
 		is_equal_approx(c3.position.y, 0.0) or c3.position.y >= 1.0,
 		c3.position.y
 	)
-	var hs: Dictionary = g.v3.handles()
+	var hs: Dictionary = g.viewport_3d.handles()
 	var y := c3.position.y
 	mouse(hs.lift, true)
 	await wait(2)
@@ -157,27 +157,29 @@ func run(shell: Control) -> void:
 	g.undo()
 	g.undo()
 	ok("undo back to start", c3.position.is_equal_approx(was), c3.position)
-	var yaw: float = g.v3.yaw
+	var yaw: float = g.viewport_3d.yaw
 	await drag(Vector2(w.size.x - 150, 300), Vector2(w.size.x - 60, 320))
-	ok("drag empty looks", g.v3.yaw != yaw)
-	g.v3.yaw = yaw
-	g.v3.aim()
+	ok("drag empty looks", g.viewport_3d.yaw != yaw)
+	g.viewport_3d.yaw = yaw
+	g.viewport_3d.aim()
 	await click(at(c))
 	var matches := func(b): return "Paint" in [b.text, b.tooltip_text]
 	ok(
 		"crates can be painted, the player not",
 		(
 			g.bar.find_children("*", "Button", true, false).any(matches)
-			and not preload("res://addons/gopad/modeler/paint/paint_editor.gd").can(r.get_node("Player"), r)
+			and not preload("res://addons/gopad/modeler/paint/paint_editor.gd").can(
+				r.get_node("Player"), r
+			)
 		)
 	)
 	ok(
 		"bar is clear of +",
 		(
-			not g.bar.get_global_rect().intersects(g.add_b.get_global_rect())
+			not g.bar.get_global_rect().intersects(g.add_button.get_global_rect())
 			and g.get_global_rect().encloses(g.bar.get_global_rect())
 		),
-		[g.bar.get_global_rect(), g.add_b.get_global_rect()]
+		[g.bar.get_global_rect(), g.add_button.get_global_rect()]
 	)
 	await press(find("Settings", g.bar))
 	await shot("4_settings")
@@ -204,7 +206,7 @@ func run(shell: Control) -> void:
 	await wait(30)
 	ok("side button hides nodes", not g.side.visible and g.side_tab.position.x == 0)
 	var n0 := r.get_child_count()
-	await press(g.add_b)
+	await press(g.add_button)
 	await wait(4)
 	await press(find("Ready-made", g.sheet))
 	await wait(20)
@@ -238,10 +240,13 @@ func run(shell: Control) -> void:
 	g.tray.hide()
 	await wait(10)
 	var l: Label = r.get_node("Screen/Coin counter")
-	await click(g.v2.rect_of(l).get_center())
+	await click(g.viewport_2d.rect_of(l).get_center())
 	ok("2D select", g.sel == l, g.sel)
 	var lp := l.position
-	await drag(g.v2.rect_of(l).get_center(), g.v2.rect_of(l).get_center() + Vector2(120, 40))
+	await drag(
+		g.viewport_2d.rect_of(l).get_center(),
+		g.viewport_2d.rect_of(l).get_center() + Vector2(120, 40)
+	)
 	ok("2D drag", l.position != lp, l.position)
 	await press(find("Settings", g.bar))
 	await shot("9_2d")
@@ -406,11 +411,11 @@ func run_ipad() -> void:
 		ok(
 			"bar fits upright on " + f.list[i].name,
 			(
-				not br.intersects(g.add_b.get_global_rect())
+				not br.intersects(g.add_button.get_global_rect())
 				and br.position.x >= 0
 				and br.end.x <= g.size.x
 			),
-			[br, g.add_b.get_global_rect(), g.size]
+			[br, g.add_button.get_global_rect(), g.size]
 		)
 		if i == f.list.size() - 1:
 			await shot("ipad_bar")
@@ -434,7 +439,7 @@ func run_ipad() -> void:
 		w.push_input(e.duplicate(), true)
 		await wait(2)
 	ok("Alt-click undoes", c.position.is_equal_approx(was))
-	var z: float = g.v3.dist
+	var z: float = g.viewport_3d.dist
 	e.position = px(Vector2(700, 500))
 	e.pressed = true
 	w.push_input(e.duplicate(), true)
@@ -449,13 +454,13 @@ func run_ipad() -> void:
 	e.pressed = false
 	w.push_input(e.duplicate(), true)
 	await wait(3)
-	ok("Alt-drag pinches", g.v3.dist < z and f.fingers.is_empty(), [z, g.v3.dist])
-	g.v3.dist = z
-	g.v3.aim()
+	ok("Alt-drag pinches", g.viewport_3d.dist < z and f.fingers.is_empty(), [z, g.viewport_3d.dist])
+	g.viewport_3d.dist = z
+	g.viewport_3d.aim()
 	g.select(c)
 	await wait(3)
 	var from := c.position
-	var hs: Dictionary = g.v3.handles()
+	var hs: Dictionary = g.viewport_3d.handles()
 	await shot("ipad_handles")
 	mouse(px(hs.slide), true)
 	await wait(2)
@@ -477,14 +482,14 @@ func run_ipad() -> void:
 		),
 		[from, c.position]
 	)
-	var yaw0: float = g.v3.yaw
-	g.v3.yaw = PI / 2
-	g.v3.aim()
-	ok("sideways follows the view", g.v3.side_axis() == Vector3.BACK)
-	g.v3.yaw = yaw0
-	g.v3.aim()
-	await tap(g.undo_b)
-	ok("undo button", c.position.is_equal_approx(from) and g.redo_b.visible, c.position)
+	var yaw0: float = g.viewport_3d.yaw
+	g.viewport_3d.yaw = PI / 2
+	g.viewport_3d.aim()
+	ok("sideways follows the view", g.viewport_3d.side_axis() == Vector3.BACK)
+	g.viewport_3d.yaw = yaw0
+	g.viewport_3d.aim()
+	await tap(g.undo_button)
+	ok("undo button", c.position.is_equal_approx(from) and g.redo_button.visible, c.position)
 	await shot("ipad_undo")
 	e.position = px(Vector2(500, 700))
 	e.shift_pressed = true
@@ -496,14 +501,20 @@ func run_ipad() -> void:
 	ok(
 		"Alt-Shift-click redoes",
 		not c.position.is_equal_approx(from),
-		[f.third, f.began, g.toast_l.get_child(0).get_child(0).text, g.v3.pts, c.position]
+		[
+			f.third,
+			f.began,
+			g.toast_panel.get_child(0).get_child(0).text,
+			g.viewport_3d.pts,
+			c.position
+		]
 	)
-	await tap(g.undo_b)
+	await tap(g.undo_button)
 	ok("undone again", c.position.is_equal_approx(from))
 	g.select(null)
 	await tap(g.side_tab)
 	await g.get_tree().create_timer(.4).timeout
-	ok("nodes slide out", g.side_open and g.side_t == 1.0 and not g.settings.visible)
+	ok("nodes slide out", g.side_open and g.side_offset == 1.0 and not g.settings.visible)
 	for want in ["Player", "Sky", "Slime", "Slime"]:
 		# tapping it again brings settings back
 		if want == "Slime" and g.sel == r.get_node("Slime"):
@@ -632,7 +643,7 @@ func run_game(ipad: bool) -> void:
 	var c: Node3D = r.get_node("Crate 3")
 	g.select(null)
 	DirAccess.remove_absolute(OUT + "game.json")
-	await hit_b(g.play_b)
+	await hit_b(g.play_button)
 	for i in 24:
 		if g.live.linked:
 			break
@@ -654,7 +665,7 @@ func run_game(ipad: bool) -> void:
 	snap("game_playing")
 	# already embedded; back to a mode where simulated hovering counts
 	w.gui_embed_subwindows = true
-	ok("button says Stop", g.play_b.text == "Stop")
+	ok("button says Stop", g.play_button.text == "Stop")
 	await hit_b(g.pill)
 	s = await game()
 	ok("openings for buttons", s.holes == 3 + own, s.holes)
@@ -665,7 +676,7 @@ func run_game(ipad: bool) -> void:
 	s = await game()
 	ok(
 		"3D pauses the game",
-		not g.in_game and g.v3.visible and s.slime == slime and slime != "",
+		not g.in_game and g.viewport_3d.visible and s.slime == slime and slime != "",
 		[slime, s.slime]
 	)
 	snap("game_3d")
@@ -688,7 +699,7 @@ func run_game(ipad: bool) -> void:
 	)
 	mouse(a + Vector2(112, 32), false)
 	await wait(5)
-	await hit_b(g.undo_b)
+	await hit_b(g.undo_button)
 	s = await game()
 	ok("undo reaches game", near(s.crate, was), s.crate)
 	g.select(c)
@@ -742,7 +753,7 @@ func run_game(ipad: bool) -> void:
 			[s.rect, box]
 		)
 		snap("game_mini")
-	await hit_b(g.play_b)
+	await hit_b(g.play_button)
 	await wait(30)
 	ok(
 		"stop returns to level",
@@ -750,7 +761,7 @@ func run_game(ipad: bool) -> void:
 			not EditorInterface.is_playing_scene()
 			and not g.in_game
 			and g.undo_card.visible
-			and g.play_b.text == "Play"
+			and g.play_button.text == "Play"
 		)
 	)
 

@@ -1,12 +1,12 @@
 @tool
 extends Control
-# The handle between two parts of a page: pull it to give one of them more room.
+## Draggable divider between two parts of a page.
 
 const UI := preload("res://addons/gopad/gui/ui_theme.gd")
 signal pulled(by: Vector2)
 signal let_go
 signal tapped_twice
-var flat := false  # lies between an upper and a lower part
+var flat := false  # Lies between an upper and a lower part.
 var finger := -1
 var last := Vector2.ZERO
 var moved := 0.0
@@ -56,7 +56,7 @@ func press(id: int, p: Vector2, down: bool) -> void:
 	queue_redraw()
 
 
-# it moves along with the finger, so measure on the page
+## It moves along with the finger, so measure on the page.
 func pull(id: int, p: Vector2) -> void:
 	if id != finger:
 		return

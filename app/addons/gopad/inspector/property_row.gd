@@ -1,16 +1,17 @@
 @tool
 extends RefCounted
-# Touch widgets for Settings: one for each kind of row in node_props.gd.
-# build(panel, node, row) makes one. The panel does the changing: panel.change(row, value, how), and panel.drop() when a finger lifts.
+## Touch widgets for Settings: one for each kind of row in property_catalog.gd. build(panel, node,
+## row) makes one. The panel does the changing: panel.change(row, value, how), and panel.drop() when
+## a finger lifts.
 
 const UI := preload("res://addons/gopad/gui/ui_theme.gd")
 const Props := preload("res://addons/gopad/inspector/property_catalog.gd")
 const Start := preload("res://addons/gopad/scene/node_presets.gd")
 const ColorBox := preload("res://addons/gopad/gui/color_field.gd")
-const Page := preload("res://addons/gopad/file_system/file_browser.gd")
+const Page := preload("res://addons/gopad/gui/page.gd")
 const Pick := preload("res://addons/gopad/file_system/file_picker.gd")
 const Ops := preload("res://addons/gopad/file_system/file_operations.gd")
-# how a change arrives: one step, a finger still moving, or letter by letter
+## How a change arrives: one step, a finger still moving, or letter by letter.
 enum { ONCE, DRAG, TYPE }
 const FILES_OF := {
 	"material": "Material",
@@ -24,7 +25,7 @@ const FILES_OF := {
 }
 
 
-# shared by the widgets below
+## Shared by the widgets below.
 class Kit:
 	static func name_of(v: Variant) -> String:
 		if not v is Resource:
@@ -102,7 +103,8 @@ class Kit:
 		sheet(shell, title, v)
 
 
-# A number you drag sideways to change, or tap to type. With both a lowest and a highest it is also a bar that fills up.
+## A number you drag sideways to change, or tap to type. With both a lowest and a highest it is also
+## a bar that fills up.
 class Num:
 	extends PanelContainer
 	signal changed(v: float)
@@ -126,7 +128,7 @@ class Num:
 			back.content_margin_left = 12 * UI.S
 		size_flags_horizontal = SIZE_EXPAND_FILL
 		custom_minimum_size = Vector2(56, 50 if bar else 56) * UI.S
-		mouse_default_cursor_shape = CURSOR_HSIZE  # so a finger moving up or down scrolls the page
+		mouse_default_cursor_shape = CURSOR_HSIZE  # So a finger moving up or down scrolls the page.
 		mouse_filter = MOUSE_FILTER_PASS
 		edit.mouse_filter = MOUSE_FILTER_IGNORE
 		edit.custom_minimum_size.x = (74 if bar else 20) * UI.S
@@ -206,14 +208,14 @@ class Num:
 					edit.select_all()
 		elif e is InputEventMouseMotion and held:
 			var d: float = e.global_position.x - x0
-			# sliding along the page is no tap, also when it has nothing to scroll
+			# Sliding along the page is no tap, also when it has nothing to scroll.
 			if not moved and absf(e.global_position.y - y0) > 18 * UI.S:
 				held = false
 				return
 			if absf(d) > 6 * UI.S:
 				moved = true
 			if moved:
-				accept_event()  # sideways is ours: the page must not scroll
+				accept_event()  # Sideways is ours: the page must not scroll.
 				change(
 					snappedf(
 						(
@@ -256,7 +258,7 @@ class Switch:
 		draw_texture(UI.switch(on), r.position)
 
 
-# A few choices side by side, or many behind one button.
+## A few choices side by side, or many behind one button.
 class Choice:
 	extends VBoxContainer
 	signal changed(v: Variant)
@@ -271,9 +273,9 @@ class Choice:
 		for c in list:
 			letters += String(c[0]).length() + 2
 		if list.size() > 4 or list.size() < 2 or letters > 36:
-			var callback := func():
+			var open_choices := func():
 				Kit.open_list(p.shell, label, list, now, func(v): changed.emit(v))
-			one = Kit.line(label, callback)
+			one = Kit.line(label, open_choices)
 			add_child(one)
 			return
 		add_child(UI.label(label, 14, UI.SUB))
@@ -312,7 +314,6 @@ class Choice:
 			one.get_meta("value").text = name
 
 
-# numbered squares
 class Layers:
 	extends VBoxContainer
 	signal changed(v: int)
@@ -338,11 +339,11 @@ class Layers:
 				if i < 32
 				else ""
 			)
-			var callback_2 := func():
+			var toggle := func():
 				value ^= 1 << i
 				UI.style(g.get_child(i), look(i))
 				changed.emit(value)
-			var b := UI.button(title if title else str(i + 1), "", callback_2, look(i))
+			var b := UI.button(title if title else str(i + 1), "", toggle, look(i))
 			b.clip_text = true
 			b.size_flags_horizontal = SIZE_EXPAND_FILL
 			b.mouse_filter = MOUSE_FILTER_PASS
@@ -401,7 +402,6 @@ class Flags:
 			UI.style(x[0], "on" if value & int(x[1]) else "fill")
 
 
-# one line of text, or several
 class Words:
 	extends VBoxContainer
 	signal changed(v: String)
@@ -437,7 +437,7 @@ class Words:
 			edit.text = t
 
 
-# a color; the picker is only made when opened, as it is slow to make
+## A color; the picker is only made when opened, as it is slow to make.
 class Tint:
 	extends VBoxContainer
 	signal changed(v: Color)
@@ -483,7 +483,7 @@ class Tint:
 				box.show_value(v)
 
 
-# A picture, sound, font, material and so on: what is there now, and a cross to take it away.
+## A picture, sound, font, material and so on: what is there now, and a cross to take it away.
 class Thing:
 	extends HBoxContainer
 	var b: Button
@@ -523,7 +523,6 @@ class Thing:
 			b.get_theme_stylebox(k).content_margin_left = (58 if look.texture else 12) * UI.S
 
 
-# another node in the scene
 class Who:
 	extends VBoxContainer
 	var n: Node
@@ -542,8 +541,7 @@ class Who:
 		b.get_meta("value").text = String(t.name) if t else "None"
 
 
-# ---- Sheets to choose from ----
-# list: [text, picture, what to do]
+## list: [text, picture, what to do]
 static func tiles(shell: Control, title: String, list: Array, extra: Array = []) -> void:
 	var g := GridContainer.new()
 	g.columns = maxi(
@@ -554,7 +552,7 @@ static func tiles(shell: Control, title: String, list: Array, extra: Array = [])
 	Kit.sheet(shell, title, UI.row([g] + extra, true) if extra else g)
 
 
-# every node in the scene that fits
+## Every node in the scene that fits.
 static func nodes_for(shell: Control, n: Node, types: String) -> Array:
 	var out := []
 	var r: Node = shell.root()
@@ -562,9 +560,9 @@ static func nodes_for(shell: Control, n: Node, types: String) -> Array:
 	for c in [r] + r.find_children("*", "", true, false):
 		if c == n or (c != r and c.owner != r):
 			continue
-		var matches := func(t):
+		var is_type := func(t):
 			return c.is_class(t) or c.get_script() and is_script(c.get_script(), t)
-		if want.is_empty() or want.any(matches):
+		if want.is_empty() or want.any(is_type):
 			out.append(
 				[
 					(
@@ -589,7 +587,7 @@ static func is_script(s: Script, type: String) -> bool:
 	return false
 
 
-# materials, skies, shapes, curves, or any resource by its class
+## Materials, skies, shapes, curves, or any resource by its class.
 static func open_thing(p: Control, n: Node, r: Array) -> void:
 	var shell: Control = p.shell
 	var set_name: String = r[3]
@@ -600,40 +598,40 @@ static func open_thing(p: Control, n: Node, r: Array) -> void:
 		if want == "" or not f.get_extension() in ["tres", "res", "material", "ogv"]:
 			continue
 		var t := String(EditorInterface.get_resource_filesystem().get_file_type(f))
-		var matches_2 := func(w): return t == w or ClassDB.is_parent_class(t, w)
-		if Array(want.split(",")).any(matches_2):
+		var fits := func(w): return t == w or ClassDB.is_parent_class(t, w)
+		if Array(want.split(",")).any(fits):
 			var on_panel := func():
 				shell.sheet.hide()
 				put.call(load(f))
 			files.append(UI.button(Ops.title(f), "panel", on_panel, "fill"))
 	if set_name == "mesh":
 		var on_folder := func():
-			var callback_4 := func(got):
+			var use_model := func(got):
 				var m := first_mesh(got[0])
 				if m:
 					put.call(m)
 				else:
 					shell.toast("No shape in that file")
-			Pick.pick(shell, "3D model", callback_4)
+			Pick.pick(shell, "3D model", use_model)
 		files.push_front(UI.button("From a 3D model", "folder", on_folder, "fill"))
 	if Start.SETS.has(set_name):
-		var convert := func(s):
-			var callback_6 := func():
+		var to_tile := func(s):
+			var use_preset := func():
 				var v := Start.start(set_name, s)
 				v.resource_name = s
 				put.call(v)
-			return [s, picture(shell, set_name, s), callback_6]
-		tiles(shell, r[1], Start.SETS[set_name].map(convert), files)
+			return [s, picture(shell, set_name, s), use_preset]
+		tiles(shell, r[1], Start.SETS[set_name].map(to_tile), files)
 		return
 	var v := VBoxContainer.new()
 	for t in set_name.split(",", false):
 		if t.begins_with("-") or not ClassDB.class_exists(t):
 			continue
-		var keep := func(c): return ClassDB.can_instantiate(c)
+		var can_create := func(c): return ClassDB.can_instantiate(c)
 		for k in (
 			[t]
 			if ClassDB.can_instantiate(t)
-			else Array(ClassDB.get_inheriters_from_class(t)).filter(keep).slice(0, 12)
+			else Array(ClassDB.get_inheriters_from_class(t)).filter(can_create).slice(0, 12)
 		):
 			if k in ["VideoStreamPlayback", "VideoStreamTheora"]:
 				continue
@@ -671,7 +669,7 @@ static func picture(shell: Control, kind: String, name: String) -> Texture2D:
 			"Ball" if kind == "material" else "Flat square" if name == "Endless floor" else name
 		)
 		m.material_override = Start.matter(name if kind == "material" else "Plain")
-		m.material_override.metallic *= .4  # there is nothing around it to mirror here
+		m.material_override.metallic *= .4  # There is nothing around it to mirror here.
 		return shell.picture_of(m, key)
 	if kind == "shape2":
 		return UI.icon(
@@ -721,7 +719,6 @@ static func with_part(v: Variant, i: int, x: float) -> Variant:
 	return v
 
 
-# ---- One row ----
 static func num(p: Control, label: String, r: Array, get_v: Callable, set_v: Callable) -> Num:
 	var n := Num.new()
 	var o: Array = r[3] if r[3] is Array else [1]
@@ -814,11 +811,11 @@ static func build(p: Control, n: Node, r: Array) -> Control:
 			var w := r.duplicate()
 			w[3] = o
 			for i in count:
-				var callback_7 := func():
+				var get_part := func():
 					var x: Variant = get_v.call()
 					return parts_of(x)[i] if x != null else null
-				var callback_8 := func(x): p.change(r, with_part(get_v.call(), i, x), DRAG)
-				kids.append(num(p, names[i], w, callback_7, callback_8))
+				var set_part := func(x): p.change(r, with_part(get_v.call(), i, x), DRAG)
+				kids.append(num(p, names[i], w, get_part, set_part))
 			var per := 2 if count == 4 else mini(count, 3)
 			for i in range(0, count, per):
 				v.add_child(UI.row(kids.slice(i, i + per)))
@@ -839,13 +836,13 @@ static func build(p: Control, n: Node, r: Array) -> Control:
 					)
 				)
 			)
-			var callback_9 := func():
-				var on_none_2 := func(t):
+			var choose_node := func():
+				var set_node := func(t):
 					p.change(r, t if is_object(n, r[0]) else n.get_path_to(t) if t else NodePath())
 				Kit.open_list(
-					p.shell, r[1], [["None", null]] + nodes_for(p.shell, n, types), null, on_none_2
+					p.shell, r[1], [["None", null]] + nodes_for(p.shell, n, types), null, set_node
 				)
-			var b := Kit.line(r[1], callback_9)
+			var b := Kit.line(r[1], choose_node)
 			c = Who.new()
 			c.n = n
 			c.b = b
@@ -857,11 +854,11 @@ static func build(p: Control, n: Node, r: Array) -> Control:
 			c.setup(r[1], open_thing.bind(p, n, r), func(): p.change(r, null))
 		"effect":
 			var on_sun := func():
-				var convert_3 := func(s):
-					var on_effect_4 := func():
+				var to_effect_tile := func(s):
+					var use_effect := func():
 						p.whole("Make it %s" % s.to_lower(), Start.effect(n, s))
-					return [s, picture(p.shell, "effect", s), on_effect_4]
-				tiles(p.shell, r[1], Start.SETS.effect.map(convert_3))
+					return [s, picture(p.shell, "effect", s), use_effect]
+				tiles(p.shell, r[1], Start.SETS.effect.map(to_effect_tile))
 			c = UI.button(r[1], "sun", on_sun, "fill")
 			c.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			c.custom_minimum_size.y = 52 * UI.S
@@ -900,7 +897,7 @@ static func file_row(p: Control, n: Node, r: Array, get_v: Callable) -> Control:
 	var kind: String = r[3]
 	var pick := func(): Pick.pick(p.shell, kind, func(got): p.change(r, load(got[0])))
 	var ic: String = {"Picture": "image", "Sound": "sound", "Font": "text"}.get(kind, "cube")
-	# the next step, large, at the top
+	# The next step, large, at the top.
 	if r[2] == "need" and Props.empty(get_v.call()):
 		var big := UI.button("Choose a " + kind.to_lower(), ic, pick, "main")
 		big.custom_minimum_size.y = 60 * UI.S

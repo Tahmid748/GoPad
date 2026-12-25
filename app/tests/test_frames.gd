@@ -243,8 +243,8 @@ func run_ipad() -> void:
 	ok("repeat off", not n.sprite_frames.get_animation_loop("default"))
 	g.undo()
 	await wait(3)
-	var keep_2 := func(x): return x.has_signal("changed") and "step" in x
-	var sp: Control = e().find_children("*", "PanelContainer", true, false).filter(keep_2)[0]
+	var keep := func(x): return x.has_signal("changed") and "step" in x
+	var sp: Control = e().find_children("*", "PanelContainer", true, false).filter(keep)[0]
 	var c: Vector2 = sp.get_global_rect().get_center()
 	await drag(px(c), px(c + Vector2(24, 0)))
 	ok(
@@ -381,11 +381,11 @@ func run_ipad() -> void:
 	ok("closes clean", e() == null and n.get_child_count(true) == 0)
 	await shot("fr_done")
 	g.select(null)
-	await click(px(g.v2.rect_of(n).get_center()))
+	await click(px(g.viewport_2d.rect_of(n).get_center()))
 	ok(
 		"tap selects the sprite",
-		g.sel == n and is_equal_approx(g.v2.rect_of(n).size.x, 32 * g.v2.scl),
-		g.v2.rect_of(n)
+		g.sel == n and is_equal_approx(g.viewport_2d.rect_of(n).size.x, 32 * g.viewport_2d.scl),
+		g.viewport_2d.rect_of(n)
 	)
 	# A file others use is left alone
 	var shared: SpriteFrames = n.sprite_frames.duplicate()
@@ -450,9 +450,12 @@ func run_ipad() -> void:
 	ok("3D closes clean", n3.get_child_count(true) == 0)
 	n3.pixel_size = .05
 	n3.position = Vector3(0, 1, 0)
-	g.v3.focus_on(n3)
+	g.viewport_3d.focus_on(n3)
 	g.select(null)
 	await wait(6)
-	ok("3D sprite can be tapped", g.v3.pick(g.v3.cam.unproject_position(n3.global_position)) == n3)
+	ok(
+		"3D sprite can be tapped",
+		g.viewport_3d.pick(g.viewport_3d.cam.unproject_position(n3.global_position)) == n3
+	)
 	say("DONE fails=%d" % fails)
 	g.get_tree().quit()

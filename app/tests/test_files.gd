@@ -134,7 +134,7 @@ func run_ipad() -> void:
 	await wait(3)
 	ok("any color works", main.get_active_material(0).albedo_color.is_equal_approx(Color("12ab9f")))
 	await shot("f_color_set")
-	await tap(g.undo_b)
+	await tap(g.undo_button)
 	await wait(4)
 	ok(
 		"one undo takes it all back",
@@ -204,7 +204,7 @@ func run_ipad() -> void:
 	await tap(g.side_tab)
 	g.select(null)
 	await g.get_tree().create_timer(.4).timeout
-	await tap(g.add_b)
+	await tap(g.add_button)
 	await wait(6)
 	await b_in("Ready-made")
 	ok("ready-made objects", find_tile("Crate") != null and find_tile("Island") == null)
@@ -362,7 +362,11 @@ func run_ipad() -> void:
 		"knows who uses it",
 		(
 			Ops.users(["res://parts/objects/slime.tscn"])
-			== ["res://my_levels/island.tscn", "res://templates/robot_world.tscn"]
+			== [
+				"res://my_levels/island.tscn",
+				"res://templates/island.tscn",
+				"res://templates/robot_world.tscn"
+			]
 		),
 		Ops.users(["res://parts/objects/slime.tscn"])
 	)
@@ -412,7 +416,7 @@ func run_ipad() -> void:
 	EditorInterface.open_scene_from_path("res://my_levels/island.tscn")
 	await wait(10)
 	DirAccess.remove_absolute(OUT + "game.json")
-	await tap(g.play_b)
+	await tap(g.play_button)
 	for i in 24:
 		if g.live.linked:
 			break

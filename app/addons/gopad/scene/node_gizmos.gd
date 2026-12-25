@@ -1,7 +1,7 @@
 @tool
 extends RefCounted
-# Shows what has no picture of its own: outlines for collision, paths and the like in the selected object, and icons to tap.
-# Used by both views. v is the view: view2d.gd or view3d.gd.
+## Draws nodes that have no visual of their own: outlines for collision, paths and similar, plus
+## tappable icons. Shared by both viewports; "v" is the viewport.
 
 const UI := preload("res://addons/gopad/gui/ui_theme.gd")
 const ICONS := [
@@ -35,11 +35,10 @@ const PICTURES := [
 	"Control",
 	"VisualInstance3D"
 ]
-# shape id -> [points, lines], because asking Godot for them each time is slow
+## shape id -> [points, lines], because asking Godot for them each time is slow
 static var hulls := {}
 
 
-# ---- Where things are on the screen ----
 static func deep(v: Control) -> bool:
 	return "cam" in v
 
@@ -48,7 +47,7 @@ static func shown(n: Node) -> bool:
 	return (n is CanvasItem or n is Node3D) and n.is_visible_in_tree()
 
 
-# From inside a 2D node to the screen, through its parents and its canvas layer.
+## From inside a 2D node to the screen, through its parents and its canvas layer.
 static func xf2(v: Control, n: CanvasItem) -> Transform2D:
 	var l := n.get_canvas_layer_node()
 	var t := n.get_global_transform()
@@ -59,7 +58,7 @@ static func spot(v: Control, w: Vector3) -> Vector2:
 	return Vector2.INF if v.cam.is_position_behind(w) else v.cam.unproject_position(w)
 
 
-# Pairs of level positions to pairs on the screen. Lines that pass behind you are cut there.
+## Pairs of level positions to pairs on the screen. Lines that pass behind you are cut there.
 static func project(v: Control, t: Transform3D, a: PackedVector3Array) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	var to: Transform3D = v.cam.global_transform.affine_inverse() * t
@@ -87,7 +86,6 @@ static func draw(v: Control, pairs: PackedVector2Array, color: Color, wide := 2.
 	v.overlay.draw_multiline(pairs, color, wide * UI.S)
 
 
-# ---- The shape of each kind of node, as pairs of points inside it ----
 static func pairs(line: Array, closed := false) -> Array:
 	var out := []
 	for i in line.size() - (0 if closed else 1):
@@ -157,21 +155,21 @@ static func shape2(s: Shape2D) -> PackedVector2Array:
 		var h: Vector2 = s.size / 2
 		o = pairs([-h, Vector2(h.x, -h.y), h, Vector2(-h.x, h.y)], true)
 	elif s is CircleShape2D:
-		var convert := func(i): return Vector2.from_angle(TAU * i / 48) * s.radius
-		o = pairs(range(48).map(convert), true)
+		var circle_point := func(i): return Vector2.from_angle(TAU * i / 48) * s.radius
+		o = pairs(range(48).map(circle_point), true)
 	elif s is CapsuleShape2D:
 		var m: float = s.height / 2 - s.radius
-		var convert_2 := func(i):
+		var capsule_point := func(i):
 			return (
 				Vector2.from_angle(PI * (i if i < 25 else i - 1) / 24) * s.radius
 				+ Vector2(0, m if i < 25 else -m)
 			)
-		o = pairs(range(50).map(convert_2), true)
+		o = pairs(range(50).map(capsule_point), true)
 	elif s is SegmentShape2D:
 		o = [s.a, s.b]
 	elif s is SeparationRayShape2D:
 		o = arrow2(Vector2.ZERO, Vector2(0, s.length), 12)
-	# an endless wall: draw a long piece and which side is free
+	# An endless wall: draw a long piece and which side is free.
 	elif s is WorldBoundaryShape2D:
 		var c: Vector2 = s.normal * s.distance
 		var d: Vector2 = s.normal.orthogonal()
@@ -184,14 +182,14 @@ static func shape2(s: Shape2D) -> PackedVector2Array:
 
 
 static func ring(r: float, y := 0.0, axis := 1) -> Array:
-	var convert_3 := func(i):
+	var ring_point := func(i):
 		var a := Vector2.from_angle(TAU * i / 32) * r
 		return (
 			Vector3(a.x, y, a.y)
 			if axis == 1
 			else Vector3(a.x, a.y + y, 0) if axis == 2 else Vector3(0, a.x + y, a.y)
 		)
-	return pairs(range(32).map(convert_3), true)
+	return pairs(range(32).map(ring_point), true)
 
 
 static func box_lines(b: AABB) -> Array:
@@ -210,8 +208,8 @@ static func lines3(n: Node) -> PackedVector3Array:
 		return shape3(n.shape)
 	if n is CollisionPolygon3D:
 		for z in [-n.depth / 2, n.depth / 2]:
-			var convert_4 := func(p): return Vector3(p.x, p.y, z)
-			o.append_array(pairs(Array(n.polygon).map(convert_4), true))
+			var to_3d := func(p): return Vector3(p.x, p.y, z)
+			o.append_array(pairs(Array(n.polygon).map(to_3d), true))
 		for p in n.polygon:
 			o.append(Vector3(p.x, p.y, -n.depth / 2))
 			o.append(Vector3(p.x, p.y, n.depth / 2))
@@ -241,7 +239,7 @@ static func shape3(s: Shape3D) -> PackedVector3Array:
 		for d in [Vector3(r, h, 0), Vector3(-r, h, 0), Vector3(0, h, r), Vector3(0, h, -r)]:
 			o.append(d)
 			o.append(d - Vector3(0, h * 2, 0))
-		# half rings on both ends
+		# Half rings on both ends.
 		if s is CapsuleShape3D:
 			for axis in [2, 0]:
 				for e in [1, -1]:
@@ -252,7 +250,7 @@ static func shape3(s: Shape3D) -> PackedVector3Array:
 							o.append(a[i + 1] + Vector3(0, h * e, 0))
 	elif s is SeparationRayShape3D:
 		o = arrow3(Vector3.ZERO, Vector3(0, 0, s.length), .2)
-	# an endless wall: draw a piece of it and which side is free
+	# An endless wall: draw a piece of it and which side is free.
 	elif s is WorldBoundaryShape3D:
 		var p: Plane = s.plane
 		var c := p.normal * p.d
@@ -283,7 +281,7 @@ static func wires(s: Shape3D, pts: PackedVector3Array) -> PackedVector3Array:
 		for i in m.get_surface_count():
 			if m.surface_get_primitive_type(i) == Mesh.PRIMITIVE_LINES:
 				return m.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]
-	# each edge once, and none between two triangles that lie flat together
+	# Each edge once, and none between two triangles that lie flat together.
 	elif pts.size() < 4000:
 		var seen := {}
 		for i in range(0, pts.size() - 2, 3):
@@ -310,7 +308,7 @@ static func wires(s: Shape3D, pts: PackedVector3Array) -> PackedVector3Array:
 	return PackedVector3Array(box_lines(b))
 
 
-# Room it takes, inside the node. Nothing if it has none.
+## Room it takes, inside the node. Nothing if it has none.
 static func rect2(n: Node) -> Rect2:
 	var a := PackedVector2Array()
 	if n is Polygon2D:
@@ -327,7 +325,7 @@ static func rect2(n: Node) -> Rect2:
 	return r.grow(n.width / 2 if n is Line2D else 0.0)
 
 
-# in the level, with everything inside it
+## In the level, with everything inside it.
 static func box3(n: Node) -> AABB:
 	var out := AABB()
 	var first := true
@@ -343,20 +341,20 @@ static func box3(n: Node) -> AABB:
 	return out
 
 
-# ---- Icons ----
 static func icon_of(n: Node) -> String:
 	for e in ICONS:
 		for c in e[0]:
 			if n.is_class(c):
 				return e[1]
-	# a body or area you can't see
+	# A body or area you can't see.
 	if n is CollisionObject2D or n is CollisionObject3D:
 		if PICTURES.all(func(c): return n.find_children("*", c, true, false).is_empty()):
 			return "zone"
 	return ""
 
 
-# Drawn and tappable where they are, if they stand on their own in the level or belong to the selected object.
+## Drawn and tappable where they are, if they stand on their own in the level or belong to the
+## selected object.
 static func icons(v: Control) -> Array:
 	var out := []
 	if not v.live():
@@ -375,7 +373,7 @@ static func icons(v: Control) -> Array:
 		var p: Vector2 = spot(v, n.global_position) if deep(v) else xf2(v, n) * Vector2.ZERO
 		if p == Vector2.INF:
 			continue
-		# beside its corner, so the middle stays free for dragging the object
+		# Beside its corner, so the middle stays free for dragging the object.
 		if ic == "shape":
 			var l := lines(v, n)
 			if l:
@@ -399,7 +397,8 @@ static func icon_at(v: Control, p: Vector2) -> Node:
 	return best
 
 
-# Part of the selected object without a picture: dragging it moves the whole object, tapping picks it.
+## Part of the selected object without a picture: dragging it moves the whole object, tapping picks
+## it.
 static func inner(v: Control, n: Node) -> bool:
 	return (
 		v.has_sel()
@@ -410,7 +409,7 @@ static func inner(v: Control, n: Node) -> bool:
 	)
 
 
-# Is the finger really on it, and not only on the box around it?
+## Is the finger really on it, and not only on the box around it?
 static func over(v: Control, n: Node, p: Vector2) -> bool:
 	if n == v.sel:
 		return true
@@ -420,13 +419,12 @@ static func over(v: Control, n: Node, p: Vector2) -> bool:
 		var t := xf2(v, n)
 		var l: PackedVector2Array = t * PackedVector2Array(pairs(n.points, n.closed))
 		var r: float = n.width / 2 * t.get_scale().x + 12 * UI.S
-		var matches := func(i):
+		var is_near := func(i):
 			return Geometry2D.get_closest_point_to_segment(p, l[i], l[i + 1]).distance_to(p) < r
-		return range(0, l.size(), 2).any(matches)
+		return range(0, l.size(), 2).any(is_near)
 	return icon_of(n) == ""
 
 
-# ---- Drawing ----
 static func lines(v: Control, n: Node) -> PackedVector2Array:
 	return project(v, n.global_transform, lines3(n)) if n is Node3D else xf2(v, n) * lines2(n)
 
@@ -447,7 +445,7 @@ static func paint(v: Control) -> void:
 			if n is NavigationRegion2D:
 				floor_of(v, n)
 			draw(v, lines(v, n), UI.ACCENT if n == v.sel else UI.INK)
-	# an editor of dots needs a calm view
+	# An editor of dots needs a calm view.
 	if busy and "own_handles" in v.guest:
 		return
 	for o in icons(v):
@@ -459,7 +457,7 @@ static func paint(v: Control) -> void:
 		v.overlay.draw_texture(t, o.at - t.get_size() / 2, UI.ON if on else UI.INK)
 
 
-# where characters can really walk
+## Where characters can really walk.
 static func floor_of(v: Control, n: NavigationRegion2D) -> void:
 	if n.navigation_polygon == null:
 		return

@@ -15,8 +15,9 @@ func _enter_tree() -> void:
 		add_autoload_singleton(HELPER, HELPER_PATH)
 	shell = preload("res://addons/gopad/editor_shell.gd").new()
 	shell.plugin = self
-	var matches := func(a): return a.begins_with("--gopad-ipad") or a.begins_with("--gopad-iphone")
-	if Array(OS.get_cmdline_user_args()).any(matches):
+	var is_device_mode := func(a):
+		return a.begins_with("--gopad-ipad") or a.begins_with("--gopad-iphone")
+	if Array(OS.get_cmdline_user_args()).any(is_device_mode):
 		frame = preload("res://addons/gopad/simulator/device_frame.gd").new()
 		EditorInterface.get_base_control().add_child(frame)
 		frame.host(shell)
@@ -32,7 +33,7 @@ func _enter_tree() -> void:
 func _run_scene(_scene: String, args: PackedStringArray) -> PackedStringArray:
 	if not is_instance_valid(shell) or not shell.stage.visible:
 		return args
-	# tests are silent
+	# Tests are silent.
 	if "--gopad-test" in OS.get_cmdline_user_args():
 		args.append_array(["--audio-driver", "Dummy"])
 	var level: Node = shell.root()

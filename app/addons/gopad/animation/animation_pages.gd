@@ -1,6 +1,7 @@
 @tool
-extends "res://addons/gopad/file_system/file_browser.gd"
-# The pages of Animate: choosing and changing animations, and what a new key can hold.
+extends "res://addons/gopad/gui/page.gd"
+## Sheet pages for the animation editor: picking and managing animations, and choosing what a new
+## key stores.
 
 const Num := preload("res://addons/gopad/inspector/inspector_panel.gd").Num
 const PickFile := preload("res://addons/gopad/file_system/file_picker.gd")
@@ -48,11 +49,11 @@ func home() -> void:
 		)
 		var ls := []
 		for i in 3:
-			var callback := func():
+			var set_loop := func():
 				ed.set_loop(i)
 				home()
 			ls.append(
-				UI.button(LOOPS[i][0], LOOPS[i][1], callback, "on" if a.loop_mode == i else "fill")
+				UI.button(LOOPS[i][0], LOOPS[i][1], set_loop, "on" if a.loop_mode == i else "fill")
 			)
 		v.add_child(wide_row(ls))
 		var auto := CheckButton.new()
@@ -81,10 +82,10 @@ func home() -> void:
 		c.clip_text = true
 		c.size_flags_horizontal = SIZE_EXPAND_FILL
 		var holder: Node = ed.node.get_parent() if ed.node != shell.root() else ed.node
-		var on_copy_2 := func():
+		var copy_code := func():
 			DisplayServer.clipboard_set(code)
 			shell.toast("Copied")
-		v.add_child(UI.row([c, UI.button("Copy line", "copy", on_copy_2, "fill")]))
+		v.add_child(UI.row([c, UI.button("Copy line", "copy", copy_code, "fill")]))
 		v.add_child(
 			UI.label(
 				"Put this line in the script of %s, where it should start." % holder.name,
@@ -131,10 +132,10 @@ func rename() -> void:
 func new_page() -> void:
 	var flow := HFlowContainer.new()
 	for t in ed.ideas():
-		var callback_2 := func():
+		var create := func():
 			ed.new_anim(t)
 			shell.sheet.hide()
-		flow.add_child(UI.button(t, "", callback_2, "fill"))
+		flow.add_child(UI.button(t, "", create, "fill"))
 	var on_make_it := func(t):
 		var e: String = ed.new_anim(t)
 		if e == "":
@@ -150,7 +151,6 @@ func new_page() -> void:
 	)
 
 
-# ---- Adding a key ----
 func key_page(n: Node) -> void:
 	if n == null:
 		objects()
@@ -158,10 +158,10 @@ func key_page(n: Node) -> void:
 	var v := VBoxContainer.new()
 	var g := grid()
 	for p in ed.common(n):
-		var callback_3 := func():
+		var run_action := func():
 			shell.sheet.hide()
 			p[2].call()
-		g.add_child(cell(p[0], p[1], callback_3))
+		g.add_child(cell(p[0], p[1], run_action))
 	v.add_child(g)
 	v.add_child(line("Something else about it", "more", all_page.bind(n)))
 	v.add_child(line("Call a function", "code", calls_page.bind(n)))
@@ -191,7 +191,7 @@ func objects() -> void:
 	for n in [r] + r.find_children("*", "", true, false):
 		if n == ed.node or (n != r and n.owner != r):
 			continue
-		var callback_4 := func():
+		var open_node := func():
 			shell.jump_to(n)
 			key_page(n)
 		var b := line(
@@ -200,7 +200,7 @@ func objects() -> void:
 				+ String(n.name)
 			),
 			"",
-			callback_4
+			open_node
 		)
 		b.icon = shell.node_icon(n.get_class())
 		v.add_child(b)
@@ -211,10 +211,10 @@ func all_page(n: Node) -> void:
 	var g := grid()
 	for p in n.get_property_list():
 		if ed.keyable(n, p.name) and p.usage & PROPERTY_USAGE_EDITOR and p.type != TYPE_OBJECT:
-			var callback_5 := func():
+			var add_key := func():
 				shell.sheet.hide()
 				ed.add_key(n, p.name)
-			g.add_child(cell(Pose.word(p.name, n), "", callback_5))
+			g.add_child(cell(Pose.word(p.name, n), "", add_key))
 	page("What should change?", key_page.bind(n), [], UI.scroll(g))
 
 
@@ -257,14 +257,14 @@ func calls_page(n: Node) -> void:
 	v.add_child(part("Always there"))
 	for m in ["show", "hide", "play", "stop", "restart", "queue_free"]:
 		if n.has_method(m) and not m in mine:
-			var on_code_2 := func():
+			var add_call := func():
 				shell.sheet.hide()
 				ed.add_call(n, m)
 			v.add_child(
 				line(
 					m + "()" + ("   takes it out of the game" if m == "queue_free" else ""),
 					"code",
-					on_code_2
+					add_call
 				)
 			)
 	page("Call a function", key_page.bind(n), [], UI.scroll(v))

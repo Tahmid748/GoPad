@@ -31,7 +31,7 @@ class EditorActivity : GodotActivity() {
 				"--log-file", File(Projects.home(from), "logs/gopad.log").path))
 	}
 
-	private external fun progress(): Float // in android/gopad_android.cpp
+	private external fun progress(): Float // in platform/android/gopad_android.cpp
 
 	private val clock = Handler(Looper.getMainLooper())
 	private var over: Loading? = null

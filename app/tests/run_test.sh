@@ -1,19 +1,86 @@
 #!/bin/sh
-# Usage: tests/run_test.sh --gopad-window=x,y,w,h | --gopad-ipad --gopad-screen=N
-# Runs on a temporary copy of the project, so your own level is never touched. Silent: no sound is played.
-G=${GODOT:-/c/godot/Engine/Godot_v4.8-stable_win64_console.exe}
-COPY=$(mktemp -d); SLOT=""; trap 'rm -rf "$COPY"; [ -n "$SLOT" ] && rm -rf "$SLOT"' EXIT
-# At most 3 tests at once on this PC; the others wait. A place held for over 4 minutes was left behind.
-while [ -z "$SLOT" ]; do for i in 1 2 3; do D="${TMPDIR:-/tmp}/gopad_test_slot_$i"; [ -n "$(find "$D" -maxdepth 0 -mmin +4 2>/dev/null)" ] && rm -rf "$D"; mkdir "$D" 2>/dev/null && { SLOT="$D"; break; }; done; [ -n "$SLOT" ] || sleep 2; done
+# Runs one interface test in a temporary copy of the project, without sound.
+#
+# Usage: app/tests/run_test.sh <device> <test>
+#   <device>  --gopad-ipad, --gopad-iphone or --gopad-window=x,y,width,height
+#   <test>    --files runs test_files.gd, and so on
+#
+# Environment:
+#   GODOT  Godot 4.8 executable (default: godot)
+#   AT     window position as x,y
+#   RUN    name for this run, so that several can run at once
+set -u
+
+GODOT=${GODOT:-godot}
+NAME="GoPad test${RUN:+ $RUN}"
+MAX_AT_ONCE=3
+COPY=$(mktemp -d)
+SLOT=""
+trap 'rm -rf "$COPY"; [ -n "$SLOT" ] && rm -rf "$SLOT"' EXIT
+
+native_path() {
+	if command -v cygpath >/dev/null; then cygpath -m "$1"; else echo "$1"; fi
+}
+
+case $(uname) in
+	Darwin) USER_DATA="$HOME/Library/Application Support/Godot/app_userdata" ;;
+	Linux) USER_DATA="${XDG_DATA_HOME:-$HOME/.local/share}/godot/app_userdata" ;;
+	*) USER_DATA="$APPDATA/Godot/app_userdata" ;;
+esac
+LOG="$USER_DATA/$NAME/shots/log.txt"
+OUTPUT="$USER_DATA/$NAME/shots/godot.log"
+
+# Wait for a free slot. One held for over 4 minutes was left behind by a stopped run.
+while [ -z "$SLOT" ]; do
+	for i in $(seq "$MAX_AT_ONCE"); do
+		candidate="${TMPDIR:-/tmp}/gopad_test_slot_$i"
+		[ -n "$(find "$candidate" -maxdepth 0 -mmin +4 2>/dev/null)" ] && rm -rf "$candidate"
+		if mkdir "$candidate" 2>/dev/null; then
+			SLOT=$candidate
+			break
+		fi
+	done
+	[ -n "$SLOT" ] || sleep 2
+done
+
 cp -r "$(dirname "$0")/.." "$COPY/app"
-[ -f "$COPY/app/templates/island.tscn" ] && cp "$COPY/app/templates/island.tscn" "$COPY/app/island.tscn"
-# Results go to a folder of their own (GoPad test, or GoPad test $RUN), so two runs at once do not mix.
-NAME="GoPad test${RUN:+ $RUN}"; sed -i "s/^config\/name=.*/config\/name=\"$NAME\"/" "$COPY/app/project.godot"
-L="$APPDATA/Godot/app_userdata/$NAME/shots/log.txt"; GP="$(dirname "$L")/godot.log"; mkdir -p "$(dirname "$L")"; echo "NEVER STARTED" > "$L"
-# The project test makes projects in the temporary folder and carries on in a second Godot.
-KID=""; case " $* " in *" --start "*) EXTRA="--gopad-projects --gopad-home=$(cygpath -m "$COPY/home")";; *" --projects "*|*" --monkey "*) EXTRA="--gopad-home=$(cygpath -m "$COPY/home")"; KID="$APPDATA/Godot/app_userdata/GoPad test kid/shots/log.txt"; rm -f "$KID";; esac
-case " $* " in *" --restart "*) timeout 65 "$G" --editor --audio-driver Dummy --position ${AT:-1265,1865} --path "$(cygpath -m "$COPY/app")" -- --gopad-test "$@" > "$GP.first" 2>&1; cat "$L" "$GP.first" | grep -E "FAIL|SCRIPT|HALF"; EXTRA="--gopad-projects --gopad-home=$(cygpath -m "$COPY/home")";; esac
-timeout 65 "$G" --editor --audio-driver Dummy --position ${AT:-1265,1865} --path "$(cygpath -m "$COPY/app")" -- --gopad-test "$@" $EXTRA > "$GP" 2>&1
-if [ -n "$KID" ]; then for i in $(seq 50); do grep -qE "DONE|TIMED" "$KID" 2>/dev/null && break; sleep 1; done; sleep 2; fi
-cat "$L"; [ -n "$KID" ] && cat "$KID"
-grep -vE "Unreferenced|string_name.cpp|leaked at exit|Pages in use|paged_allocator" "$GP" | tail -n +4 | head -${LINES_MAX:-40}
+cp "$COPY/app/templates/island.tscn" "$COPY/app/island.tscn"
+sed -i.bak "s/^config\/name=.*/config\/name=\"$NAME\"/" "$COPY/app/project.godot"
+mkdir -p "$(dirname "$LOG")"
+echo "NEVER STARTED" >"$LOG"
+
+run() {
+	timeout 65 "$GODOT" --editor --audio-driver Dummy --position "${AT:-100,100}" \
+		--path "$(native_path "$COPY/app")" -- --gopad-test "$@"
+}
+
+HOME_ARG="--gopad-home=$(native_path "$COPY/home")"
+SECOND_LOG="" # tests that switch projects carry on in a second Godot
+case " $* " in
+	*" --start "*)
+		set -- "$@" --gopad-projects "$HOME_ARG"
+		;;
+	*" --projects "* | *" --monkey "*)
+		set -- "$@" "$HOME_ARG"
+		SECOND_LOG="$USER_DATA/GoPad test kid/shots/log.txt"
+		rm -f "$SECOND_LOG"
+		;;
+	*" --restart "*)
+		run "$@" >"$OUTPUT.first" 2>&1
+		cat "$LOG" "$OUTPUT.first" | grep -E "FAIL|SCRIPT|HALF"
+		set -- "$@" --gopad-projects "$HOME_ARG"
+		;;
+esac
+run "$@" >"$OUTPUT" 2>&1
+
+if [ -n "$SECOND_LOG" ]; then
+	for _ in $(seq 50); do
+		grep -qE "DONE|TIMED" "$SECOND_LOG" 2>/dev/null && break
+		sleep 1
+	done
+	sleep 2
+fi
+cat "$LOG"
+[ -n "$SECOND_LOG" ] && cat "$SECOND_LOG"
+grep -vE "Unreferenced|string_name.cpp|leaked at exit|Pages in use|paged_allocator" "$OUTPUT" |
+	tail -n +4 | head -n "${LINES_MAX:-40}"

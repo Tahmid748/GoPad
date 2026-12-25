@@ -1,8 +1,9 @@
 @tool
 extends RefCounted
-# A plain-language note for every kind of node, sorted for browsing: [class, what it is, words people search for].
+## A plain-language description of every node type, grouped for browsing: [class, description,
+## search terms].
 
-# Godot keeps these only for old projects
+## Godot keeps these only for old projects.
 const OLD := ["TileMap", "ParallaxBackground", "ParallaxLayer", "SkeletonIK3D"]
 const HIDDEN := ["MissingNode"]
 const COMMON := {
@@ -500,7 +501,7 @@ static func note(type: String) -> String:
 	return find(type)[1]
 
 
-# How well a node fits what was typed; 0 is not at all. Every word typed must fit somewhere.
+## How well a node fits what was typed; 0 is not at all. Every word typed must fit somewhere.
 static func score(type: String, typed: String, flat: bool) -> float:
 	var f := find(type)
 	var low := type.to_lower()

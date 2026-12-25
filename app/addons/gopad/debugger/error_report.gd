@@ -1,6 +1,7 @@
 @tool
-extends "res://addons/gopad/file_system/file_browser.gd"
-# The game stopped on a mistake. Godot explains it in a panel that GoPad hides, so say it here and lead to the line.
+extends "res://addons/gopad/gui/page.gd"
+## Shown when the game stops on an error. Replaces Godot's debugger panel, which the shell covers,
+## and links to the failing line.
 
 
 static func say(s: Control, reason: String, steps: Array) -> void:

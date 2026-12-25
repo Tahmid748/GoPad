@@ -1,7 +1,8 @@
 @tool
 extends "res://addons/gopad/file_system/file_browser.gd"
-# Choose a picture, sound, font, 3D model or scene: from the project, or bring one in from outside.
-# pick(shell, "Picture", func(paths: Array): ...)          many = true lets you choose several, in the order tapped
+## Choose a picture, sound, font, 3D model or scene: from the project, or bring one in from outside.
+## pick(shell, "Picture", func(paths: Array): ...)          many = true lets you choose several, in
+## the order tapped.
 
 const FOLDER := {
 	"Picture": "res://pictures",
@@ -128,9 +129,9 @@ func outside(photos := false) -> void:
 	if Ops.on_device and not Ops.android:
 		from_ios(photos)
 		return
-	var keep_2 := func(k): return TYPES[k][0] == kind
-	var convert := func(k): return "*." + k
-	var ext := TYPES.keys().filter(keep_2).map(convert)
+	var is_kind := func(k): return TYPES[k][0] == kind
+	var to_pattern := func(k): return "*." + k
+	var ext := TYPES.keys().filter(is_kind).map(to_pattern)
 	var on_sound := func(good, paths, _i):
 		if good:
 			bring.call_deferred(Array(paths))
@@ -155,7 +156,8 @@ func outside(photos := false) -> void:
 	)
 
 
-# Godot can't open Apple's own pages for choosing, so gopad_start.mm does: it looks for GOPAD_PICK, and answers with copies in GOPAD_PICKED.
+## Godot can't open Apple's own pages for choosing, so gopad_start.mm does: it looks for GOPAD_PICK,
+## and answers with copies in GOPAD_PICKED.
 func from_ios(photos: bool) -> void:
 	var ext := TYPES.keys().filter(func(k): return TYPES[k][0] == kind)
 	OS.unset_environment("GOPAD_PICKED")
@@ -177,15 +179,15 @@ func from_ios(photos: bool) -> void:
 			return
 		got = OS.get_environment("GOPAD_PICKED")
 	OS.unset_environment("GOPAD_PICKED")
-	var keep_3 := func(p): return p.get_extension().to_lower() in ext
-	var good := Array(got.split("\n", false)).filter(keep_3)
+	var has_kind := func(p): return p.get_extension().to_lower() in ext
+	var good := Array(got.split("\n", false)).filter(has_kind)
 	if good:
 		bring(good)
 	elif got != "-":
 		shell.toast("GoPad Engine can't use that file here")
 
 
-# Copies files into the project and waits until Godot can use them.
+## Copies files into the project and waits until Godot can use them.
 func bring(paths: Array) -> void:
 	var got := []
 	var d: String = FOLDER[kind]
@@ -220,6 +222,6 @@ static func import(files: Array) -> void:
 		await fs.get_tree().process_frame
 	for f in files:
 		fs.update_file(f)
-	var keep_4 := func(f): return not f.get_extension() in ["tscn", "tres", "res", "gd"]
-	fs.reimport_files(PackedStringArray(files.filter(keep_4)))
+	var needs_import := func(f): return not f.get_extension() in ["tscn", "tres", "res", "gd"]
+	fs.reimport_files(PackedStringArray(files.filter(needs_import)))
 	await fs.get_tree().process_frame

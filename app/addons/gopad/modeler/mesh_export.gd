@@ -1,27 +1,29 @@
 @tool
 extends RefCounted
-# What happens around a reshaped object: its collision, saving it for reuse, and exporting it.
+## Everything around a reshaped object: collision, saving for reuse and exporting.
 
 
-# The object's collision, if it has exactly one that belongs to this level.
+## The object's collision, if it has exactly one that belongs to this level.
 static func only_collider(n: Node, root: Node) -> CollisionShape3D:
 	var all := n.find_children("*", "CollisionShape3D", true, false)
 	return all[0] if all.size() == 1 and all[0].owner == root and all[0].shape else null
 
 
-# The parts that collision stands for. A tree's collision covers its trunk, so its leaves don't count.
+## The parts that collision stands for. A tree's collision covers its trunk, so its leaves don't
+## count.
 static func solid_parts(c: CollisionShape3D, meshes: Array) -> Array:
 	if c == null:
 		return []
 	var room := c.shape.get_debug_mesh().get_aabb()
 	room = room.grow(room.get_longest_axis_size() * .02)
 	var inv := c.global_transform.affine_inverse()
-	var keep := func(m):
+	var is_covered := func(m):
 		return room.has_point(inv * m.global_transform * m.mesh.get_aabb().get_center())
-	return meshes.filter(keep)
+	return meshes.filter(is_covered)
 
 
-# Things that stay put get their exact shape, holes and all. Things that move need a simple one without dents. Null if it is too thin.
+## Things that stay put get their exact shape, holes and all. Things that move need a simple one
+## without dents. Null if it is too thin.
 static func solid(c: CollisionShape3D, meshes: Array) -> Shape3D:
 	var tris := PackedVector3Array()
 	var inv := c.global_transform.affine_inverse()
@@ -55,7 +57,7 @@ static func free_name(dir: String, n: Node, ext: String) -> String:
 	return f
 
 
-# A copy that stands on its own: at the middle of nowhere, sharing nothing with the level.
+## A copy that stands on its own: at the middle of nowhere, sharing nothing with the level.
 static func loose(n: Node3D) -> Node3D:
 	var d: Node3D = n.duplicate()
 	d.position = Vector3.ZERO
@@ -75,7 +77,7 @@ static func loose(n: Node3D) -> Node3D:
 	return d
 
 
-# Puts the object in the Add menu. Returns the file, or "" if it couldn't be saved.
+## Puts the object in the Add menu. Returns the file, or "" if it couldn't be saved.
 static func save_object(n: Node3D) -> String:
 	DirAccess.make_dir_recursive_absolute("res://objects")
 	var f := free_name("res://objects", n, ".tscn")
@@ -92,7 +94,8 @@ static func save_object(n: Node3D) -> String:
 	return f
 
 
-# For other 3D apps. The folder is hidden from Godot, so exports don't come back as new files in the project.
+## For other 3D apps. The folder is hidden from Godot, so exports don't come back as new files in
+## the project.
 static func export_glb(n: Node3D) -> String:
 	DirAccess.make_dir_recursive_absolute("res://exports")
 	if not FileAccess.file_exists("res://exports/.gdignore"):

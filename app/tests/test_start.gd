@@ -2,7 +2,7 @@
 extends "res://tests/test_files.gd"
 # GoPad opened with --gopad-projects starts on the Projects screen. Run with --gopad-ipad --start.
 
-const Pro := preload("res://addons/gopad/project_manager/project_store.gd")
+const ProjectStore := preload("res://addons/gopad/project_manager/project_store.gd")
 const UI := preload("res://addons/gopad/gui/ui_theme.gd")
 
 
@@ -18,7 +18,7 @@ func run_ipad() -> void:
 	g.frame.arrange()
 	await wait(8)
 	await shot("st_projects")
-	var name: String = Pro.name_of(Pro.here())
+	var name: String = ProjectStore.name_of(ProjectStore.here())
 	ok(
 		"starts on Projects",
 		g.choosing and g.sheet.visible and card(name) != null and card("New project") != null

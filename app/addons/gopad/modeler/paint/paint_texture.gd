@@ -1,21 +1,21 @@
 @tool
 extends RefCounted
-# One painted picture: the pixels, the texture that shows them, and its file in res://textures.
-# Every visit to Paint makes a new one, so copies of an object and other levels keep their own look.
-# The file gets its pixels when the scene is saved. Files nothing uses any more are cleared away then.
+## A painted texture: pixels, GPU texture and file in res://textures. Each paint session creates a
+## new one, so copies of an object keep their own look. Pixels are written when the scene is saved,
+## which also removes files nothing uses.
 
 const DIR := "res://textures"
-const KEY := "gopad_paint"  # on a painted material: how its texture was laid out
+const KEY := "gopad_paint"  # On a painted material: how its texture was laid out.
 static var all: Array[WeakRef] = []
-static var ours := {}  # files that may be cleared away once nothing uses them
+static var ours := {}  # Files that may be cleared away once nothing uses them.
 static var watching := false
 
 var img: Image
 var tex: ImageTexture
-var fine := true  # smooth from far away. Off for sharp pixels
+var fine := true  # Smooth from far away. Off for sharp pixels.
 var dirty := false
 var mips := false
-var turns := 0  # counts undo and redo
+var turns := 0  # Counts undo and redo.
 
 
 static func create(from: Image, title: String, smooth: bool) -> RefCounted:
@@ -37,7 +37,7 @@ static func create(from: Image, title: String, smooth: bool) -> RefCounted:
 	return s
 
 
-# sends the pixels to the screen
+## Sends the pixels to the screen.
 func show() -> void:
 	if mips:
 		tex.set_image(img)
@@ -62,7 +62,7 @@ func write() -> void:
 		EditorInterface.get_resource_filesystem().update_file(tex.resource_path)
 
 
-# Undo and redo. Each part is [where, before, after], squeezed.
+## Undo and redo. Each part is [where, before, after], squeezed.
 static func squeeze(i: Image) -> PackedByteArray:
 	return i.get_data().compress(FileAccess.COMPRESSION_ZSTD)
 
@@ -88,7 +88,7 @@ static func of(t: Texture2D) -> RefCounted:
 	return null
 
 
-# The pixels of any texture, ready to read and paint on.
+## The pixels of any texture, ready to read and paint on.
 static func pixels(t: Texture2D) -> Image:
 	if t == null:
 		return null
@@ -104,7 +104,6 @@ static func pixels(t: Texture2D) -> Image:
 	return i
 
 
-# ---- Files ----
 static func materials(n: MeshInstance3D) -> Array:
 	var out := [n.material_override] if n.material_override else []
 	if n.mesh:
@@ -113,7 +112,7 @@ static func materials(n: MeshInstance3D) -> Array:
 	return out.filter(func(m): return m is BaseMaterial3D and m.has_meta(KEY))
 
 
-# everything painted in a scene
+## Everything painted in a scene.
 static func textures(root: Node) -> Dictionary:
 	var out := {}
 	var list := root.find_children("*", "MeshInstance3D", true, false)
@@ -127,7 +126,7 @@ static func textures(root: Node) -> Dictionary:
 	return out
 
 
-# makes the files match what you see
+## Makes the files match what you see.
 static func flush(root: Node) -> void:
 	for t: ImageTexture in textures(root):
 		var s := of(t)
@@ -142,7 +141,7 @@ static func flush(root: Node) -> void:
 			ResourceSaver.save(t, t.resource_path, ResourceSaver.FLAG_COMPRESS)
 
 
-# Gives a loose copy of an object files of its own.
+## Gives a loose copy of an object files of its own.
 static func own(root: Node) -> void:
 	var swapped := {}
 	var made := {}
@@ -200,7 +199,7 @@ static func saved() -> void:
 	tidy.call_deferred()
 
 
-# never touch a picture the user brought in
+## Never touch a picture the user brought in.
 static func made_here(f: String) -> bool:
 	if not f.begins_with(DIR) or f.get_extension() != "res":
 		return false
@@ -208,7 +207,7 @@ static func made_here(f: String) -> bool:
 	return t != null and t.has_meta(KEY)
 
 
-# Deletes our own files that no scene uses, on disk or open right now.
+## Deletes our own files that no scene uses, on disk or open right now.
 static func tidy() -> void:
 	all = all.filter(func(w): return w.get_ref() != null)
 	for f in ours.keys():

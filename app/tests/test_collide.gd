@@ -84,8 +84,8 @@ func run_ipad() -> void:
 	put(Camera3D.new(), "Eye", r, Vector3(0, 3, 14))
 	await make_scene(r, "res://solid_test.tscn")
 	r = g.root()
-	g.v3.dist = 16
-	g.v3.aim()
+	g.viewport_3d.dist = 16
+	g.viewport_3d.aim()
 	# A lone mesh gets a static body of its own
 	lone = r.get_node("Lone")
 	await open_tool(lone, "Collision")
@@ -239,7 +239,7 @@ func run_ipad() -> void:
 	g.select(ball)
 	g.reshape()
 	await wait(6)
-	if g.vm.visible:
+	if g.model_viewport.visible:
 		var big := BoxMesh.new()
 		big.size = Vector3(3, 1, 1)
 		var am := ArrayMesh.new()

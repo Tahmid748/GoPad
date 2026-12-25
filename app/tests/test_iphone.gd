@@ -44,8 +44,9 @@ func fits(what: String, under: Control) -> void:
 func apart(what: String) -> void:
 	await wait(5)
 	var keep := func(c): return c.is_visible_in_tree()
-	var all := [card_of(g.pill), g.undo_card, card_of(g.play_b), card_of(g.add_b), g.bar].filter(
-		keep
+	var all := (
+		[card_of(g.pill), g.undo_card, card_of(g.play_button), card_of(g.add_button), g.bar]
+		. filter(keep)
 	)
 	var bad := []
 	for i in all.size():
@@ -139,7 +140,7 @@ func run_ipad() -> void:
 		await tap(g.side_tab)
 		await g.get_tree().create_timer(.4).timeout
 		ok(t + "nodes tuck away", not g.side.visible)
-		await tap(g.add_b)
+		await tap(g.add_button)
 		await fits(t + "add", g.sheet)
 		await shot("ph_%sadd" % t)
 		await tap(find("Ready-made", g.sheet))

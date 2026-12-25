@@ -1,15 +1,15 @@
 @tool
 extends RefCounted
-# One paintable part of an object. Every flat patch of its surface gets its own place in a square picture,
-# at the same scale everywhere, so a round dab is a plain circle there and Godot's fast image tools can draw it.
-# Each place has a border that is painted too, so no lines show where patches meet. No interface code here.
-# Positions are in the shape's own units times "aspect", which undoes uneven stretching of the object.
+## One paintable part of an object. Every flat patch of the surface gets its own region of a square
+## texture at a uniform scale, so a round dab is a plain circle and can use [Image]'s fast
+## operations. Regions have a painted border that hides seams. Positions are in the mesh's units
+## times "aspect", which cancels non-uniform scaling. Contains no interface code.
 
 const Shape := preload("res://addons/gopad/modeler/editable_mesh.gd")
 const Sheet := preload("res://addons/gopad/modeler/paint/paint_texture.gd")
 const Tips := preload("res://addons/gopad/modeler/paint/paint_brush.gd")
 const KEY := Sheet.KEY
-const MOST := 20000  # triangles
+const MOST := 20000  # triangles.
 
 
 class Patch:
@@ -18,50 +18,49 @@ class Patch:
 	var n: Vector3  # outwards, and the picture's right and down
 	var x: Vector3
 	var y: Vector3
-	var d := .0  # how far its plane is from the middle
-	var o: Vector2  # a spot p is drawn at (p.x, p.y) * scale + o
+	var d := .0  # How far its plane is from the middle.
+	var o: Vector2  # A spot p is drawn at (p.x, p.y) * scale + o.
 	var rect: Rect2i
-	var mid: Vector3  # a ball around it
+	var mid: Vector3  # A ball around it.
 	var far := .0
-	var both := false  # its back shows as well
-	var near := PackedInt32Array()  # neighbours that carry on without a sharp edge
+	var both := false  # Its back shows as well.
+	var near := PackedInt32Array()  # Neighbours that carry on without a sharp edge.
 
 	func at(p: Vector3, k: float) -> Vector2:
 		return Vector2(p.dot(x), p.dot(y)) * k + o
 
 
 var part: MeshInstance3D
-var shape: Shape  # set if the part was reshaped before: its faces are the patches
-var P := PackedVector3Array()  # three corners for each triangle
+var shape: Shape  # Set if the part was reshaped before: its faces are the patches.
+var P := PackedVector3Array()  # Three corners for each triangle.
 var N := PackedVector3Array()
-var UV := PackedVector2Array()  # where each corner was in its old texture, 0 to 1
+var UV := PackedVector2Array()  # Where each corner was in its old texture, 0 to 1.
 var C := PackedColorArray()
-var surfs := PackedInt32Array()  # one per triangle
-var of := PackedInt32Array()  # which patch a triangle is in
-# with a shape: face * 3, corner a, b, c of each triangle, see from_shape
+var surfs := PackedInt32Array()  # One per triangle.
+var of := PackedInt32Array()  # Which patch a triangle is in.
+## With a shape: face * 3, corner a, b, c of each triangle, see from_shape.
 var corners := PackedInt32Array()
 var faces := PackedInt32Array()
 var patches: Array[Patch] = []
-var looks := []  # one per surface: where its colors come from
-var k := .0  # pixels for one unit
-var side := 0  # the picture is side by side
+var looks := []  # One per surface: where its colors come from.
+var k := .0  # Pixels for one unit.
+var side := 0  # The picture is side by side.
 var aspect := Vector3.ONE
 var sharp := false
-var solid := false  # nothing sticks out, so nothing can hide behind anything
+var solid := false  # Nothing sticks out, so nothing can hide behind anything.
 var tree: TriangleMesh
-var base: Image  # how it looked before any paint
+var base: Image  # How it looked before any paint.
 var img: Image
 var sheet: Sheet
-var origin: Mesh  # what the part had before we painted
-var mesh: ArrayMesh  # what it has once painted. Null until then
-var frozen := false  # the scene was saved: carry on in a new picture
-var props := {}  # what to set on the part to show our picture
-var under: Sheet  # the picture it had, if it was painted before
+var origin: Mesh  # What the part had before we painted.
+var mesh: ArrayMesh  # What it has once painted. Null until then.
+var frozen := false  # The scene was saved: carry on in a new picture.
+var props := {}  # What to set on the part to show our picture.
+var under: Sheet  # The picture it had, if it was painted before.
 var under_turns := 0
 var pad := 3
 
 
-# ---- Opening ----
 static func why_not(n: MeshInstance3D) -> String:
 	if n.skin or (n.mesh and n.mesh is ArrayMesh and n.mesh.get_blend_shape_count() > 0):
 		return "Animated shapes can't be painted yet"
@@ -86,7 +85,7 @@ static func why_not(n: MeshInstance3D) -> String:
 	return "This shape has too many faces to paint" if tris > MOST else ""
 
 
-# sharpness: 1 for sharp pixels, 0 for smooth, -1 to keep what it has.
+## sharpness: 1 for sharp pixels, 0 for smooth, -1 to keep what it has.
 static func open(n: MeshInstance3D, sharpness := -1) -> RefCounted:
 	if why_not(n) != "":
 		return null
@@ -108,14 +107,15 @@ func note_under() -> void:
 	under_turns = under.turns if under else 0
 
 
-# True while our pixels are what the part shows. Undo may bring back another shape or an older picture.
+## True while our pixels are what the part shows. Undo may bring back another shape or an older
+## picture.
 func fits() -> bool:
-	var matches := func(l): return l.meta.is_empty() or l.meta.get("sharp", false) == sharp
+	var same_sharpness := func(l): return l.meta.is_empty() or l.meta.get("sharp", false) == sharp
 	return (
 		part.mesh == mesh and mesh != null
 		or (
 			part.mesh == origin
-			and looks.all(matches)
+			and looks.all(same_sharpness)
 			and (under == null or under.turns == under_turns)
 		)
 	)
@@ -132,7 +132,7 @@ func read(sharpness: int) -> bool:
 	s /= maxf(maxf(s.x, s.y), maxf(s.z, .000001))
 	s = s.max(Vector3.ONE * .001)
 	aspect = had.get("aspect", s)
-	# stretched since it was painted
+	# Stretched since it was painted.
 	if not (s / aspect / (s / aspect).x).is_equal_approx(Vector3.ONE):
 		var r := s / aspect
 		if maxf(r.x, maxf(r.y, r.z)) / minf(r.x, minf(r.y, r.z)) > 1.1:
@@ -158,7 +158,7 @@ func read(sharpness: int) -> bool:
 	return true
 
 
-# Where the colors of a material come from, in a form that is quick to read.
+## Where the colors of a material come from, in a form that is quick to read.
 func look_of(m: Material) -> Dictionary:
 	var l := {
 		"material": m,
@@ -205,7 +205,7 @@ func look_of(m: Material) -> Dictionary:
 		var b: Array = l.meta.get("bases", [])
 		if b:
 			l.base_image = Sheet.pixels(b[0])
-		# tinted in Settings since
+		# Tinted in Settings since.
 		if m.albedo_color != Color.WHITE:
 			l.base = times(l.base, m.albedo_color)
 	elif l.image:
@@ -213,7 +213,7 @@ func look_of(m: Material) -> Dictionary:
 	return l
 
 
-# the way light mixes them
+## The way light mixes them.
 static func times(a: Color, b: Color) -> Color:
 	var c := a.srgb_to_linear() * b.srgb_to_linear()
 	c = c.linear_to_srgb()
@@ -278,7 +278,7 @@ func from_mesh(m: Mesh) -> void:
 	join_flat()
 
 
-# Numbers the corners, so triangles that touch can find each other.
+## Numbers the corners, so triangles that touch can find each other.
 func numbers() -> PackedInt32Array:
 	var box := AABB(P[0], Vector3.ZERO)
 	for p in P:
@@ -295,7 +295,6 @@ func numbers() -> PackedInt32Array:
 	return out
 
 
-# edge -> triangles, by direction
 func edges(ids: PackedInt32Array) -> Dictionary:
 	var out := {}
 	for i in ids.size():
@@ -307,7 +306,7 @@ func edges(ids: PackedInt32Array) -> Dictionary:
 	return out
 
 
-# triangles that lie flat together become one patch
+## Triangles that lie flat together become one patch.
 func join_flat() -> void:
 	var ids := numbers()
 	var use := edges(ids)
@@ -346,7 +345,6 @@ func join_flat() -> void:
 		patches.append(p)
 
 
-# ---- Giving every patch its place ----
 func lay_out() -> void:
 	var olds := UV.duplicate()
 	var paint: Dictionary = {}
@@ -407,7 +405,7 @@ func lay_out() -> void:
 		var l: Dictionary = looks[p.surf]
 		var from: Rect2i = had[i]
 		p.rect = Rect2i(spots[i], p.rect.size)
-		# only moves, so not a single pixel changes
+		# Only moves, so not a single pixel changes.
 		if keeps[i]:
 			p.o += Vector2(p.rect.position - from.position)
 			img.fill_rect(p.rect, l.base)
@@ -444,7 +442,6 @@ func lay_out() -> void:
 	neighbours()
 
 
-# which way is up on it
 func frame(p: Patch) -> void:
 	var sum := Vector3.ZERO
 	p.both = looks[p.surf].both
@@ -466,7 +463,6 @@ func frame(p: Patch) -> void:
 		p.d += p.n.dot(P[t * 3] + P[t * 3 + 1] + P[t * 3 + 2]) / 3 / p.tris.size()
 
 
-# its size in pixels, with its corner at zero
 func measure(p: Patch, s: float) -> void:
 	var low := Vector2(INF, INF)
 	var high := -low
@@ -487,7 +483,7 @@ func measure(p: Patch, s: float) -> void:
 	)
 
 
-# True if the patch still lies in the old picture at the right scale. It may be turned or mirrored.
+## True if the patch still lies in the old picture at the right scale. It may be turned or mirrored.
 func stays(p: Patch, was: int) -> bool:
 	var a := p.tris[0] * 3
 	var b := a
@@ -556,7 +552,7 @@ func overlaps(was: int) -> bool:
 	return false
 
 
-# Picks the size of the picture and the scale, then packs the patches in rows, tallest first.
+## Picks the size of the picture and the scale, then packs the patches in rows, tallest first.
 func find_room() -> Array:
 	var box := AABB(P[0], Vector3.ZERO)
 	for p in P:
@@ -598,13 +594,13 @@ func find_room() -> Array:
 
 func pack() -> Array:
 	var order := range(patches.size())
-	var compare := func(a, b):
+	var tallest_first := func(a, b):
 		return (
 			patches[a].rect.size.y > patches[b].rect.size.y
 			if patches[a].rect.size.y != patches[b].rect.size.y
 			else a < b
 		)
-	order.sort_custom(compare)
+	order.sort_custom(tallest_first)
 	var out := []
 	out.resize(order.size())
 	var x := 0
@@ -624,7 +620,6 @@ func pack() -> Array:
 	return out
 
 
-# corners in the new picture
 func places() -> void:
 	for i in patches.size():
 		for t in patches[i].tris:
@@ -632,7 +627,7 @@ func places() -> void:
 				UV[t * 3 + j] = patches[i].at(P[t * 3 + j], k) / side
 
 
-# Old corners, with everything the material does to them worked in.
+## Old corners, with everything the material does to them worked in.
 func uvs_of(olds: PackedVector2Array) -> void:
 	old = olds
 	for t in surfs.size():
@@ -659,7 +654,8 @@ func uvs_of(olds: PackedVector2Array) -> void:
 var old := PackedVector2Array()
 
 
-# Draws one patch from another picture, wherever its corners were there. Runs beside others, so it only reads.
+## Draws one patch from another picture, wherever its corners were there. Runs beside others, so it
+## only reads.
 func resample(i: int, from: Image, tint: Color) -> Image:
 	var p := patches[i]
 	var l: Dictionary = looks[p.surf]
@@ -830,8 +826,7 @@ func neighbours() -> void:
 				return
 
 
-# ---- What the part looks like once painted ----
-# a new picture, and what to set on the part to show it
+## A new picture, and what to set on the part to show it.
 func fork(title: String) -> Dictionary:
 	origin = part.mesh
 	under = sheet if sheet else under
@@ -863,7 +858,7 @@ func fork(title: String) -> Dictionary:
 			m.uv1_offset = Vector3.ZERO
 			m.uv1_triplanar = false
 			m.vertex_color_use_as_albedo = false
-			# their pictures were laid out for the old places
+			# Their pictures were laid out for the old places.
 			for f in ["normal_enabled", "heightmap_enabled"]:
 				m.set(f, false)
 			for f in ["roughness_texture", "metallic_texture", "ao_texture", "emission_texture"]:
@@ -924,12 +919,11 @@ func bake(mats: Array[Material]) -> ArrayMesh:
 	return m
 
 
-# ---- Painting ----
 var before := {}  # patch -> its pixels when the stroke began
 var changed := {}  # patch -> the part of it that changed
-var sure := {}  # patches known to be in view during this stroke
-var eye := Vector3.ZERO  # where you look from
-var around := PackedInt32Array()  # patches near the brush
+var sure := {}  # Patches known to be in view during this stroke.
+var eye := Vector3.ZERO  # Where you look from.
+var around := PackedInt32Array()  # Patches near the brush.
 var around_at := Vector3.INF
 var around_r := .0
 var fills := {}  # patch -> [pattern pixels, the same but faint]
@@ -951,7 +945,8 @@ func touch(i: int, r: Rect2i) -> void:
 		changed[i] = changed[i].merge(r)
 
 
-# From the finger into the shape. from and to are in this part's space. Gives {at, patch}, or {} if it misses.
+## From the finger into the shape. from and to are in this part's space. Gives {at, patch}, or {} if
+## it misses.
 func hit(from: Vector3, to: Vector3) -> Dictionary:
 	for tries in 6:
 		var h := tree.intersect_segment(from, to)
@@ -987,7 +982,7 @@ func closest(p: Patch, h: Vector3) -> Vector3:
 	return best
 
 
-# Only what you can see: it faces you, and nothing is in front of it.
+## Only what you can see: it faces you, and nothing is in front of it.
 func in_view(i: int, h: Vector3, r: float) -> bool:
 	if sure.has(i):
 		return true
@@ -1018,7 +1013,7 @@ func reach(h: Vector3, r: float) -> PackedInt32Array:
 	return around
 
 
-# One round dab, a ball of paint of radius r around h. Everything it does to one patch is a circle.
+## One round dab, a ball of paint of radius r around h. Everything it does to one patch is a circle.
 func dab(h: Vector3, r: float, tip: Tips) -> void:
 	for i in reach(h, r):
 		var p := patches[i]
@@ -1061,13 +1056,13 @@ func dab(h: Vector3, r: float, tip: Tips) -> void:
 			disc(p, c, sqrt(r * r * .1 - d * d) * k, from[0], true)
 
 
-# the part of a stamp that lands inside r
+## The part of a stamp that lands inside r.
 static func clip(at: Vector2i, size: int, r: Rect2i) -> Rect2i:
 	var a := Rect2i(at, Vector2i(size, size)).intersection(r)
 	return Rect2i(a.position - at, a.size)
 
 
-# a circle cut out of another picture
+## A circle cut out of another picture.
 func disc(p: Patch, c: Vector2, flat: float, from: Image, whole: bool) -> void:
 	var m := Tips.disc(maxi(roundi(flat * 2), 1))
 	var at := Vector2i((c - Vector2(m.get_size()) / 2).round())
@@ -1082,7 +1077,6 @@ func disc(p: Patch, c: Vector2, flat: float, from: Image, whole: bool) -> void:
 		img.blend_rect_mask(src, mask, Rect2i(Vector2i.ZERO, a.size), a.position)
 
 
-# few pixels: each one exactly
 func small(p: Patch, i: int, c: Vector2, area: Rect2i, d: float, r: float, tip: Tips) -> void:
 	var from: Image = null if tip.kind == "color" else filled(i, tip)[0]
 	for y in range(area.position.y, area.end.y):
@@ -1091,7 +1085,7 @@ func small(p: Patch, i: int, c: Vector2, area: Rect2i, d: float, r: float, tip: 
 			if far >= 1:
 				if r > .75 or Vector2i(x, y) != Vector2i(c.floor()):
 					continue
-				far = 0  # a tip smaller than a pixel still paints one
+				far = 0  # A tip smaller than a pixel still paints one.
 			var s := (
 				tip.color
 				if from == null
@@ -1109,7 +1103,7 @@ func small(p: Patch, i: int, c: Vector2, area: Rect2i, d: float, r: float, tip: 
 				img.set_pixel(x, y, img.get_pixel(x, y).blend(s))
 
 
-# What a pattern or the eraser would put on this patch.
+## What a pattern or the eraser would put on this patch.
 func filled(i: int, tip: Tips) -> Array:
 	var key := "%d %s" % [i, tip.name()]
 	if fills.has(key):
@@ -1136,7 +1130,7 @@ func filled(i: int, tip: Tips) -> Array:
 	return out
 
 
-# repeats a tile so that it lines up from patch to patch
+## Repeats a tile so that it lines up from patch to patch.
 func spread(i: int, t: Image) -> Image:
 	var p := patches[i]
 	var out := Image.create_empty(p.rect.size.x, p.rect.size.y, false, Image.FORMAT_RGBA8)
@@ -1148,7 +1142,7 @@ func spread(i: int, t: Image) -> Image:
 	return out
 
 
-# this patch and all that carry on from it smoothly
+## This patch and all that carry on from it smoothly.
 func side_of(i: int) -> Array:
 	var out := [i]
 	var got := {i: true}
@@ -1181,7 +1175,8 @@ func color_at(h: Dictionary) -> Color:
 	)
 
 
-# Presses a picture onto everything in view under it. right and down are one picture width and height long.
+## Presses a picture onto everything in view under it. right and down are one picture width and
+## height long.
 func press(h: Vector3, n: Vector3, right: Vector3, down: Vector3, pic: Image) -> void:
 	var r := maxf(right.length(), down.length()) * .71
 	var pw := pic.get_width()
@@ -1202,7 +1197,7 @@ func press(h: Vector3, n: Vector3, right: Vector3, down: Vector3, pic: Image) ->
 		if not area.has_area():
 			continue
 		touch(i, area)
-		# it lies straight
+		# It lies straight.
 		if p.x.dot(pr) * right.length() > .9999 and p.y.dot(pd) * down.length() > .9999:
 			var s := pic.duplicate() as Image
 			s.resize(
@@ -1241,7 +1236,7 @@ func press(h: Vector3, n: Vector3, right: Vector3, down: Vector3, pic: Image) ->
 				v += sv
 
 
-# Ends a stroke. Gives what the history needs: only the pixels that changed.
+## Ends a stroke. Gives what the history needs: only the pixels that changed.
 func finish() -> Array:
 	var out := []
 	for i: int in before:

@@ -1,6 +1,7 @@
 @tool
 extends RefCounted
-# Reads the tracks of an animation in plain words, and shows a moment of it in the level without losing the level's own values.
+## Describes an animation's tracks in plain language and previews a moment of it without losing the
+## scene's own values.
 
 const SPATIAL := [
 	"position",
@@ -38,7 +39,7 @@ const WORDS := {
 	"transparency": "See-through"
 }
 const PARTS := {"x": 0, "y": 1, "z": 2, "w": 3, "r": 0, "g": 1, "b": 2, "a": 3}
-var base: Node  # track paths start here
+var base: Node  # Track paths start here.
 var rows := []
 var kept := {}  # node id -> {property: the level's own value}
 
@@ -47,7 +48,6 @@ static func first(prop: String) -> String:
 	return prop.get_slice(":", 0)
 
 
-# ---- What the tracks are ----
 func read(a: Animation) -> void:
 	rows = []
 	if a:
@@ -65,7 +65,7 @@ func row(a: Animation, i: int) -> Dictionary:
 		if is_instance_valid(base)
 		else null
 	)
-	var convert := func(k): return a.track_get_key_time(i, k)
+	var key_time := func(k): return a.track_get_key_time(i, k)
 	var r := {
 		"i": i,
 		"type": type,
@@ -73,10 +73,10 @@ func row(a: Animation, i: int) -> Dictionary:
 		"node": n,
 		"prop": sub,
 		"lock": a.track_is_compressed(i),
-		"keys": range(a.track_get_key_count(i)).map(convert)
+		"keys": range(a.track_get_key_count(i)).map(key_time)
 	}
 	r.who = String(n.name) if n else who.get_file() if who.get_file() != "" else "?"
-	# the visible part of an object
+	# The visible part of an object.
 	if n and n.name == "Main" and n != base and n.get_parent():
 		r.who = String(n.get_parent().name)
 	match type:
@@ -86,7 +86,6 @@ func row(a: Animation, i: int) -> Dictionary:
 				Animation.TYPE_ROTATION_3D: "quaternion",
 				Animation.TYPE_SCALE_3D: "scale"
 			}[type]
-			# a bone
 			if sub != "":
 				r.lock = true
 				r.word = sub + " " + WORDS[r.prop].to_lower()
@@ -129,7 +128,7 @@ static func word(prop: String, n: Node) -> String:
 	return WORDS.get(last, last.capitalize())
 
 
-# the row that animates this property, if any
+## The row that animates this property, if any.
 func find(n: Node, prop: String) -> Dictionary:
 	for r in rows:
 		if (
@@ -145,22 +144,21 @@ func find(n: Node, prop: String) -> Dictionary:
 	return {}
 
 
-# curve tracks from desktop Godot, one for each number
+## Curve tracks from desktop Godot, one for each number.
 func curves(n: Node, prop: String) -> Array:
-	var keep_2 := func(r):
+	var is_curve := func(r):
 		return (
 			r.node == n
 			and r.type == Animation.TYPE_BEZIER
 			and (r.prop == prop or first(r.prop) == prop)
 		)
-	return rows.filter(keep_2)
+	return rows.filter(is_curve)
 
 
 func animated(n: Node, prop: String) -> bool:
 	return not find(n, prop).is_empty() or not curves(n, prop).is_empty()
 
 
-# ---- Showing a moment ----
 static func sample(a: Animation, r: Dictionary, t: float) -> Variant:
 	if r.keys.is_empty():
 		return null
@@ -195,7 +193,7 @@ func at(a: Animation, t: float) -> void:
 		r.node.set_indexed(":" + r.prop, v)
 
 
-# Under which names the level's own value is stored, so putting it back is exact.
+## Under which names the level's own value is stored, so putting it back is exact.
 static func family(n: Node, prop: String) -> Array:
 	var f := first(prop)
 	if n is Node3D and f in SPATIAL:
@@ -212,7 +210,7 @@ func keep(n: Node, prop: String) -> void:
 			mine[k] = n.get_indexed(":" + k)
 
 
-# is any of these showing the animation right now?
+## Is any of these showing the animation right now?
 func shown(n: Node, props: Array) -> bool:
 	var mine: Dictionary = kept.get(n.get_instance_id(), {})
 	for p in props:

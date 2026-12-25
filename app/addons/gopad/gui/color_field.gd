@@ -1,10 +1,10 @@
 @tool
 extends VBoxContainer
-# A color you tap to open Godot's own picker, right inside the panel.
+## Color swatch that expands Godot's [ColorPicker] inline.
 
 const UI := preload("res://addons/gopad/gui/ui_theme.gd")
 signal changed(c: Color)
-static var open := false  # stays open while you go from object to object
+static var open := false  # Stays open while you go from object to object.
 var value := Color.WHITE
 var bar: Button
 var code: Label
@@ -29,13 +29,13 @@ func setup(c: Color, alpha := false) -> void:
 	picker.add_theme_constant_override("sv_height", int(190 * UI.S))
 	picker.add_theme_constant_override("h_width", int(36 * UI.S))
 	picker.add_theme_constant_override("margin", 0)
-	var es := EditorInterface.get_editor_settings()  # the same saved colors as in Godot
+	var es := EditorInterface.get_editor_settings()  # The same saved colors as in Godot.
 	for p in es.get_project_metadata("color_picker", "presets", PackedColorArray()):
 		picker.add_preset(p)
 	for s in ["preset_added", "preset_removed"]:
-		var callback := func(_c):
+		var save_presets := func(_c):
 			es.set_project_metadata("color_picker", "presets", picker.get_presets())
-		picker.connect(s, callback)
+		picker.connect(s, save_presets)
 	picker.color_changed.connect(
 		func(x):
 			value = x

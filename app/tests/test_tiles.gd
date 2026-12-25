@@ -159,7 +159,7 @@ func run_ipad() -> void:
 	await wait(3)
 	# Two fingers move the view and draw nothing
 	var before: PackedByteArray = n.tile_map_data
-	var s0: Vector2 = g.v2.shift
+	var s0: Vector2 = g.viewport_2d.shift
 	h = steps()
 	await in_panel("Draw")
 	touch2(0, Vector2(400, 300), true)
@@ -175,8 +175,8 @@ func run_ipad() -> void:
 	await wait(3)
 	ok(
 		"two fingers only move the view",
-		g.v2.shift != s0 and n.tile_map_data == before and steps() == h,
-		[s0, g.v2.shift]
+		g.viewport_2d.shift != s0 and n.tile_map_data == before and steps() == h,
+		[s0, g.viewport_2d.shift]
 	)
 	# Solid
 	await in_panel("Solid")
@@ -240,13 +240,13 @@ func run_ipad() -> void:
 	await in_panel("Done")
 	await wait(4)
 	g.select(null)
-	var spot := func(c: Vector2i) -> Vector2: return px(g.v2.xf() * n.map_to_local(c))
+	var spot := func(c: Vector2i) -> Vector2: return px(g.viewport_2d.xf() * n.map_to_local(c))
 	await click(spot.call(Vector2i(13, 16)))
 	ok("tapping a tile selects the layer", g.sel == n, g.sel)
-	var r: Rect2 = g.v2.rect_of(n)
+	var r: Rect2 = g.viewport_2d.rect_of(n)
 	ok(
 		"outline fits the tiles",
-		r.size.is_equal_approx(Vector2(n.get_used_rect().size) * 16 * g.v2.scl),
+		r.size.is_equal_approx(Vector2(n.get_used_rect().size) * 16 * g.viewport_2d.scl),
 		r
 	)
 	g.select(null)
