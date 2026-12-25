@@ -8,8 +8,10 @@ extends CharacterBody3D
 
 var start = Vector3.ZERO
 
+
 func _ready():
 	start = position
+
 
 func _physics_process(delta):
 	# Gravity pulls the player down.
@@ -33,10 +35,12 @@ func _physics_process(delta):
 	if position.y < -9.0:
 		respawn()
 
+
 # Back to the start. Slimes use this too.
 func respawn():
 	position = start
 	velocity = Vector3.ZERO
+
 
 # Drag on the screen to look around.
 func _unhandled_input(event):

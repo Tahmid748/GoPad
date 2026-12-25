@@ -7,10 +7,29 @@ const ALL := [
 	[["AnimationPlayer"], "Animate", "film", "animation.gd"],
 	[["AnimatedSprite2D", "AnimatedSprite3D"], "Frames", "film", "frames.gd"],
 	[["TileMapLayer"], "Tiles", "grid", "tiles.gd"],
-	[["Path2D", "Path3D", "Line2D", "Polygon2D", "CollisionPolygon2D", "CollisionPolygon3D", "LightOccluder2D", "NavigationRegion2D"], "Edit points", "point", "points.gd"],
-	[["CollisionShape2D", "CollisionShape3D"], "Shape", "shape", "collision.gd"]]
+	[
+		[
+			"Path2D",
+			"Path3D",
+			"Line2D",
+			"Polygon2D",
+			"CollisionPolygon2D",
+			"CollisionPolygon3D",
+			"LightOccluder2D",
+			"NavigationRegion2D"
+		],
+		"Edit points",
+		"point",
+		"points.gd"
+	],
+	[["CollisionShape2D", "CollisionShape3D"], "Shape", "shape", "collision.gd"]
+]
 
-static func for_node(n: Node) -> Array: # [text, icon, path] for each editor that fits
+
+# [text, icon, path] for each editor that fits
+static func for_node(n: Node) -> Array:
 	var out := []
-	for e in ALL: if e[0].any(func(c): return n.is_class(c)) and ResourceLoader.exists(DIR + e[3]): out.append([e[1], e[2], DIR + e[3]])
+	for e in ALL:
+		if e[0].any(func(c): return n.is_class(c)) and ResourceLoader.exists(DIR + e[3]):
+			out.append([e[1], e[2], DIR + e[3]])
 	return out

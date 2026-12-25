@@ -2,9 +2,11 @@ extends Control
 # Keeps the stick and the Jump button a good size for your thumbs.
 # In 2D you can move them, resize them or add more next to them.
 
+
 func _ready():
 	get_viewport().size_changed.connect(fit)
 	fit()
+
 
 func fit():
 	# Small on this screen? Then make everything bigger, up to 2.4 times.

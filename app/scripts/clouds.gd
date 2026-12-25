@@ -3,6 +3,7 @@ extends Node3D
 
 @export var speed = 0.6
 
+
 func _process(delta):
 	for cloud in get_children():
 		cloud.position.x += speed * delta

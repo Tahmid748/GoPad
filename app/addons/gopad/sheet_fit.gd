@@ -5,4 +5,9 @@ extends PanelContainer
 const UI := preload("res://addons/gopad/ui.gd")
 var body: Control
 var shell: Control
-func fit() -> void: body.custom_minimum_size.y = minf(shell.room_y(190 if UI.keyboard_height(shell) == 0 else 110), 620 * UI.S)
+
+
+func fit() -> void:
+	body.custom_minimum_size.y = minf(
+		shell.room_y(190 if UI.keyboard_height(shell) == 0 else 110), 620 * UI.S
+	)

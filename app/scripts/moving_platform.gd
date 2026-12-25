@@ -7,8 +7,10 @@ extends AnimatableBody3D
 var time = 0.0
 var start = Vector3.ZERO
 
+
 func _ready():
 	start = position
+
 
 func _physics_process(delta):
 	time += delta

@@ -9,8 +9,10 @@ extends CharacterBody3D
 var start = Vector3.ZERO
 var dancing = false
 
+
 func _ready():
 	start = position
+
 
 func _physics_process(delta):
 	# Gravity pulls the robot down.
@@ -37,6 +39,7 @@ func _physics_process(delta):
 	if position.y < -8.0:
 		respawn()
 
+
 func pick_animation(stick):
 	if not is_on_floor():
 		$Body/Model/AnimationPlayer.play("Jump")
@@ -47,6 +50,7 @@ func pick_animation(stick):
 	else:
 		$Body/Model/AnimationPlayer.play("Idle")
 
+
 # Pushes everything loose that the robot walks into.
 func push_boxes():
 	for i in get_slide_collision_count():
@@ -54,11 +58,13 @@ func push_boxes():
 		if hit.get_collider() is RigidBody3D:
 			hit.get_collider().apply_central_impulse(-hit.get_normal() * 0.5)
 
+
 # Back to the start. Slimes use this too.
 func respawn():
 	position = start
 	velocity = Vector3.ZERO
 	$Oops.play()
+
 
 # Drag on the screen to look around.
 func _unhandled_input(event):

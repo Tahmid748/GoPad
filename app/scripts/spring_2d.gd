@@ -3,8 +3,10 @@ extends Area2D
 
 @export var power = 1330.0
 
+
 func _ready():
 	body_entered.connect(_on_body_entered)
+
 
 func _on_body_entered(body):
 	if body is CharacterBody2D:

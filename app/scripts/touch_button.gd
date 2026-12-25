@@ -3,12 +3,15 @@ extends Button
 
 @export var action = "jump"
 
+
 func _ready():
 	button_down.connect(hold_down)
 	button_up.connect(let_go)
 
+
 func hold_down():
 	Input.action_press(action)
+
 
 func let_go():
 	Input.action_release(action)

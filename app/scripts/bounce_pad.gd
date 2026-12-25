@@ -3,8 +3,10 @@ extends Area3D
 
 @export var power = 15.0
 
+
 func _ready():
 	body_entered.connect(_on_body_entered)
+
 
 func _on_body_entered(body):
 	if body is CharacterBody3D:

@@ -8,8 +8,10 @@ extends CharacterBody2D
 var start = Vector2.ZERO
 var dancing = false
 
+
 func _ready():
 	start = position
+
 
 func _physics_process(delta):
 	# Gravity pulls the robot down. In 2D, down is plus.
@@ -33,6 +35,7 @@ func _physics_process(delta):
 	if position.y > 1100.0:
 		respawn()
 
+
 func pick_animation(direction):
 	$Dust.emitting = is_on_floor() and direction != 0
 	if not is_on_floor():
@@ -43,6 +46,7 @@ func pick_animation(direction):
 		$Picture.play("dance")
 	else:
 		$Picture.play("idle")
+
 
 # Back to the start. Slimes and spikes use this too.
 func respawn():

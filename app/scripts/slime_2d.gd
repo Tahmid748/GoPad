@@ -7,13 +7,16 @@ extends Area2D
 var time = 0.0
 var start = 0.0
 
+
 func _ready():
 	start = position.x
 	body_entered.connect(_on_body_entered)
 
+
 func _process(delta):
 	time += delta
 	position.x = start + sin(time * speed) * distance
+
 
 func _on_body_entered(body):
 	if body is CharacterBody2D:
