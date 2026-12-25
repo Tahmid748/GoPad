@@ -33,7 +33,7 @@ val EDGE = Color.parseColor("#3e4960")
 /** Cut like a block, with a thin line around it, as everything in GoPad Engine. */
 fun Context.box(color: Int) = GradientDrawable().apply { setColor(color); cornerRadius = dp(3).toFloat(); setStroke(dp(1), EDGE) }
 
-/** The logo's cubes in a row: lines at first, solid as far as it is. Not known (below 0): they take turns. The same as loading.gd draws. */
+/** The logo's cubes in a row: lines at first, solid as far as it is. Not known (below 0): they take turns. loading_screen.gd draws the same. */
 class Cubes(c: Context) : View(c) {
 	var part = -1f
 		set(v) { field = v; invalidate() }

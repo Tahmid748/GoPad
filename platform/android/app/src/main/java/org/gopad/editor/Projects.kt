@@ -9,7 +9,7 @@ import java.io.File
 import java.util.Calendar
 import java.util.zip.ZipInputStream
 
-/** Finding, making, copying and preparing projects. The same rules as ios/gopad_start.mm. */
+/** Finding, making, copying and preparing projects. The same rules as platform/ios/gopad_start.mm. */
 object Projects {
 	val KINDS = arrayOf("3D game", "2D game", "Island sample", "Empty")
 	val PICTURES = arrayOf("3d", "2d", "island", "")

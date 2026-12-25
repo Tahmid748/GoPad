@@ -43,7 +43,7 @@ static UIColor *ink(uint32_t p_rgb) {
 #define SUB ink(0x9ba4b7)
 #define ACCENT ink(0xb4adcb)
 
-// ---- Files ----
+#pragma mark - Files
 
 static NSFileManager *files() { return [NSFileManager defaultManager]; }
 static NSString *docs() { return [NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES) firstObject]; }
@@ -217,7 +217,7 @@ static NSString *days_ago(NSDate *p_date) {
 	return days <= 0 ? @"Today" : days == 1 ? @"Yesterday" : [NSString stringWithFormat:@"%ld days ago", (long)days];
 }
 
-// ---- The loading screen ----
+#pragma mark - The loading screen
 // Its ring keeps turning while Godot is busy, because iOS moves it, not GoPad.
 
 @interface GoPadLoading : UIView
@@ -325,7 +325,7 @@ static void on_progress(const char *p_label, float p_part) {
 	}
 }
 
-// ---- The projects ----
+#pragma mark - The projects
 
 @interface GoPadCard : UICollectionViewCell
 @property(strong, nonatomic) UIImageView *picture;
@@ -775,7 +775,7 @@ static UIImage *kind_picture(int p_i) {
 	});
 }
 
-// ---- Starting Godot ----
+#pragma mark - Starting Godot
 
 - (void)open:(NSString *)p_path {
 	if (self.started) {
@@ -823,7 +823,9 @@ static UIImage *kind_picture(int p_i) {
 	[NSTimer scheduledTimerWithTimeInterval:0.25 target:self selector:@selector(watch:) userInfo:nil repeats:YES];
 }
 
-// ---- Pictures and other files from the device. GoPad asks with GOPAD_PICK (see pick_file.gd): what|several|endings ----
+#pragma mark - Pictures and other files from the device
+
+// GoPad asks with GOPAD_PICK (see file_picker.gd): what|several|endings
 
 static NSString *pick_folder() { // a fresh one each time
 	NSString *to = [NSTemporaryDirectory() stringByAppendingPathComponent:[@"gopad-" stringByAppendingString:[[NSUUID UUID] UUIDString]]];

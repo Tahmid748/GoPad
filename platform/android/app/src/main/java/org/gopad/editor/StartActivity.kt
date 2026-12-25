@@ -89,7 +89,6 @@ class StartActivity : Activity() {
 
 	private fun look() { list = Projects.list(this); cards.notifyDataSetChanged() }
 
-	// ---- The cards ----
 	private inner class Card : LinearLayout(this@StartActivity) {
 		val picture = ImageView(context).apply { background = box(Color.parseColor("#1b2437")); clipToOutline = true }
 		val name = words("", 17f, INK, true).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
@@ -142,7 +141,6 @@ class StartActivity : Activity() {
 		return pictures[d.path]?.second
 	}
 
-	// ---- What you can do with them ----
 	private fun tapped(d: File) {
 		val why = Projects.trouble(d)
 		if (why != null) say("GoPad Engine can't open this project", why)
@@ -224,7 +222,6 @@ class StartActivity : Activity() {
 		}
 	}
 
-	// ---- Small pages ----
 	private fun cover(title: String) = Loading(this, title).also { top.addView(it) }
 	private fun <T> busy(title: String, work: () -> T?, then: (Boolean, T?) -> Unit) {
 		val over = cover(title)

@@ -11,4 +11,4 @@ select = ["E", "F", "I", "UP", "B"]
 
 [tool.codespell]
 skip = "*.patch,*.svg,*.tscn,*.tres,*.res,*.blend,*.glb,*.webp,*.png,*.wav,*/.godot/*,*/out/*"
-ignore-words-list = "breaked,bu,fo,lod,te"
+ignore-words-list = "breaked,ndefined,bu,fo,lod,te"
