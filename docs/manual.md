@@ -15,6 +15,10 @@ To back up a project or move it to another device, open the drop-down at the top
 
 Each is a normal Godot project with its own copy of GoPad Engine in `addons/gopad`, updated whenever GoPad Engine opens it.
 
+## Export your game
+
+**Export** in the same drop-down makes games for Android, iPhone, iPad, the web, Windows, Linux and Mac. [Exporting](exporting.md) goes through each of them.
+
 ## Phones and tablets
 
 GoPad Engine picks its layout from the space it has. On a phone, both ways up have their own layout:

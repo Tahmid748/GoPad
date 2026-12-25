@@ -43,7 +43,7 @@
 | | You need | How |
 |---|---|---|
 | **Android** | Android 7 or newer on 64-bit ARM, and a computer | [Build the APK](docs/building.md#android) with one command. There is no APK to download |
-| **iPhone and iPad** | iOS or iPadOS 15 or newer, and a computer | Download `GoPad.ipa` from [Releases](https://github.com/Tahmid748/GoPad/releases) and install it with a sideloading tool such as Sideloadly. If there is no release yet, [build it](docs/building.md#iphone-and-ipad) |
+| **iPhone and iPad** | iOS or iPadOS 15 or newer, and a computer | Download `GoPad.ipa` from [Releases](https://github.com/Tahmid748/GoPad/releases) and [sideload it](docs/sideloading.md). If there is no release yet, [build it](docs/building.md#iphone-and-ipad) |
 
 With a free Apple ID, a sideloaded app normally stops opening after 7 days, until you install it again.
 
@@ -51,7 +51,7 @@ GoPad Engine is free to build and sideload. A paid App Store version is planned 
 
 ## Known limitations
 
-- Exporting a finished game isn't possible in the app yet. Send the project to a computer with **Export > Project ZIP** and export it from Godot.
+- Exported games can't go on Google Play yet, which wants an AAB file. For the App Store, export an Xcode project and finish it on a Mac.
 - Levels can't be changed while the game runs, and breakpoints don't work yet.
 - C# isn't supported. Use blocks or GDScript.
 - On iPhone and iPad, changing project closes the app. Tap its icon to open the other project.
@@ -63,6 +63,8 @@ The [roadmap](docs/roadmap.md) lists what comes next.
 | | |
 |---|---|
 | [Manual](docs/manual.md) | Using the app |
+| [Exporting](docs/exporting.md) | Making a game for phones, computers and the web |
+| [Sideloading](docs/sideloading.md) | Installing apps on an iPhone or iPad without the App Store |
 | [Building](docs/building.md) | Building the Android and iOS apps |
 | [Architecture](docs/architecture.md) | How the code is organized, and where to add things |
 | [Testing](docs/testing.md) | Trying changes on a computer and running the tests |

@@ -48,7 +48,7 @@ The last line says `DONE fails=0` if everything passed. `--files` runs `test_fil
 | Area | Tests |
 |---|---|
 | The whole interface | none: leave the test out to run `test_gopad.gd` |
-| Projects and templates | `--start` `--projects` `--templates` `--restart` `--loading` `--export` |
+| Projects and templates | `--start` `--projects` `--templates` `--restart` `--loading` `--export` `--exported_games` |
 | Files, nodes and settings | `--files` `--settings` `--settings_all` |
 | Blocks and code | `--blocks` `--scripts` `--coding` `--predict` |
 | Modeling and painting | `--model` `--make` `--paint` `--paint2` `--collide` |
@@ -57,6 +57,8 @@ The last line says `DONE fails=0` if everything passed. `--files` runs `test_fil
 | Touch | `--touch` `--fingers` `--fingers2` |
 | Phones, with `--gopad-iphone` | `--iphone` `--iphone2` |
 | Random input for 42 seconds | `"--monkey --seed=1"`: the same seed repeats the same input |
+
+`--exported_games` downloads up to 260 MB of export templates the first time and keeps them in Godot's data folder.
 
 `AT=100,100` sets where the window opens. To run up to three at once, give each a different `RUN=name`. A test that waits on the screen can fail on a busy computer, so run it again alone before you look for a bug.
 

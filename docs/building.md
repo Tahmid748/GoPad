@@ -43,6 +43,10 @@ The APK is signed with your computer's own debug key. Android only updates an ap
 
 ## iPhone and iPad
 
-`bash platform/ios/build.sh` makes `platform/ios/out/GoPad.ipa` on a Mac with Xcode. GitHub's Macs also build it on every push to `main`: open the run under **Actions** and download **GoPad**. It is not signed, so Sideloadly or a similar app puts it on your device.
+`bash platform/ios/build.sh` makes `platform/ios/out/GoPad.ipa` on a Mac with Xcode. GitHub's Macs also build it on every push to `main`: open the run under **Actions** and download **GoPad**. It is not signed: [sideload it](sideloading.md) to put it on your device.
 
 An iPad app can't start a second program, so Play runs the game in the same one. Godot can open one project each time the app runs, so to change project, GoPad Engine saves and closes.
+
+## The player for exported iOS games
+
+Only Xcode can build an iOS app, so GoPad Engine can't do it on a device. `platform/ios/build_player.sh` builds an empty game once from Godot's official files, and GoPad Engine puts people's games into it. GitHub builds it, tries it in the simulator and publishes it as `ios-player-4.8-stable` when those files change on `main`. A new Godot version needs a new one.

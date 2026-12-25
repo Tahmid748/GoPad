@@ -9,7 +9,6 @@ What is planned, in rough order. There are no dates. Ideas and votes are welcome
 
 ## Next
 
-- Export a finished game from the app: web, Windows, Linux, Mac, Android and iOS
 - Change the level while the game runs
 - Pause at a breakpoint and step through code
 
@@ -18,6 +17,7 @@ What is planned, in rough order. There are no dates. Ideas and votes are welcome
 - App Store release
 - Modeling: bevel, loop cut, booleans and smooth shading
 - Sculpting with Apple Pencil
+- Export an AAB file for Google Play
 
 ## Not planned
 
