@@ -362,9 +362,9 @@ func handles() -> Array:
 		var w := pace(at, d)
 		var p := on_screen(at)
 		# It points right at you.
-		if p == Vector2.INF or w.length() * (1.0 if not deep else v.dist) < 60 * UI.S and deep:
+		if p == Vector2.INF or w.length() * (1.0 if not deep else v.dist) < 60 * UI.scale and deep:
 			continue
-		var push := w.normalized() * 16 * UI.S  # Just outside, so the edge stays in sight.
+		var push := w.normalized() * 16 * UI.scale  # Just outside, so the edge stays in sight.
 		out.append(
 			{
 				"axis": x[0],
@@ -394,9 +394,9 @@ func now() -> Dictionary:
 
 func grab(p: Vector2) -> Dictionary:
 	var best := {"kind": "empty"}
-	var near := REACH * UI.S
+	var near := REACH * UI.scale
 	for h in handles():
-		var d: float = h.p.distance_to(p) + (10 * UI.S if h.get("far", false) else 0.0)
+		var d: float = h.p.distance_to(p) + (10 * UI.scale if h.get("far", false) else 0.0)
 		if d < near:
 			near = d
 			best = h.merged({"kind": "side", "half": half(), "pos": node.position})
@@ -494,19 +494,19 @@ func refresh() -> void:
 		if k[0] in ["Wrapped", "Exact"] and not any:
 			continue
 		var b := UI.button(k[0], k[1], choose.bind(k[2]), "tile")
-		b.add_theme_font_size_override("font_size", int(13 * UI.S))
+		b.add_theme_font_size_override("font_size", int(13 * UI.scale))
 		if node.shape and node.shape.is_class(k[2]):
 			for s in ["normal", "hover", "pressed"]:
 				b.add_theme_stylebox_override(s, UI.box(UI.TINT))
 			for c in ["font_color", "font_hover_color", "icon_normal_color", "icon_hover_color"]:
 				b.add_theme_color_override(c, UI.ACCENT)
-		b.custom_minimum_size.x = 76 * UI.S
+		b.custom_minimum_size.x = 76 * UI.scale
 		kids.append(b)
 	if any and node.shape and not node.shape.get_class().begins_with("World"):
 		var on_fit := func(): fit(node.shape.get_class())
 		var f := UI.button("Fit to object" if deep else "Fit to picture", "fit", on_fit, "tile")
-		f.custom_minimum_size.x = 76 * UI.S
-		f.add_theme_font_size_override("font_size", int(13 * UI.S))
+		f.custom_minimum_size.x = 76 * UI.scale
+		f.add_theme_font_size_override("font_size", int(13 * UI.scale))
 		kids.append(f)
 	if node.shape is ConvexPolygonShape3D:
 		hint = "Follows the outside, without dents"
@@ -528,8 +528,8 @@ func view_paint(w: Control) -> void:
 	hs.sort_custom(func(a, b): return a.get("far", false) and not b.get("far", false))
 	for h in hs:
 		if h.get("far", false):
-			v.overlay.draw_circle(h.p, 8 * UI.S, Color(0, 0, 0, .4), true, -1, true)
-			v.overlay.draw_circle(h.p, 6 * UI.S, Color(UI.INK, .6), true, -1, true)
+			v.overlay.draw_circle(h.p, 8 * UI.scale, Color(0, 0, 0, .4), true, -1, true)
+			v.overlay.draw_circle(h.p, 6 * UI.scale, Color(UI.INK, .6), true, -1, true)
 		else:
 			dot(
 				h.p,

@@ -4,7 +4,7 @@ extends PanelContainer
 
 const UI := preload("res://addons/gopad/gui/ui_theme.gd")
 const Sheet := preload("res://addons/gopad/scene/editors/sprite_sheet_view.gd")
-const Num := preload("res://addons/gopad/inspector/inspector_panel.gd").Num
+const NumberField := preload("res://addons/gopad/inspector/inspector_panel.gd").NumberField
 var shell: Control
 var tex: Texture2D
 var tiles := false
@@ -56,7 +56,7 @@ func open(s: Control, text: String) -> void:
 	view.lifted.connect(lift)
 	view.over = draw_over
 	for k in ["h_separation", "v_separation"]:
-		foot.add_theme_constant_override(k, int(8 * UI.S))
+		foot.add_theme_constant_override(k, int(8 * UI.scale))
 	var t := UI.label(text, 22, UI.INK, true)
 	t.size_flags_horizontal = SIZE_EXPAND_FILL
 	t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -68,8 +68,8 @@ func open(s: Control, text: String) -> void:
 
 func fit() -> void:
 	custom_minimum_size = Vector2(
-		minf(shell.area().x - (16 if UI.phone else 40) * UI.S, 1000 * UI.S),
-		maxf(260 * UI.S, minf(shell.room_y(70, 12), 760 * UI.S))
+		minf(shell.area().x - (16 if UI.phone else 40) * UI.scale, 1000 * UI.scale),
+		maxf(260 * UI.scale, minf(shell.room_y(70, 12), 760 * UI.scale))
 	)
 	reset_size.call_deferred()
 
@@ -136,13 +136,13 @@ func update(rebuild := true) -> void:
 
 
 func num(text: String, v: float, low: float, cb: Callable) -> Control:
-	var n := Num.new()
+	var n := NumberField.new()
 	n.step = 1
 	n.low = low
 	n.setup(text)
 	n.show_value(v)
 	n.changed.connect(cb)
-	n.custom_minimum_size = Vector2(84, 46) * UI.S
+	n.custom_minimum_size = Vector2(84, 46) * UI.scale
 	n.size_flags_horizontal = SIZE_FILL
 	return n
 
@@ -153,7 +153,7 @@ func step(text: String, i: int) -> Control:
 		chosen.clear()
 		update()
 	var l := UI.label(str(grid[i]), 18, UI.INK, true)
-	l.custom_minimum_size.x = 28 * UI.S
+	l.custom_minimum_size.x = 28 * UI.scale
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var a := UI.button("−", "", go.bind(-1), "fill")
 	var b := UI.button("+", "", go.bind(1), "fill")
@@ -217,7 +217,7 @@ func draw_over(v: Control) -> void:
 	for i in chosen.size():
 		var r: Rect2 = v.rect(chosen[i])
 		v.draw_rect(r, Color(UI.ACCENT, .25))
-		v.draw_rect(r, UI.ACCENT, false, 2 * UI.S)
+		v.draw_rect(r, UI.ACCENT, false, 2 * UI.scale)
 		v.badge(r, str(i + 1))
 
 

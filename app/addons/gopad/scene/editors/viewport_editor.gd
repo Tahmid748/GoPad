@@ -29,7 +29,7 @@ func begin() -> String:
 
 
 func dock() -> float:
-	return card.size.y / UI.S + 8 if card else 0.0
+	return card.size.y / UI.scale + 8 if card else 0.0
 
 
 func show_card(title: String, hint: String, bad: bool, kids: Array) -> void:
@@ -39,7 +39,7 @@ func show_card(title: String, hint: String, bad: bool, kids: Array) -> void:
 	card = PanelContainer.new()
 	card.add_theme_stylebox_override("panel", UI.box(UI.PANEL, 18, 8, 8))
 	card.mouse_filter = MOUSE_FILTER_STOP
-	var room := size.x - 40 * UI.S
+	var room := size.x - 40 * UI.scale
 	var head := [UI.label(" " + title, 17, UI.INK, true)]
 	if bad:
 		var i := TextureRect.new()
@@ -56,33 +56,33 @@ func show_card(title: String, hint: String, bad: bool, kids: Array) -> void:
 		head.erase(h)
 		head.append(UI.gap())
 		h.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		h.custom_minimum_size.x = room - 8 * UI.S
+		h.custom_minimum_size.x = room - 8 * UI.scale
 	head.append(UI.button("Done", "check", shell.close_editor, "main"))
 	var tools := HFlowContainer.new()
 	for c in ["h_separation", "v_separation"]:
-		tools.add_theme_constant_override(c, int(6 * UI.S))
+		tools.add_theme_constant_override(c, int(6 * UI.scale))
 	tools.alignment = FlowContainer.ALIGNMENT_CENTER
 	for k in kids:
 		tools.add_child(k)
 	var top := UI.row(head)
-	top.add_theme_constant_override("separation", int(10 * UI.S))
+	top.add_theme_constant_override("separation", int(10 * UI.scale))
 	card.add_child(UI.row([top] + ([h] if under else []) + ([tools] if kids else []), true))
 	if not kids:
 		tools.queue_free()
 	add_child(card)
 	shell.place(card, PRESET_CENTER_BOTTOM, Vector2.ZERO)
-	var low := maxf(12 * UI.S, UI.safe_bottom(self))
+	var low := maxf(12 * UI.scale, UI.safe_bottom(self))
 	card.offset_top = -low
 	card.offset_bottom = -low
 	var wide := 0.0
 	for k in kids:
-		wide += k.get_combined_minimum_size().x + 6 * UI.S
+		wide += k.get_combined_minimum_size().x + 6 * UI.scale
 	tools.custom_minimum_size.x = minf(wide, room)
 	if under:
 		top.custom_minimum_size.x = room
 	elif top.get_combined_minimum_size().x > room:
 		h.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		h.custom_minimum_size.x = 40 * UI.S
+		h.custom_minimum_size.x = 40 * UI.scale
 		top.custom_minimum_size.x = room
 	card.resized.connect(func(): shell.arrange.call_deferred())
 
@@ -97,8 +97,8 @@ func tool_b(text: String, ic: String, cb: Callable, on := false, off := false) -
 
 
 func dot(p: Vector2, on := false, r := 10.0) -> void:
-	v.overlay.draw_circle(p, (r + 2.5) * UI.S, Color(0, 0, 0, .55), true, -1, true)
-	v.overlay.draw_circle(p, r * UI.S, UI.ACCENT if on else UI.INK, true, -1, true)
+	v.overlay.draw_circle(p, (r + 2.5) * UI.scale, Color(0, 0, 0, .55), true, -1, true)
+	v.overlay.draw_circle(p, r * UI.scale, UI.ACCENT if on else UI.INK, true, -1, true)
 
 
 ## Along a direction inside a 3D node: how far on the screen, per unit. Pulling a handle divides by
@@ -111,7 +111,7 @@ func way(at: Vector3, d: Vector3) -> Vector2:
 
 ## The part of the view the card leaves free.
 func free_view() -> Rect2:
-	return Rect2(Vector2(20, 84) * UI.S, size - Vector2(40, 84 + 150) * UI.S)
+	return Rect2(Vector2(20, 84) * UI.scale, size - Vector2(40, 84 + 150) * UI.scale)
 
 
 ## Bring something into sight, and closer if it would be too small to touch.
@@ -120,15 +120,15 @@ func show_2d(r: Rect2, least: float) -> void:
 	var room := free_view()
 	var big := maxf(on.size.x, on.size.y)
 	if (
-		room.encloses(on) and big >= least * UI.S
+		room.encloses(on) and big >= least * UI.scale
 		or r.size == Vector2.ZERO and room.has_point(on.position)
 	):
 		return
 	var k := 1.0
 	if big > 0.0:
 		k = (
-			least * UI.S / big
-			if big < least * UI.S
+			least * UI.scale / big
+			if big < least * UI.scale
 			else minf(
 				1.0, minf(room.size.x / maxf(on.size.x, 1), room.size.y / maxf(on.size.y, 1)) * .9
 			)
@@ -151,7 +151,10 @@ func show_3d(b: AABB, least: float) -> void:
 		var r := Rect2(a[0], Vector2.ZERO)
 		for p in a:
 			r = r.expand(p)
-		if free_view().encloses(r) and (r.size.length() >= least * UI.S or b.size == Vector3.ZERO):
+		if (
+			free_view().encloses(r)
+			and (r.size.length() >= least * UI.scale or b.size == Vector3.ZERO)
+		):
 			return
 	v.target = b.get_center() - Vector3(0, b.size.y * .12, 0)
 	v.dist = clampf(b.size.length() * 2.9, 2, 60) if b.size != Vector3.ZERO else v.dist
@@ -190,7 +193,7 @@ func view_down(w: Control, p: Vector2) -> bool:
 
 
 func view_move(_w: Control, p: Vector2) -> void:
-	if act.is_empty() or not act.moved and p.distance_to(act.at) < 7 * UI.S:
+	if act.is_empty() or not act.moved and p.distance_to(act.at) < 7 * UI.scale:
 		return
 	act.moved = true
 	if act.kind == "empty":
@@ -229,4 +232,4 @@ func stop() -> void:
 
 func show_tip(text: String, p: Vector2) -> void:
 	v.tip = text
-	v.tip_at = v.in_view(p - Vector2(0, 34) * UI.S)
+	v.tip_at = v.in_view(p - Vector2(0, 34) * UI.scale)

@@ -250,7 +250,9 @@ func arrange() -> void:
 	var scr := Rect2(body.position + ((full - p * k) / 2).round(), (p * k).round())
 	mask.position = scr.position
 	mask.size = scr.size
-	mask.add_theme_stylebox_override("panel", UI.round_box(Color.BLACK, d.corner * k / UI.S, 0, 0))
+	mask.add_theme_stylebox_override(
+		"panel", UI.round_box(Color.BLACK, d.corner * k / UI.scale, 0, 0)
+	)
 	glass.position = scr.position
 	glass.size = scr.size
 	shell.game_box.position = scr.position
@@ -313,8 +315,10 @@ func _draw() -> void:
 		return
 	var d: Dictionary = list[index]
 	var r := outer_corner()
-	draw_style_box(UI.round_box(Color("8d8f94"), r / UI.S, 0, 0), body)
-	draw_style_box(UI.round_box(Color("0a0a0b"), (r - 3) / UI.S, 0, 0), body.grow(-maxf(2, 4 * k)))
+	draw_style_box(UI.round_box(Color("8d8f94"), r / UI.scale, 0, 0), body)
+	draw_style_box(
+		UI.round_box(Color("0a0a0b"), (r - 3) / UI.scale, 0, 0), body.grow(-maxf(2, 4 * k))
+	)
 	if d.get("home_button", false):
 		var gap := (
 			(glass.position.x - body.position.x) / 2
@@ -363,7 +367,7 @@ func draw_fingers() -> void:
 	var i := island()
 	if i.size.x > 0:
 		var r := Rect2(i.position * k, i.size * k)
-		var b := UI.round_box(Color.BLACK, minf(r.size.x, r.size.y) / 2 / UI.S, 0, 0)
+		var b := UI.round_box(Color.BLACK, minf(r.size.x, r.size.y) / 2 / UI.scale, 0, 0)
 		# A notch grows out of the edge.
 		if list[index].island[2] == 0:
 			b.corner_radius_top_left = 0

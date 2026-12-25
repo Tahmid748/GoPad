@@ -6,5 +6,9 @@ extend-exclude = ["app"]
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
 
+[tool.ruff.lint.per-file-ignores]
+"art/**" = ["E501"] # SVG and Blender data
+
 [tool.codespell]
-skip = "*.patch,*.svg,*.tscn,*.blend,*.glb"
+skip = "*.patch,*.svg,*.tscn,*.tres,*.res,*.blend,*.glb,*.webp,*.png,*.wav,*/.godot/*,*/out/*"
+ignore-words-list = "breaked,bu,fo,lod,te"

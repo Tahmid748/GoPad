@@ -23,11 +23,11 @@ func _init() -> void:
 
 
 func names() -> float:
-	return (210 if size.x > 900 * UI.S else 150) * UI.S
+	return (210 if size.x > 900 * UI.scale else 150) * UI.scale
 
 
 func zero() -> float:
-	return names() + 26 * UI.S
+	return names() + 26 * UI.scale
 
 
 func x(t: float) -> float:
@@ -39,7 +39,7 @@ func t_at(px: float) -> float:
 
 
 func step() -> float:
-	return .1 if pps < 420 * UI.S else .05 if pps < 900 * UI.S else .01
+	return .1 if pps < 420 * UI.scale else .05 if pps < 900 * UI.scale else .01
 
 
 func snap(t: float) -> float:
@@ -48,7 +48,9 @@ func snap(t: float) -> float:
 
 func fit() -> void:
 	from = 0
-	pps = clampf((size.x - zero() - 30 * UI.S) / maxf(ed.length(), .1), 20 * UI.S, 1600 * UI.S)
+	pps = clampf(
+		(size.x - zero() - 30 * UI.scale) / maxf(ed.length(), .1), 20 * UI.scale, 1600 * UI.scale
+	)
 	queue_redraw()
 
 
@@ -56,20 +58,20 @@ func zoom(f: float, at := -1.0) -> void:
 	if at < 0:
 		at = clampf(x(ed.time), zero(), size.x)
 	var t := t_at(at)
-	pps = clampf(pps * f, 20 * UI.S, 1600 * UI.S)
+	pps = clampf(pps * f, 20 * UI.scale, 1600 * UI.scale)
 	from = t - (at - zero()) / pps
 	settle()
 
 
 func settle() -> void:
 	from = clampf(from, 0, maxf(0, ed.length() + 1.0 - (size.x - zero()) / pps * .5))
-	top = clampf(top, 0, maxf(0, ed.rows().size() * ROW * UI.S - (size.y - RULER * UI.S)))
+	top = clampf(top, 0, maxf(0, ed.rows().size() * ROW * UI.scale - (size.y - RULER * UI.scale)))
 	queue_redraw()
 
 
 ## Keep the marker in sight.
 func reveal(t: float) -> void:
-	if x(t) > size.x - 24 * UI.S:
+	if x(t) > size.x - 24 * UI.scale:
 		from = t - (size.x - zero()) * .3 / pps
 		settle()
 	elif t < from:
@@ -79,8 +81,8 @@ func reveal(t: float) -> void:
 
 
 func reveal_row(i: int) -> void:
-	var h := ROW * UI.S
-	var room := size.y - RULER * UI.S
+	var h := ROW * UI.scale
+	var room := size.y - RULER * UI.scale
 	if i * h < top:
 		top = i * h
 	elif (i + 1) * h > top + room:
@@ -89,15 +91,15 @@ func reveal_row(i: int) -> void:
 
 
 func row_y(i: int) -> float:
-	return RULER * UI.S + i * ROW * UI.S - top
+	return RULER * UI.scale + i * ROW * UI.scale - top
 
 
 func key_pos(i: int, t: float) -> Vector2:
-	return Vector2(x(t), row_y(i) + ROW * UI.S / 2)
+	return Vector2(x(t), row_y(i) + ROW * UI.scale / 2)
 
 
 func _draw() -> void:
-	var s := UI.S
+	var s := UI.scale
 	var f := UI.font()
 	var rows: Array = ed.rows()
 	var end := x(ed.length())
@@ -215,9 +217,9 @@ func trimmed(f: Font, p: Vector2, text: String, room: int, fs: int, ink: Color) 
 
 
 func dot(p: Vector2, on: bool, lock: bool) -> void:
-	var r := (12.0 if on else 9.5) * UI.S
+	var r := (12.0 if on else 9.5) * UI.scale
 	if on:
-		draw_circle(p, r + 3 * UI.S, UI.INK, true, -1, true)
+		draw_circle(p, r + 3 * UI.scale, UI.INK, true, -1, true)
 	draw_circle(p, r, UI.SUB.darkened(.35) if lock else UI.ACCENT if on else UI.INK, true, -1, true)
 
 
@@ -253,14 +255,14 @@ func _gui_input(e: InputEvent) -> void:
 
 
 func row_at(p: Vector2) -> int:
-	var i := int(floorf((p.y - RULER * UI.S + top) / (ROW * UI.S)))
-	return i if p.y > RULER * UI.S and i >= 0 and i < ed.rows().size() else -1
+	var i := int(floorf((p.y - RULER * UI.scale + top) / (ROW * UI.scale)))
+	return i if p.y > RULER * UI.scale and i >= 0 and i < ed.rows().size() else -1
 
 
 func key_at(i: int, p: Vector2) -> int:
 	var best := -1
-	var near := 24 * UI.S
-	if i >= 0 and p.x > names() - 4 * UI.S:
+	var near := 24 * UI.scale
+	if i >= 0 and p.x > names() - 4 * UI.scale:
 		var ks: Array = ed.rows()[i].keys
 		for k in ks.size():
 			if absf(x(ks[k]) - p.x) < near:
@@ -288,7 +290,7 @@ func down(id: int, p: Vector2) -> void:
 		"kind":
 		(
 			"scrub"
-			if p.y <= RULER * UI.S and p.x > names() - 10 * UI.S
+			if p.y <= RULER * UI.scale and p.x > names() - 10 * UI.scale
 			else "key" if k >= 0 else "pan"
 		),
 		"moved": false
@@ -299,13 +301,13 @@ func down(id: int, p: Vector2) -> void:
 
 func middle() -> Dictionary:
 	var v := pts.values()
-	return {"mid": (v[0] + v[1]) / 2.0, "gap": maxf(absf(v[0].x - v[1].x), 30 * UI.S)}
+	return {"mid": (v[0] + v[1]) / 2.0, "gap": maxf(absf(v[0].x - v[1].x), 30 * UI.scale)}
 
 
 ## The marker sticks to dots.
 func near_key(t: float) -> float:
 	var best := snap(t)
-	var gap := 9 * UI.S / pps
+	var gap := 9 * UI.scale / pps
 	for r in ed.rows():
 		for k in r.keys:
 			if absf(k - t) < gap:
@@ -329,7 +331,7 @@ func moved(id: int, p: Vector2) -> void:
 		return
 	if one.is_empty() or one.id != id:
 		return
-	if not one.moved and p.distance_to(one.at) < 8 * UI.S and one.kind != "scrub":
+	if not one.moved and p.distance_to(one.at) < 8 * UI.scale and one.kind != "scrub":
 		return
 	one.moved = true
 	var d: Vector2 = p - one.last

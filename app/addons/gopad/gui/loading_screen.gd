@@ -36,10 +36,10 @@ func _init() -> void:
 	note = UI.label("", 15, UI.SUB)
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	mark = Control.new()
-	mark.custom_minimum_size = Vector2(260, 56) * UI.S
+	mark.custom_minimum_size = Vector2(260, 56) * UI.scale
 	mark.draw.connect(paint)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", int(10 * UI.S))
+	v.add_theme_constant_override("separation", int(10 * UI.scale))
 	for x in [title, mark, note]:
 		v.add_child(x)
 	c.add_child(v)
@@ -72,7 +72,7 @@ func _process(d: float) -> void:
 ## A row of cubes: lines at first, solid as far as it is. Not known: they take turns.
 func paint() -> void:
 	var n := 9
-	var r := 12 * UI.S
+	var r := 12 * UI.scale
 	var step := (mark.size.x - 2 * r) / (n - 1)
 	for i in n:
 		UI.cube(

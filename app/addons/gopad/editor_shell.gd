@@ -107,7 +107,7 @@ func _ready() -> void:
 		add_child(game_box)
 		game_box.set_anchors_preset(PRESET_FULL_RECT)
 	# Godot guesses 1 for an iPhone, which makes everything tiny.
-	UI.S = (
+	UI.scale = (
 		1.0
 		if frame
 		else (
@@ -349,14 +349,14 @@ func build() -> void:
 	redo_button = UI.button("", "redo", redo)
 	redo_button.tooltip_text = "Redo"
 	for b in [undo_button, redo_button]:
-		b.custom_minimum_size = Vector2(46, 44) * UI.S
+		b.custom_minimum_size = Vector2(46, 44) * UI.scale
 	undo_card = place(card([undo_button, redo_button]), PRESET_TOP_LEFT, Vector2(12, 12))
 	hud.add_child(undo_card)
 	var on_plus := func():
 		add_at = Vector2(-1, -1)
 		open_add()
 	add_button = UI.button("", "plus", on_plus, "main")
-	add_button.custom_minimum_size = Vector2(56, 56) * UI.S
+	add_button.custom_minimum_size = Vector2(56, 56) * UI.scale
 	hud.add_child(place(card([add_button]), PRESET_BOTTOM_RIGHT, Vector2(-12, -12)))
 	bar = place(PanelContainer.new(), PRESET_CENTER_BOTTOM, Vector2(0, -12))
 	hud.add_child(bar)
@@ -380,7 +380,7 @@ func build() -> void:
 	edge.corner_radius_bottom_left = 0
 	for s in ["normal", "hover", "pressed"]:
 		side_tab.add_theme_stylebox_override(s, edge)
-	side_tab.size = Vector2(46, 76) * UI.S
+	side_tab.size = Vector2(46, 76) * UI.scale
 	settings = preload("res://addons/gopad/inspector/inspector_panel.gd").new()
 	settings.shell = self
 	hud.add_child(settings)
@@ -493,7 +493,7 @@ func card(kids: Array) -> PanelContainer:
 
 func place(c: Control, preset: int, off: Vector2) -> Control:
 	c.set_anchors_preset(preset)
-	off *= UI.S
+	off *= UI.scale
 	c.grow_horizontal = (
 		{
 			PRESET_CENTER_TOP: GROW_DIRECTION_BOTH,
@@ -524,16 +524,16 @@ func area() -> Vector2:
 ## phone.
 func room_y(gap: float, tight := 84.0) -> float:
 	return (
-		area().y - maxf(UI.keyboard_height(self), UI.safe_bottom(self)) - tight * UI.S
+		area().y - maxf(UI.keyboard_height(self), UI.safe_bottom(self)) - tight * UI.scale
 		if UI.phone
-		else size.y - UI.keyboard_height(self) - gap * UI.S
+		else size.y - UI.keyboard_height(self) - gap * UI.scale
 	)
 
 
 ## Phones are told apart by the space there is, so an iPhone, a narrow window and iPhone Mode all
 ## get the same layout.
 func shape_now() -> String:
-	return "" if minf(size.x, size.y) >= 600 * UI.S else "wide" if size.x > size.y else "tall"
+	return "" if minf(size.x, size.y) >= 600 * UI.scale else "wide" if size.x > size.y else "tall"
 
 
 func look_at_screen() -> void:
@@ -574,7 +574,7 @@ func look_at_screen() -> void:
 	pill.text_overrun_behavior = (
 		TextServer.OVERRUN_TRIM_ELLIPSIS if tall else TextServer.OVERRUN_NO_TRIMMING
 	)
-	pill.custom_minimum_size.x = (200 if tall else 46) * UI.S
+	pill.custom_minimum_size.x = (200 if tall else 46) * UI.scale
 	for c in [pill.get_parent().get_parent(), undo_card]:
 		c.reset_size()
 	var edge := UI.box(UI.PANEL, 16, 4, 4)
@@ -608,7 +608,7 @@ func share_top() -> void:
 	place(
 		p,
 		PRESET_TOP_LEFT if on else PRESET_CENTER_TOP,
-		Vector2(undo_card.get_combined_minimum_size().x / UI.S + 20 if on else 0.0, 12)
+		Vector2(undo_card.get_combined_minimum_size().x / UI.scale + 20 if on else 0.0, 12)
 	)
 	p.reset_size()
 	if model_viewport.kinds == null:
@@ -633,8 +633,8 @@ func arrange() -> void:
 	look_at_screen()
 	share_top.call_deferred()
 	console.fit()
-	var held: float = editor.dock() * UI.S if editor else 0.0
-	var low := maxf(12 * UI.S, UI.safe_bottom(self)) + held
+	var held: float = editor.dock() * UI.scale if editor else 0.0
+	var low := maxf(12 * UI.scale, UI.safe_bottom(self)) + held
 	for c in (
 		[bar, add_button.get_parent().get_parent()] + ([undo_card] if layout == "tall" else [])
 	):
@@ -642,32 +642,32 @@ func arrange() -> void:
 		c.offset_top = -low
 	fit_bar()
 	place_side(side_offset)
-	var m := 12 * UI.S
-	var narrow := size.x < 700 * UI.S
-	var h := minf(size.y - 180 * UI.S - held, size.y - 92 * UI.S - UI.keyboard_height(self))
+	var m := 12 * UI.scale
+	var narrow := size.x < 700 * UI.scale
+	var h := minf(size.y - 180 * UI.scale - held, size.y - 92 * UI.scale - UI.keyboard_height(self))
 	if UI.phone:
 		h = (
 			area().y
-			- (8 if UI.wide else 150) * UI.S
+			- (8 if UI.wide else 150) * UI.scale
 			- maxf(UI.safe_bottom(self), UI.keyboard_height(self))
 		)
-	side.size = Vector2(310 * UI.S, h)
+	side.size = Vector2(310 * UI.scale, h)
 	place_side(side_offset)
-	var w := 360 * UI.S
+	var w := 360 * UI.scale
 	settings.size = Vector2(minf(w, size.x - m * 2), h if not narrow else size.y * .5)
 	settings.position = Vector2(
-		size.x - settings.size.x - m, 80 * UI.S if not narrow else size.y * .5 - 84 * UI.S
+		size.x - settings.size.x - m, 80 * UI.scale if not narrow else size.y * .5 - 84 * UI.scale
 	)
 	# Settings: a sheet from below, or a panel on the right when the phone lies sideways.
 	if UI.phone:
 		var all := area()
-		var gap := 8 * UI.S
+		var gap := 8 * UI.scale
 		var kb := UI.keyboard_height(self)
 		var floor_y := all.y - (kb + gap if kb > 0 else maxf(gap, UI.safe_bottom(self)))
 		settings.size = (
-			Vector2(340 * UI.S, floor_y - gap)
+			Vector2(340 * UI.scale, floor_y - gap)
 			if UI.wide
-			else Vector2(all.x - gap * 2, minf(all.y * .48, floor_y - 76 * UI.S))
+			else Vector2(all.x - gap * 2, minf(all.y * .48, floor_y - 76 * UI.scale))
 		)
 		settings.position = Vector2(all.x - settings.size.x - gap, floor_y - settings.size.y)
 	if own.visible:
@@ -689,7 +689,9 @@ func arrange() -> void:
 
 func toast(t: String) -> void:
 	# Clear of the switch in ObjectLibrary.
-	var low := (142 if model_viewport.visible and (made != "" or layout == "tall") else 82) * UI.S
+	var low := (
+		(142 if model_viewport.visible and (made != "" or layout == "tall") else 82) * UI.scale
+	)
 	toast_panel.offset_bottom += low - toast_panel.offset_top
 	toast_panel.offset_top = low
 	var l: Label = toast_panel.get_child(0).get_child(0)
@@ -697,10 +699,10 @@ func toast(t: String) -> void:
 	l.custom_minimum_size.x = 0
 	l.text = t
 	# Its height follows from its width.
-	if UI.phone and l.get_combined_minimum_size().x > area().x - 40 * UI.S:
+	if UI.phone and l.get_combined_minimum_size().x > area().x - 40 * UI.scale:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.custom_minimum_size.x = area().x - 40 * UI.S
-		l.size = Vector2(area().x - 40 * UI.S, 0)
+		l.custom_minimum_size.x = area().x - 40 * UI.scale
+		l.size = Vector2(area().x - 40 * UI.scale, 0)
 		l.get_line_count()
 		l.update_minimum_size()
 	toast_panel.reset_size()
@@ -823,7 +825,7 @@ func show_trouble() -> void:
 func fit_play() -> void:
 	var on := EditorInterface.is_playing_scene()
 	console_button.visible = on and made == ""
-	pill.custom_minimum_size.x = ((130 if on else 200) if layout == "tall" else 46) * UI.S
+	pill.custom_minimum_size.x = ((130 if on else 200) if layout == "tall" else 46) * UI.scale
 	for c in [play_button, pill]:
 		c.get_parent().get_parent().reset_size()
 	share_top()
@@ -862,7 +864,7 @@ func send_shape() -> void:
 					r.position.y * k,
 					r.size.x * k,
 					r.size.y * k,
-					(22 if c == tray else 18) * UI.S * k
+					(22 if c == tray else 18) * UI.scale * k
 				]
 			)
 	if frame and console.visible and UI.keyboard_height(self) > 0:
@@ -948,7 +950,7 @@ func fill_tray() -> void:
 	sn.text = "Snap to grid"
 	sn.button_pressed = viewport_3d.snap
 	sn.focus_mode = FOCUS_NONE
-	sn.custom_minimum_size.y = 46 * UI.S
+	sn.custom_minimum_size.y = 46 * UI.scale
 	sn.toggled.connect(
 		func(on):
 			viewport_3d.snap = on
@@ -969,7 +971,7 @@ func fill_tray() -> void:
 		"fill"
 	)
 	set_b.size_flags_horizontal = SIZE_EXPAND_FILL
-	set_b.custom_minimum_size.y = 46 * UI.S
+	set_b.custom_minimum_size.y = 46 * UI.scale
 	var turns := UI.row([UI.label("  Game", 15, UI.SUB)])
 	var now := game_turn()
 	for t in [
@@ -1506,7 +1508,7 @@ func select(n: Node) -> void:
 ## when they would touch.
 func fit_bar() -> void:
 	var plus: Control = add_button.get_parent().get_parent()
-	var room := size.x - 24 * UI.S
+	var room := size.x - 24 * UI.scale
 	var w := bar.get_combined_minimum_size().x
 	if UI.phone:
 		bar.reset_size()
@@ -1525,10 +1527,11 @@ func fit_bar() -> void:
 		bar.reset_size()
 	var touching: bool = (
 		bar.visible
-		and area().x / 2 + w / 2 > area().x - plus.get_combined_minimum_size().x - 24 * UI.S
+		and area().x / 2 + w / 2 > area().x - plus.get_combined_minimum_size().x - 24 * UI.scale
 	)
 	var low: float = (
-		-bar.offset_bottom + (bar.get_combined_minimum_size().y + 10 * UI.S if touching else 0.0)
+		-bar.offset_bottom
+		+ (bar.get_combined_minimum_size().y + 10 * UI.scale if touching else 0.0)
 	)
 	plus.offset_bottom = -low
 	plus.offset_top = -low
@@ -1548,7 +1551,7 @@ func phone_bar(kids: Array) -> Control:
 		kids[0].queue_free()
 		var colors := UI.slide(rows[0])
 		for b in rows[0].get_children():
-			b.custom_minimum_size = Vector2(44, 40) * UI.S
+			b.custom_minimum_size = Vector2(44, 40) * UI.scale
 			if b.text != "":
 				b.text = ""
 				b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1560,7 +1563,7 @@ func phone_bar(kids: Array) -> Control:
 	var title: Label = null
 	var tools := HBoxContainer.new()
 	var last: Button = null
-	tools.add_theme_constant_override("separation", int(2 * UI.S))
+	tools.add_theme_constant_override("separation", int(2 * UI.scale))
 	tools.alignment = BoxContainer.ALIGNMENT_CENTER
 	for k in kids:
 		if k is Label:
@@ -1574,7 +1577,7 @@ func phone_bar(kids: Array) -> Control:
 	line.get_child(0).visible = tools.get_child_count() > 0
 	line.alignment = BoxContainer.ALIGNMENT_CENTER
 	if last:
-		UI.small(last).custom_minimum_size.x = 58 * UI.S
+		UI.small(last).custom_minimum_size.x = 58 * UI.scale
 		line.add_child(last)
 	if title:
 		line.set_meta(
@@ -1587,11 +1590,14 @@ func phone_bar(kids: Array) -> Control:
 						UI
 						. font(true)
 						. get_string_size(
-							title.text.strip_edges(), HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * UI.S)
+							title.text.strip_edges(),
+							HORIZONTAL_ALIGNMENT_LEFT,
+							-1,
+							int(14 * UI.scale)
 						)
 						. x
 					)
-					+ 8 * UI.S
+					+ 8 * UI.scale
 				)
 			)
 		)
@@ -1602,7 +1608,7 @@ func phone_bar(kids: Array) -> Control:
 	elif title:
 		title.text = title.text.strip_edges()
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		title.add_theme_font_size_override("font_size", int(14 * UI.S))
+		title.add_theme_font_size_override("font_size", int(14 * UI.scale))
 		title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		out = UI.row([title, line], true)
 		out.add_theme_constant_override("separation", 0)
@@ -1618,24 +1624,24 @@ func fit_phone_bar(line: Control) -> void:
 	var rest := 0.0
 	for c in line.get_children():
 		if not c is ScrollContainer:
-			rest += c.get_combined_minimum_size().x + 6 * UI.S
+			rest += c.get_combined_minimum_size().x + 6 * UI.scale
 	# All of them side by side if there is room. If not, one is cut in half at the edge, so it shows
 	# that there is more.
 	var tools: Control = line.get_meta("tools")
-	var room := area().x - 40 * UI.S - rest
+	var room := area().x - 40 * UI.scale - rest
 	var n := tools.get_child_count()
-	var least := 42 * UI.S
+	var least := 42 * UI.scale
 	tools.add_theme_constant_override("separation", 0)
 	var each := (
-		clampf(room / maxi(n, 1), least, 60 * UI.S)
+		clampf(room / maxi(n, 1), least, 60 * UI.scale)
 		if n * least <= room
-		else room / (floorf(room / (50 * UI.S) - .5) + .5)
+		else room / (floorf(room / (50 * UI.scale) - .5) + .5)
 	)
 	for b in tools.get_children():
 		b.custom_minimum_size.x = floorf(each)
 	line.custom_minimum_size.x = minf(
 		maxf(tools.get_combined_minimum_size().x + rest, line.get_meta("title", 0.0)),
-		area().x - 32 * UI.S
+		area().x - 32 * UI.scale
 	)
 	bar.reset_size()
 	fit_bar()
@@ -1804,7 +1810,7 @@ func fill_own() -> void:
 	)
 	for b in kids:
 		UI.small(b)
-		b.custom_minimum_size = Vector2(52, 52) * UI.S
+		b.custom_minimum_size = Vector2(52, 52) * UI.scale
 	own.add_child(UI.row(kids, true))
 	own.reset_size()
 	place_own()
@@ -1812,7 +1818,9 @@ func fill_own() -> void:
 
 ## Beside Settings where that opens at the right.
 func place_own() -> void:
-	var x := -(settings.size.x + 24 * UI.S if settings.visible and not UI.phone else 12 * UI.S)
+	var x := -(
+		settings.size.x + 24 * UI.scale if settings.visible and not UI.phone else 12 * UI.scale
+	)
 	own.offset_left = x - own.get_combined_minimum_size().x
 	own.offset_right = x
 
@@ -2030,11 +2038,11 @@ func open_settings() -> void:
 func bring_in() -> void:
 	var v := view()
 	var p: Vector2
-	var top := hud.offset_top + 70 * UI.S
+	var top := hud.offset_top + 70 * UI.scale
 	var free := (
-		Rect2(hud.offset_left, top, settings.position.x, area().y - 90 * UI.S)
+		Rect2(hud.offset_left, top, settings.position.x, area().y - 90 * UI.scale)
 		if UI.wide
-		else Rect2(0, top, size.x, settings.position.y - 70 * UI.S)
+		else Rect2(0, top, size.x, settings.position.y - 70 * UI.scale)
 	)
 	if flat and sel is CanvasItem:
 		p = viewport_2d.rect_of(sel).get_center()
@@ -2046,7 +2054,7 @@ func bring_in() -> void:
 		p = viewport_3d.cam.unproject_position(viewport_3d.bounds(sel).get_center())
 	else:
 		return
-	if not free.grow(-24 * UI.S).has_point(p):
+	if not free.grow(-24 * UI.scale).has_point(p):
 		v.pan(free.get_center() - p)
 
 
@@ -2073,7 +2081,7 @@ func open_side(kind: String) -> void:
 		tree = Tree.new()
 		tree.columns = 2
 		tree.set_column_expand(1, false)
-		tree.set_column_custom_minimum_width(1, int(76 * UI.S))
+		tree.set_column_custom_minimum_width(1, int(76 * UI.scale))
 		tree.size_flags_vertical = SIZE_EXPAND_FILL
 		tree.focus_mode = FOCUS_NONE
 		tree.gui_input.connect(tap_tree)
@@ -2118,10 +2126,10 @@ func close_side() -> void:
 
 func place_side(t: float) -> void:
 	side_offset = t
-	var m := 12 * UI.S
+	var m := 12 * UI.scale
 	side.position = Vector2(
 		lerpf(-side.size.x - m - hud.offset_left, m, t),
-		(8 if UI.wide else 72 if UI.phone else 80) * UI.S
+		(8 if UI.wide else 72 if UI.phone else 80) * UI.scale
 	)
 	side_tab.position = Vector2(
 		maxf(0, side.position.x + side.size.x),
@@ -2130,7 +2138,7 @@ func place_side(t: float) -> void:
 	# Clear of Undo, which moves up for the editor.
 	if layout == "tall" and editor:
 		side_tab.position.y = minf(
-			side_tab.position.y, area().y + undo_card.offset_top - 160 * UI.S
+			side_tab.position.y, area().y + undo_card.offset_top - 160 * UI.scale
 		)
 	if UI.phone:
 		side_tab.visible = not in_game and not model_viewport.visible and not (UI.wide and editor)
@@ -2151,7 +2159,7 @@ func tap_tree(e: InputEvent) -> void:
 		press.is_empty()
 		or i == null
 		or i != press.item
-		or e.position.distance_to(press.at) > 10 * UI.S
+		or e.position.distance_to(press.at) > 10 * UI.scale
 		or i.collapsed != press.shut
 	):
 		mark_node.call_deferred()
@@ -2310,11 +2318,11 @@ func ask_first(title: String, more: String, no: Callable, yes: String, then: Cal
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", UI.box(UI.PANEL, 24, 22, 20))
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", int(14 * UI.S))
+	v.add_theme_constant_override("separation", int(14 * UI.scale))
 	p.add_child(v)
 	for l in [UI.label(title, 22, UI.INK, true), UI.label(more, 16, UI.SUB)]:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.custom_minimum_size.x = minf(420 * UI.S, area().x - 80 * UI.S)
+		l.custom_minimum_size.x = minf(420 * UI.scale, area().x - 80 * UI.scale)
 		v.add_child(l)
 	v.add_child(
 		UI.row(
@@ -2591,11 +2599,11 @@ func open_add(tab := "", into: Node = null) -> void:
 	p.add_theme_stylebox_override("panel", UI.box(UI.PANEL, 24, 16, 14))
 	var g := GridContainer.new()
 	g.columns = (
-		UI.columns(area().x - 48 * UI.S, 2, 6)
+		UI.columns(area().x - 48 * UI.scale, 2, 6)
 		if UI.phone
-		else clampi(int((size.x - 90 * UI.S) / (126 * UI.S)), 2, 5)
+		else clampi(int((size.x - 90 * UI.scale) / (126 * UI.scale)), 2, 5)
 	)
-	var wide := area().x - 48 * UI.S if UI.phone else g.columns * 126 * UI.S + 14 * UI.S
+	var wide := area().x - 48 * UI.scale if UI.phone else g.columns * 126 * UI.scale + 14 * UI.scale
 	var tabs := []
 	for t in (
 		([["Shapes", "shapes"]] if made != "" else [])
@@ -2613,7 +2621,7 @@ func open_add(tab := "", into: Node = null) -> void:
 	if tab == "nodes":
 		body = NodeList.new()
 		body.setup(self, into if into else root())
-		body.custom_minimum_size = Vector2(wide, minf(room_y(190), 620 * UI.S))
+		body.custom_minimum_size = Vector2(wide, minf(room_y(190), 620 * UI.scale))
 		p.set_script(preload("res://addons/gopad/gui/keyboard_aware_sheet.gd"))
 		p.body = body
 		p.shell = self
@@ -2635,7 +2643,7 @@ func open_add(tab := "", into: Node = null) -> void:
 					)
 		body = UI.scroll(g)
 		body.custom_minimum_size = Vector2(
-			wide, minf(room_y(190), ceilf(g.get_child_count() / float(g.columns)) * 130 * UI.S)
+			wide, minf(room_y(190), ceilf(g.get_child_count() / float(g.columns)) * 130 * UI.scale)
 		)
 	p.add_child(UI.row([top, body], true))
 	show_sheet(p)
@@ -2647,20 +2655,20 @@ func tile(text: String, tex: Texture2D, cb: Callable) -> Button:
 		sheet.hide()
 		cb.call()
 	var b := UI.button("", "", on_tap, "tile")
-	b.custom_minimum_size = UI.tile_size() * UI.S
+	b.custom_minimum_size = UI.tile_size() * UI.scale
 	b.size_flags_horizontal = SIZE_EXPAND_FILL if UI.phone else SIZE_FILL
 	var t := TextureRect.new()
 	t.texture = tex
 	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	t.set_anchors_preset(PRESET_FULL_RECT)
-	t.offset_bottom = -30 * UI.S
-	t.offset_top = 6 * UI.S
+	t.offset_bottom = -30 * UI.scale
+	t.offset_top = 6 * UI.scale
 	t.mouse_filter = MOUSE_FILTER_IGNORE
 	b.add_child(t)
 	var l := UI.label(text, 14)
 	l.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
-	l.offset_top = -30 * UI.S
+	l.offset_top = -30 * UI.scale
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	b.add_child(l)
 	return b
@@ -2682,7 +2690,7 @@ func shape_picture(s: String) -> Texture2D:
 ## Takes n over.
 func picture_of(n: Node3D, key: String) -> Texture2D:
 	var vp := SubViewport.new()
-	vp.size = Vector2(220, 170) * UI.S
+	vp.size = Vector2(220, 170) * UI.scale
 	vp.own_world_3d = true
 	vp.msaa_3d = Viewport.MSAA_4X
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE

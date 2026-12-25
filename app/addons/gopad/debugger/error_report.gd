@@ -14,7 +14,7 @@ static func say(s: Control, reason: String, steps: Array) -> void:
 func tell(reason: String, steps: Array) -> void:
 	var at: Dictionary = steps[0] if steps else {}
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", int(8 * UI.S))
+	v.add_theme_constant_override("separation", int(8 * UI.scale))
 	if at:
 		v.add_child(UI.label("%s, line %d" % [Ops.title(at.file), at.line], 16, UI.BAD, true))
 	var l := UI.label(reason, 16)

@@ -145,11 +145,11 @@ func show_kinds() -> void:
 		kinds = PanelContainer.new()
 		kinds.set_anchors_preset(PRESET_CENTER_TOP)
 		kinds.grow_horizontal = GROW_DIRECTION_BOTH
-		kinds.offset_top = 12 * UI.S
+		kinds.offset_top = 12 * UI.scale
 		resized.connect(
 			func():
 				kinds.offset_top = (
-					(12 if UI.wide or not (making or UI.phone) else 76) * UI.S
+					(12 if UI.wide or not (making or UI.phone) else 76) * UI.scale
 					+ UI.safe_edges(self)[1]
 				)
 		)
@@ -160,10 +160,10 @@ func show_kinds() -> void:
 		c.queue_free()
 	kinds.visible = shape != null  # Below the drop-down, which stays while making.
 	kinds.offset_top = (
-		(12 if UI.wide or not (making or UI.phone) else 76) * UI.S + UI.safe_edges(self)[1]
+		(12 if UI.wide or not (making or UI.phone) else 76) * UI.scale + UI.safe_edges(self)[1]
 	)
 	var e := UI.safe_edges(self)  # It shares the top row there.
-	var short: bool = UI.wide and making and size.x - e[0] - e[2] < 705 * UI.S
+	var short: bool = UI.wide and making and size.x - e[0] - e[2] < 705 * UI.scale
 	var kind_button := func(t):
 		var b := UI.button(
 			"" if short else t[0], t[1], use_kind.bind(t[1]), "on" if kind == t[1] else ""
@@ -391,7 +391,7 @@ func make_room() -> void:
 func in_view(p: Vector2) -> Vector2:
 	if not UI.phone:
 		return super(p)
-	var r := gap().grow(-20 * UI.S)
+	var r := gap().grow(-20 * UI.scale)
 	return p.clamp(r.position, r.end)
 
 
@@ -424,7 +424,7 @@ func down(id: int, p: Vector2, alt: bool) -> void:
 
 func moved(id: int, p: Vector2) -> void:
 	if one.get("cut", false) and one.id == id and multi.is_empty():
-		if one.kind == "" and p.distance_to(one.at) >= 7 * UI.S:
+		if one.kind == "" and p.distance_to(one.at) >= 7 * UI.scale:
 			one.kind = "draw" if drawing else "cut"
 			begin_cut(one.at)
 	if (
@@ -432,7 +432,7 @@ func moved(id: int, p: Vector2) -> void:
 		and one.id == id
 		and multi.is_empty()
 		and one.kind == ""
-		and p.distance_to(one.at) >= 7 * UI.S
+		and p.distance_to(one.at) >= 7 * UI.scale
 	):
 		one.kind = "sweep"
 		begin_sweep(one.at)
@@ -442,7 +442,7 @@ func moved(id: int, p: Vector2) -> void:
 	if one.get("kind") == "cut":
 		slash.to = p
 		slash.moved = true
-	if one.get("kind") == "draw" and stroke.line[-1].distance_to(p) > 3 * UI.S:
+	if one.get("kind") == "draw" and stroke.line[-1].distance_to(p) > 3 * UI.scale:
 		stroke.line.append(p)
 		overlay.queue_redraw()
 
@@ -523,7 +523,7 @@ func face_at(p: Vector2) -> Variant:
 func near_at(p: Vector2) -> Variant:
 	var x: Transform3D = sel.global_transform
 	var found := []
-	var reach := 26 * UI.S
+	var reach := 26 * UI.scale
 	var from := cam.project_ray_origin(p)
 	var to := from + cam.project_ray_normal(p) * 500
 	for e: Variant in shape.edges() if kind == "edge" else range(shape.points.size()):
@@ -596,7 +596,7 @@ func arrows() -> Dictionary:
 	var out := {}
 	match tool:
 		"turn", "size":
-			var free := at + (Vector2(100, 0) if tool == "turn" else Vector2(72, 72)) * UI.S
+			var free := at + (Vector2(100, 0) if tool == "turn" else Vector2(72, 72)) * UI.scale
 			return {tool: {"at": in_view(free), "free": free, "axis": n, "pull": Vector2.RIGHT}}
 		# On the edge that is easiest to push, nearest the bottom of the screen.
 		"shrink":
@@ -612,7 +612,7 @@ func arrows() -> Dictionary:
 				var score := pull.length() / px_per_metre(mid) - pull.normalized().y * .2
 				if score > best:
 					best = score
-					var free := spot - pull.normalized() * 34 * UI.S
+					var free := spot - pull.normalized() * 34 * UI.scale
 					out = {"in": {"at": in_view(free), "free": free, "axis": axis, "pull": pull}}
 			return out
 	var dirs := {"out": n}
@@ -641,10 +641,10 @@ func arrows() -> Dictionary:
 		elif not k in ["out", "up"] and (pull.x < -.01 or (absf(pull.x) <= .01 and pull.y > 0)):
 			pull = -pull
 			axis = -axis
-		var free := at + pull.normalized() * reach * UI.S
+		var free := at + pull.normalized() * reach * UI.scale
 		for o in out:
-			if out[o].free.distance_to(free) < 50 * UI.S:
-				free = at + pull.normalized() * (reach + 60) * UI.S
+			if out[o].free.distance_to(free) < 50 * UI.scale:
+				free = at + pull.normalized() * (reach + 60) * UI.scale
 		out[k] = {"at": in_view(free), "free": free, "axis": axis, "pull": pull}
 	return out
 
@@ -748,12 +748,12 @@ func follow(p: Vector2) -> void:
 	var grown: Array = ed.picks
 	match ed.mode:
 		"turn":
-			amount = d.x * .012 / UI.S
+			amount = d.x * .012 / UI.scale
 			if snap:
 				amount = snappedf(amount, PI / 12)
 			tip = "%d°" % roundi(rad_to_deg(amount))
 		"size":
-			amount = clampf((d.x + d.y) * .005 / UI.S, -.95, 9)
+			amount = clampf((d.x + d.y) * .005 / UI.scale, -.95, 9)
 			if snap:
 				amount = maxf(snappedf(amount, .1), -.9)
 			tip = "%d%%" % roundi((1 + amount) * 100)
@@ -797,7 +797,7 @@ func follow(p: Vector2) -> void:
 				put(next.bake())
 				redraw()
 	ed.tip = tip
-	tip_at = in_view(arrows().get(ed.mode, {"at": p}).at - Vector2(0, 34) * UI.S)
+	tip_at = in_view(arrows().get(ed.mode, {"at": p}).at - Vector2(0, 34) * UI.scale)
 	overlay.queue_redraw()
 
 
@@ -908,8 +908,8 @@ func show_wheel_box() -> void:
 		wheel_box.add_theme_stylebox_override("panel", UI.box(UI.PANEL, 18, 12, 12))
 		wheel_box.set_anchors_preset(PRESET_TOP_RIGHT)
 		wheel_box.grow_horizontal = GROW_DIRECTION_BEGIN
-		wheel_box.offset_right = -12 * UI.S
-		wheel_box.offset_top = 76 * UI.S
+		wheel_box.offset_right = -12 * UI.scale
+		wheel_box.offset_top = 76 * UI.scale
 		add_child(wheel_box)
 		var box := preload("res://addons/gopad/gui/color_field.gd").new()
 		box.setup(c)
@@ -931,10 +931,11 @@ func show_wheel_box() -> void:
 func fit_wheel() -> void:
 	var s: Control = wheel_box.get_child(0)
 	s.custom_minimum_size.y = minf(
-		s.get_child(0).get_combined_minimum_size().y, size.y - (230 if not UI.wide else 190) * UI.S
+		s.get_child(0).get_combined_minimum_size().y,
+		size.y - (230 if not UI.wide else 190) * UI.scale
 	)
-	wheel_box.offset_right = -12 * UI.S - UI.safe_edges(self)[2]
-	wheel_box.offset_top = (12 if UI.wide else 76) * UI.S + UI.safe_edges(self)[1]
+	wheel_box.offset_right = -12 * UI.scale - UI.safe_edges(self)[2]
+	wheel_box.offset_top = (12 if UI.wide else 76) * UI.scale + UI.safe_edges(self)[1]
 	wheel_box.reset_size()
 
 
@@ -1042,7 +1043,7 @@ func go_on() -> void:
 	var changes := false
 	while n < most and (sweep.first or sweep.at != sweep.to):
 		if not sweep.first:
-			sweep.at = sweep.at.move_toward(sweep.to, (7 if kind == "face" else 14) * UI.S)
+			sweep.at = sweep.at.move_toward(sweep.to, (7 if kind == "face" else 14) * UI.scale)
 		n += 1
 		var x: Variant = under(sweep.at)
 		if x != null:
@@ -1191,7 +1192,7 @@ func by_shape(p: Vector2) -> bool:
 	for i in hull.size() - 1:
 		if (
 			Geometry2D.get_closest_point_to_segment(p, hull[i], hull[i + 1]).distance_to(p)
-			< 70 * UI.S
+			< 70 * UI.scale
 		):
 			return true
 	return false
@@ -1217,7 +1218,7 @@ func plan_cut() -> void:
 		slash.got = Ops.slice(shape, plane, picks)
 	if slash.got.is_empty():
 		tip = ""
-	tip_at = in_view(slash.to - Vector2(0, 34) * UI.S)
+	tip_at = in_view(slash.to - Vector2(0, 34) * UI.scale)
 
 
 ## Straight into the face the swipe crosses most. Corners near its ends catch it; with Snap on it
@@ -1274,7 +1275,7 @@ func cut_plane() -> Variant:
 
 
 ## The corner within a finger's reach, or -1.
-func catch(p: Vector3, c: PackedInt32Array, reach := 26 * UI.S) -> int:
+func catch(p: Vector3, c: PackedInt32Array, reach := 26 * UI.scale) -> int:
 	var x: Transform3D = sel.global_transform
 	var at := cam.unproject_position(x * p)
 	var best := -1
@@ -1428,10 +1429,10 @@ func add_spot(p: Vector2) -> void:
 	# Just beside it still counts.
 	for i in 8:
 		if got == null:
-			got = place(p + Vector2.from_angle(i * PI / 4) * 14 * UI.S)
+			got = place(p + Vector2.from_angle(i * PI / 4) * 14 * UI.scale)
 	if got == null:
 		return
-	var spot := spot_of(got, 26 * UI.S, snap)
+	var spot := spot_of(got, 26 * UI.scale, snap)
 	if trail and Knife.same(trail[-1], spot, Knife.near_of(shape)):
 		return
 	if trail.size() > 2 and Knife.same(trail[0], spot, Knife.near_of(shape)):
@@ -1446,7 +1447,7 @@ func add_spot(p: Vector2) -> void:
 
 
 func closes(p: Vector2) -> bool:
-	return trail.size() > 2 and spot_on_screen(trail[0]).distance_to(p) < 26 * UI.S
+	return trail.size() > 2 and spot_on_screen(trail[0]).distance_to(p) < 26 * UI.scale
 
 
 func spot_on_screen(s: Dictionary) -> Vector2:
@@ -1470,20 +1471,20 @@ func end_stroke(cancel: bool) -> void:
 	var shut := (
 		closes(line[-1])
 		if trail
-		else long > 90 * UI.S and line[0].distance_to(line[-1]) < 26 * UI.S
+		else long > 90 * UI.scale and line[0].distance_to(line[-1]) < 26 * UI.scale
 	)
 	for f in shape.faces.size():
 		for k in shape.triangles(f):
 			v.append(shape.points[shape.faces[f][k]])
 			of.append(f)
-	var some := bends(line, 5 * UI.S)
+	var some := bends(line, 5 * UI.scale)
 	if shut:
 		some.remove_at(some.size() - 1)
 	for i in some.size():
 		var got: Variant = place_in(some[i], v, of)
 		if got == null:
 			continue
-		var spot := spot_of(got, (20 if i == 0 or i == some.size() - 1 else 8) * UI.S, false)
+		var spot := spot_of(got, (20 if i == 0 or i == some.size() - 1 else 8) * UI.scale, false)
 		if (
 			trail
 			and (
@@ -1548,7 +1549,7 @@ func finish_cut(closed := false, was: Variant = null) -> void:
 
 func draw_trail() -> void:
 	if stroke:
-		overlay.draw_polyline(stroke.line, UI.ACCENT, 4 * UI.S, true)
+		overlay.draw_polyline(stroke.line, UI.ACCENT, 4 * UI.scale, true)
 	if trail.is_empty():
 		return
 	var way := Knife.route(shape, trail)
@@ -1565,7 +1566,7 @@ func draw_trail() -> void:
 				cam.unproject_position(x * a),
 				cam.unproject_position(x * b),
 				UI.ACCENT if f < 0 or shape.normal(f).dot(eye - a) > 0 else Color(UI.ACCENT, .3),
-				4 * UI.S,
+				4 * UI.scale,
 				true
 			)
 	for i in trail.size():
@@ -1602,7 +1603,7 @@ func paint() -> void:
 					cam.unproject_position(from),
 					cam.unproject_position(to),
 					UI.ACCENT,
-					5 * UI.S,
+					5 * UI.scale,
 					true
 				)
 	if cutting and drawing:
@@ -1610,7 +1611,7 @@ func paint() -> void:
 		return
 	if slash:
 		var eye2: Vector3 = sel.global_transform.affine_inverse() * cam.global_position
-		overlay.draw_line(slash.from, slash.to, Color(UI.INK, .55), 2 * UI.S, true)
+		overlay.draw_line(slash.from, slash.to, Color(UI.INK, .55), 2 * UI.scale, true)
 		if slash.got:
 			for c: Array in slash.got.cuts:
 				var s: Shape = slash.got.shape
@@ -1621,7 +1622,7 @@ func paint() -> void:
 						cam.unproject_position(sel.global_transform * from),
 						cam.unproject_position(sel.global_transform * to),
 						UI.ACCENT,
-						5 * UI.S,
+						5 * UI.scale,
 						true
 					)
 		draw_tip()
@@ -1634,26 +1635,26 @@ func paint() -> void:
 			continue
 		var p: Vector2 = a[k].at
 		var d: Vector2 = a[k].pull.normalized()
-		var r := 21 * UI.S
+		var r := 21 * UI.scale
 		if k in ["turn", "size"]:
 			draw_handle(p, k)
 			continue
 		if k != "in":
-			overlay.draw_line(mid, p, UI.ACCENT, 3 * UI.S, true)
-		overlay.draw_circle(p, r + 2 * UI.S, Color(0, 0, 0, .35), true, -1, true)
+			overlay.draw_line(mid, p, UI.ACCENT, 3 * UI.scale, true)
+		overlay.draw_circle(p, r + 2 * UI.scale, Color(0, 0, 0, .35), true, -1, true)
 		overlay.draw_circle(
 			p, r, UI.ACCENT if k in ["out", "in", "up"] else UI.PANEL, true, -1, true
 		)
 		var ink := UI.ON if k in ["out", "in", "up"] else UI.INK
-		var side := d.orthogonal() * 6 * UI.S
+		var side := d.orthogonal() * 6 * UI.scale
 		overlay.draw_polyline(
-			[p + d * 1 * UI.S + side, p + d * 8 * UI.S, p + d * 1 * UI.S - side],
+			[p + d * 1 * UI.scale + side, p + d * 8 * UI.scale, p + d * 1 * UI.scale - side],
 			ink,
-			2.500 * UI.S,
+			2.500 * UI.scale,
 			true
 		)
-		overlay.draw_line(p - d * 8 * UI.S, p + d * 8 * UI.S, ink, 2.500 * UI.S, true)
-	overlay.draw_circle(mid, 5 * UI.S, UI.ACCENT, true, -1, true)
+		overlay.draw_line(p - d * 8 * UI.scale, p + d * 8 * UI.scale, ink, 2.500 * UI.scale, true)
+	overlay.draw_circle(mid, 5 * UI.scale, UI.ACCENT, true, -1, true)
 	draw_tip()
 
 
@@ -1662,5 +1663,5 @@ func dot(p: Vector3, r: float, c: Color) -> void:
 	if cam.is_position_behind(w):
 		return
 	var at := cam.unproject_position(w)
-	overlay.draw_circle(at, (r + 1.5) * UI.S, Color(0, 0, 0, .5), true, -1, true)
-	overlay.draw_circle(at, r * UI.S, c, true, -1, true)
+	overlay.draw_circle(at, (r + 1.5) * UI.scale, Color(0, 0, 0, .5), true, -1, true)
+	overlay.draw_circle(at, r * UI.scale, c, true, -1, true)

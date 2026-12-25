@@ -31,7 +31,7 @@ static func scenes(dir := "res://") -> Array:
 
 static func open(shell: Control) -> void:
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", int(10 * UI.S))
+	v.add_theme_constant_override("separation", int(10 * UI.scale))
 	var again := open.bind(shell)
 	var name := Row.Words.new()
 	name.setup("Name", false)
@@ -162,7 +162,7 @@ static func open(shell: Control) -> void:
 		["Gravity in 3D", "physics/3d/default_gravity", 9.8, 40.0, .1],
 		["Gravity in 2D", "physics/2d/default_gravity", 980.0, 4000.0, 10.0]
 	]:
-		var n := Row.Num.new()
+		var n := Row.NumberField.new()
 		n.low = 0
 		n.high = g[3]
 		n.step = g[4]
@@ -180,7 +180,7 @@ static func open(shell: Control) -> void:
 		)
 	)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note.custom_minimum_size.x = 100 * UI.S
+	note.custom_minimum_size.x = 100 * UI.scale
 	v.add_child(note)
 	Row.Kit.sheet(shell, "Project settings", v)
 

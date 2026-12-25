@@ -508,7 +508,7 @@ finish("fountain", basin)
 tower = [cylinder((0, 0, -1.8), 1.0, 0.86, 3.6, masonry, 14)]
 for z in (-1.75, -0.9, -0.05, 0.8, 1.35):
     r = 1.0 - (z + 1.8) / 3.6 * 0.14
-    for i in range(6):
+    for _ in range(6):
         if random.random() < 0.75:
             a = random.uniform(0, math.tau)
             tower.append(

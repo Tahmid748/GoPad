@@ -82,8 +82,8 @@ static func project(v: Control, t: Transform3D, a: PackedVector3Array) -> Packed
 static func draw(v: Control, pairs: PackedVector2Array, color: Color, wide := 2.0) -> void:
 	if pairs.size() < 2:
 		return
-	v.overlay.draw_multiline(pairs, Color(0, 0, 0, .4), (wide + 2) * UI.S)
-	v.overlay.draw_multiline(pairs, color, wide * UI.S)
+	v.overlay.draw_multiline(pairs, Color(0, 0, 0, .4), (wide + 2) * UI.scale)
+	v.overlay.draw_multiline(pairs, color, wide * UI.scale)
 
 
 static func pairs(line: Array, closed := false) -> Array:
@@ -380,16 +380,16 @@ static func icons(v: Control) -> Array:
 				var r := Rect2(l[0], Vector2.ZERO)
 				for q in l:
 					r = r.expand(q)
-				p = v.in_view(r.position - Vector2(12, 12) * UI.S)
-		while out.any(func(o): return o.at.distance_to(p) < 37 * UI.S):
-			p.x += 39 * UI.S
+				p = v.in_view(r.position - Vector2(12, 12) * UI.scale)
+		while out.any(func(o): return o.at.distance_to(p) < 37 * UI.scale):
+			p.x += 39 * UI.scale
 		out.append({"node": n, "at": p, "icon": ic})
 	return out
 
 
 static func icon_at(v: Control, p: Vector2) -> Node:
 	var best: Node = null
-	var near := 24 * UI.S
+	var near := 24 * UI.scale
 	for o in icons(v):
 		if o.at.distance_to(p) < near:
 			near = o.at.distance_to(p)
@@ -418,7 +418,7 @@ static func over(v: Control, n: Node, p: Vector2) -> bool:
 	if n is Line2D and n.points.size() > 1:
 		var t := xf2(v, n)
 		var l: PackedVector2Array = t * PackedVector2Array(pairs(n.points, n.closed))
-		var r: float = n.width / 2 * t.get_scale().x + 12 * UI.S
+		var r: float = n.width / 2 * t.get_scale().x + 12 * UI.scale
 		var is_near := func(i):
 			return Geometry2D.get_closest_point_to_segment(p, l[i], l[i + 1]).distance_to(p) < r
 		return range(0, l.size(), 2).any(is_near)
@@ -452,7 +452,7 @@ static func paint(v: Control) -> void:
 		var on: bool = o.node == v.sel
 		var t := UI.icon(o.icon, 20)
 		v.overlay.draw_circle(
-			o.at, 17 * UI.S, UI.ACCENT if on else Color(UI.PANEL, .85), true, -1, true
+			o.at, 17 * UI.scale, UI.ACCENT if on else Color(UI.PANEL, .85), true, -1, true
 		)
 		v.overlay.draw_texture(t, o.at - t.get_size() / 2, UI.ON if on else UI.INK)
 

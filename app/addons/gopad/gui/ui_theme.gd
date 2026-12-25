@@ -18,7 +18,7 @@ const ON := Color("1a1d2d")
 const TINT := Color("343a54")
 const BAD := Color("d99a8e")  # Mistakes and warnings, and nothing else.
 
-static var S := 1.0
+static var scale := 1.0
 static var cache := {}
 static var on_device := OS.has_feature("ios") or OS.has_feature("android")
 static var soft_keyboard := 0.0  # height of iPad Mode's keyboard, in points
@@ -47,7 +47,7 @@ static func tile_size() -> Vector2:
 
 
 static func columns(room: float, least := 2, most := 99) -> int:
-	return clampi(int((room + 6 * S) / ((tile_size().x + 6) * S)), least, most)
+	return clampi(int((room + 6 * scale) / ((tile_size().x + 6) * scale)), least, most)
 
 
 static func safe_bottom(c: Control) -> float:
@@ -185,14 +185,16 @@ const ICONS := {
 
 
 static func art(name: String, high: float) -> Texture2D:
-	var key := "%s %s %s" % [name, high, S]
+	var key := "%s %s %s" % [name, high, scale]
 	if not cache.has(key):
 		var img := Image.new()
 		var svg := FileAccess.get_file_as_string("res://addons/gopad/icons/%s.svg" % name)
 		if (
 			svg == ""
 			or (
-				img.load_svg_from_string(svg, high * S / svg.get_slice('height="', 1).to_float())
+				img.load_svg_from_string(
+					svg, high * scale / svg.get_slice('height="', 1).to_float()
+				)
 				!= OK
 			)
 		):
@@ -219,9 +221,9 @@ static func cube(on: CanvasItem, mid: Vector2, r: float, solid := 1.0) -> void:
 			on.draw_colored_polygon(PackedVector2Array(f[0]), Color(f[1], solid))
 	if solid < 1:
 		var c := Color(FIELD2, 1 - solid)
-		on.draw_polyline(PackedVector2Array(p + [p[0]]), c, 1.5 * S, true)
+		on.draw_polyline(PackedVector2Array(p + [p[0]]), c, 1.5 * scale, true)
 		for i in [1, 3, 5]:
-			on.draw_line(mid, p[i], c, 1.5 * S, true)
+			on.draw_line(mid, p[i], c, 1.5 * scale, true)
 
 
 static func icon(name: String, px := 22) -> Texture2D:
@@ -232,7 +234,7 @@ static func icon(name: String, px := 22) -> Texture2D:
 			% ["#fff" if name in ["play", "stop"] else "none", ICONS.get(name, ICONS.cube)]
 		)
 		var img := Image.new()
-		img.load_svg_from_string(svg, px * S / 24.0)
+		img.load_svg_from_string(svg, px * scale / 24.0)
 		cache[key] = ImageTexture.create_from_image(img)
 	return cache[key]
 
@@ -244,32 +246,32 @@ static func box(color: Color, radius := 12.0, x := 12.0, y := 6.0) -> StyleBoxFl
 	var b := round_box(color, minf(radius, CORNER), x, y)
 	if radius > 0 and color in [PANEL, FIELD]:
 		b.border_color = LINE if color == PANEL else FIELD2
-		b.set_border_width_all(maxi(int((2.0 if color == PANEL else 1.0) * S), 1))
+		b.set_border_width_all(maxi(int((2.0 if color == PANEL else 1.0) * scale), 1))
 	return b
 
 
 static func round_box(color: Color, radius := 12.0, x := 12.0, y := 6.0) -> StyleBoxFlat:
 	var b := StyleBoxFlat.new()
 	b.bg_color = color
-	b.set_corner_radius_all(int(radius * S))
+	b.set_corner_radius_all(int(radius * scale))
 	b.corner_detail = 10 if radius > CORNER else 2
-	b.content_margin_left = x * S
-	b.content_margin_right = x * S
-	b.content_margin_top = y * S
-	b.content_margin_bottom = y * S
+	b.content_margin_left = x * scale
+	b.content_margin_right = x * scale
+	b.content_margin_top = y * scale
+	b.content_margin_bottom = y * scale
 	return b
 
 
 ## A solid cube seen from the front, with its side below. Pressed, it sinks.
 static func block(down := false, color := ACCENT) -> StyleBoxFlat:
 	var b := box(color)
-	var side := (1.0 if down else 5.0) * S
+	var side := (1.0 if down else 5.0) * scale
 	b.border_color = SIDE
 	b.border_width_bottom = int(side)
 	if down:
-		b.expand_margin_top = -4 * S
-	b.content_margin_top = (8.0 if down else 4.0) * S
-	b.content_margin_bottom = 12 * S - b.content_margin_top
+		b.expand_margin_top = -4 * scale
+	b.content_margin_top = (8.0 if down else 4.0) * scale
+	b.content_margin_bottom = 12 * scale - b.content_margin_top
 	return b
 
 
@@ -282,7 +284,7 @@ static func font(bold := false) -> Font:
 static func theme() -> Theme:
 	var t := Theme.new()
 	t.default_font = font()
-	t.default_font_size = int(16 * S)
+	t.default_font_size = int(16 * scale)
 	var none := StyleBoxEmpty.new()
 	for s in [
 		["normal", Color(0, 0, 0, 0)],
@@ -306,7 +308,7 @@ static func theme() -> Theme:
 		"icon_hover_pressed_color"
 	]:
 		t.set_color(c, "Button", INK)
-	t.set_constant("h_separation", "Button", int(10 * S))
+	t.set_constant("h_separation", "Button", int(10 * scale))
 	t.set_color("font_color", "Label", INK)
 	t.set_stylebox("panel", "PanelContainer", box(PANEL, 18, 8, 8))
 	for s in ["normal", "focus", "read_only"]:
@@ -322,9 +324,9 @@ static func theme() -> Theme:
 	t.set_color("font_color", "Tree", INK)
 	for c in ["font_selected_color", "font_hovered_selected_color"]:
 		t.set_color(c, "Tree", ACCENT)
-	t.set_constant("v_separation", "Tree", int(12 * S))
-	t.set_constant("item_margin", "Tree", int(20 * S))
-	t.set_constant("icon_max_width", "Tree", int(20 * S))
+	t.set_constant("v_separation", "Tree", int(12 * scale))
+	t.set_constant("item_margin", "Tree", int(20 * scale))
+	t.set_constant("icon_max_width", "Tree", int(20 * scale))
 	t.set_constant("draw_guides", "Tree", 0)
 	for c in ["VScrollBar", "HScrollBar"]:
 		t.set_stylebox("scroll", c, round_box(Color(0, 0, 0, 0), 0, 3, 3))
@@ -334,15 +336,15 @@ static func theme() -> Theme:
 	for s in ["checked", "checked_disabled", "unchecked", "unchecked_disabled"]:
 		t.set_icon(s, "CheckButton", switch(s.begins_with("checked")))
 	for c in ["HBoxContainer", "VBoxContainer"]:
-		t.set_constant("separation", c, int(6 * S))
+		t.set_constant("separation", c, int(6 * scale))
 	for c in ["h_separation", "v_separation"]:
-		t.set_constant(c, "GridContainer", int(6 * S))
+		t.set_constant(c, "GridContainer", int(6 * scale))
 	return t
 
 
 ## A cube that sits left or right on a line.
 static func switch(on: bool) -> Texture2D:
-	var key := "switch%s %s" % [on, S]
+	var key := "switch%s %s" % [on, scale]
 	if not cache.has(key):
 		var x := 22 if on else 2
 		var img := Image.new()
@@ -357,7 +359,7 @@ static func switch(on: bool) -> Texture2D:
 						else ["#151d2e", "#3e4960", x, "#9ba4b7", x, "#5f6980"]
 					)
 				),
-				S
+				scale
 			)
 		)
 		cache[key] = ImageTexture.create_from_image(img)
@@ -370,7 +372,7 @@ static func button(text: String, ic: String, cb: Callable, kind := "") -> Button
 	if ic != "":
 		b.icon = icon(ic)
 	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(46, 46) * S
+	b.custom_minimum_size = Vector2(46, 46) * scale
 	b.pressed.connect(cb)
 	if text == "":
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -413,7 +415,7 @@ static func style(b: Button, kind: String) -> void:
 			x.bg_color = bg if s == "normal" else bg.lightened(.05) if s == "hover" else FIELD2
 			if kind == "on":
 				x.border_color = ACCENT
-				x.set_border_width_all(maxi(int(2 * S), 1))
+				x.set_border_width_all(maxi(int(2 * scale), 1))
 			b.add_theme_stylebox_override(s, x)
 	for c in [
 		"font_color",
@@ -427,7 +429,7 @@ static func style(b: Button, kind: String) -> void:
 	if kind == "tile":
 		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		b.custom_minimum_size = Vector2(84, 76) * S
+		b.custom_minimum_size = Vector2(84, 76) * scale
 
 
 ## A finger is never quite still. A tap on a button in a list counts until it really slides, and
@@ -436,7 +438,7 @@ static func steady(s: ScrollContainer) -> void:
 	var bars := [s.get_v_scroll_bar(), s.get_h_scroll_bar()]
 	var look := func():
 		s.scroll_deadzone = (
-			int(18 * S)
+			int(18 * scale)
 			if (
 				(
 					s.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED
@@ -496,9 +498,9 @@ static func small(b: Button) -> Button:
 		b.text = b.tooltip_text
 	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-	b.add_theme_font_size_override("font_size", int(10.5 * S))
+	b.add_theme_font_size_override("font_size", int(10.5 * scale))
 	b.add_theme_constant_override("h_separation", 0)
-	b.custom_minimum_size = Vector2(44, 50) * S
+	b.custom_minimum_size = Vector2(44, 50) * scale
 	for st in ["normal", "hover", "pressed", "disabled", "hover_pressed"]:
 		var x: StyleBox = (
 			(
@@ -518,8 +520,8 @@ static func small(b: Button) -> Button:
 		)
 		x.content_margin_left = 1
 		x.content_margin_right = 1
-		x.content_margin_top = 4 * S
-		x.content_margin_bottom = 3 * S
+		x.content_margin_top = 4 * scale
+		x.content_margin_bottom = 3 * scale
 		b.add_theme_stylebox_override(st, x)
 	return b
 
@@ -527,7 +529,7 @@ static func small(b: Button) -> Button:
 static func label(text: String, size := 16, color := INK, bold := false) -> Label:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_size_override("font_size", int(size * S))
+	l.add_theme_font_size_override("font_size", int(size * scale))
 	l.add_theme_color_override("font_color", color)
 	if bold:
 		l.add_theme_font_override("font", font(true))

@@ -29,7 +29,7 @@ static func pick(s: Control, what: String, cb: Callable, several := false) -> vo
 
 func list() -> void:
 	var g := GridContainer.new()
-	g.columns = maxi(2, int((wide() - 32 * UI.S) / (126 * UI.S)))
+	g.columns = maxi(2, int((wide() - 32 * UI.scale) / (126 * UI.scale)))
 	for f in Ops.all_files():
 		if TYPES.get(f.get_extension().to_lower(), [""])[0] == kind and ResourceLoader.exists(f):
 			g.add_child(choice(f))
@@ -39,7 +39,7 @@ func list() -> void:
 			"Nothing in this project yet. Bring one in with the button above.", 16, UI.SUB
 		)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.custom_minimum_size.x = wide() - 48 * UI.S
+		l.custom_minimum_size.x = wide() - 48 * UI.scale
 		c = UI.scroll(l)
 	var foot: Control = null
 	if many:
@@ -109,9 +109,9 @@ func choice(f: String) -> Button:
 	)
 	if f in chosen:
 		UI.style(b, "on")
-		b.custom_minimum_size = Vector2(120, 122) * UI.S
+		b.custom_minimum_size = Vector2(120, 122) * UI.scale
 		var n := UI.label(str(chosen.find(f) + 1), 18, UI.ACCENT, true)
-		n.position = Vector2(96, 6) * UI.S
+		n.position = Vector2(96, 6) * UI.scale
 		b.add_child(n)
 	return b
 

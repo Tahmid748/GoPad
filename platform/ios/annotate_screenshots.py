@@ -1,4 +1,8 @@
-# Puts pictures on the build's public page, where anyone can see them without signing in. A step can post 10 notes of 4 KB, so they are small and in parts.
+"""Puts pictures on the build's public page, where anyone can see them without signing in.
+
+A step can post 10 notes of 4 KB, so they are small and in parts.
+"""
+
 import base64
 import os
 import subprocess

@@ -7,14 +7,16 @@ var big := false  # the list fills the screen, its other pages don't
 
 
 func wide() -> float:
-	return shell.area().x - (16 if UI.phone else 48) * UI.S if big else super()
+	return shell.area().x - (16 if UI.phone else 48) * UI.scale if big else super()
 
 
 func fit() -> void:
 	super()
 	if big and is_instance_valid(body):
 		body.custom_minimum_size.y = (
-			shell.room_y(0, 90) if UI.phone else shell.size.y - 120 * UI.S - UI.safe_bottom(shell)
+			shell.room_y(0, 90)
+			if UI.phone
+			else shell.size.y - 120 * UI.scale - UI.safe_bottom(shell)
 		)
 
 
@@ -48,8 +50,8 @@ func columns() -> int:
 		2,
 		int(
 			(
-				(shell.area().x - (36 if UI.phone else 90) * UI.S)
-				/ ((CARD.x + 12 if not UI.phone else 166.0) * UI.S)
+				(shell.area().x - (36 if UI.phone else 90) * UI.scale)
+				/ ((CARD.x + 12 if not UI.phone else 166.0) * UI.scale)
 			)
 		)
 	)
@@ -67,7 +69,7 @@ func home() -> void:
 	g.columns = columns()
 	g.set_meta("cell", true)
 	for x in ["h_separation", "v_separation"]:
-		g.add_theme_constant_override(x, int(12 * UI.S))
+		g.add_theme_constant_override(x, int(12 * UI.scale))
 	var fresh := card("New project", "", UI.icon("plus", 54), kinds, true)
 	fresh.get_child(0).modulate = UI.ACCENT
 	g.add_child(fresh)
@@ -117,12 +119,12 @@ func project(d: String, at: int) -> Button:
 	if now:
 		b.add_theme_stylebox_override("normal", UI.box(UI.TINT))
 	var m := UI.button("", "more", project_menu.bind(d), "fill")
-	m.size = Vector2(46, 42) * UI.S
+	m.size = Vector2(46, 42) * UI.scale
 	m.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT)
-	m.offset_left = -52 * UI.S
-	m.offset_right = -6 * UI.S
-	m.offset_top = 6 * UI.S
-	m.offset_bottom = 48 * UI.S
+	m.offset_left = -52 * UI.scale
+	m.offset_right = -6 * UI.scale
+	m.offset_top = 6 * UI.scale
+	m.offset_bottom = 48 * UI.scale
 	b.add_child(m)
 	return b
 
@@ -145,7 +147,7 @@ static func when(t: int) -> String:
 
 func card(text: String, note: String, tex: Texture2D, cb: Callable, small: bool) -> Button:
 	var b := UI.button("", "", cb, "fill")
-	b.custom_minimum_size = card_size() * UI.S
+	b.custom_minimum_size = card_size() * UI.scale
 	b.size_flags_horizontal = SIZE_EXPAND_FILL if UI.phone else SIZE_FILL
 	b.set_meta("name", text)
 	var t := TextureRect.new()
@@ -156,19 +158,19 @@ func card(text: String, note: String, tex: Texture2D, cb: Callable, small: bool)
 	)
 	t.clip_contents = true
 	t.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	t.offset_left = 8 * UI.S
-	t.offset_top = 8 * UI.S
-	t.offset_right = -8 * UI.S
-	t.offset_bottom = -64 * UI.S
+	t.offset_left = 8 * UI.scale
+	t.offset_top = 8 * UI.scale
+	t.offset_right = -8 * UI.scale
+	t.offset_bottom = -64 * UI.scale
 	t.mouse_filter = MOUSE_FILTER_IGNORE
 	b.add_child(t)
 	for l in [[text, 17, UI.INK, true, -60, -34], [note, 14, UI.SUB, false, -35, -12]]:
 		var x := UI.label(l[0], l[1], l[2], l[3])
 		x.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
-		x.offset_left = 12 * UI.S
-		x.offset_right = -12 * UI.S
-		x.offset_top = l[4] * UI.S
-		x.offset_bottom = l[5] * UI.S
+		x.offset_left = 12 * UI.scale
+		x.offset_right = -12 * UI.scale
+		x.offset_top = l[4] * UI.scale
+		x.offset_bottom = l[5] * UI.scale
 		x.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		b.add_child(x)
 	return b
@@ -182,11 +184,11 @@ func picture_of(kind: String) -> Texture2D:
 
 func kinds() -> void:
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", int(10 * UI.S))
+	v.add_theme_constant_override("separation", int(10 * UI.scale))
 	var g := GridContainer.new()
 	g.columns = 1 if UI.phone and not UI.wide else 2
 	for x in ["h_separation", "v_separation"]:
-		g.add_theme_constant_override(x, int(10 * UI.S))
+		g.add_theme_constant_override(x, int(10 * UI.scale))
 	# The ones with a picture first, big enough to see what is in them.
 	for k in ProjectStore.KINDS:
 		var pic := picture_of(k[1])
@@ -195,7 +197,7 @@ func kinds() -> void:
 			continue
 		var b := card(k[0], k[2], pic, name_page.bind(k[0]), false)
 		b.size_flags_horizontal = SIZE_EXPAND_FILL
-		b.custom_minimum_size = Vector2(150, 206) * UI.S
+		b.custom_minimum_size = Vector2(150, 206) * UI.scale
 		g.add_child(b)
 	v.add_child(g)
 	v.move_child(g, 0)

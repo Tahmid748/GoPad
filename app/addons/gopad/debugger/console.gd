@@ -32,13 +32,13 @@ func setup(s: Control) -> void:
 	clear_b.tooltip_text = "Clear"
 	var copy_b := UI.button("", "copy", copy_all)
 	copy_b.tooltip_text = "Copy it all"
-	list.add_theme_constant_override("separation", int(2 * UI.S))
+	list.add_theme_constant_override("separation", int(2 * UI.scale))
 	slide = UI.scroll(list)
 	empty = UI.label("", 15, UI.SUB)
 	empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ask = LineEdit.new()
 	ask.placeholder_text = "Look up or change a value, like Player.speed"
-	ask.custom_minimum_size.y = 46 * UI.S
+	ask.custom_minimum_size.y = 46 * UI.scale
 	ask.size_flags_horizontal = SIZE_EXPAND_FILL
 	ask.text_submitted.connect(func(_t): send())
 	head = UI.row(tabs + [UI.gap(), copy_b, clear_b, UI.button("", "x", hide)])
@@ -55,22 +55,22 @@ func setup(s: Control) -> void:
 func fit() -> void:
 	if not visible:
 		return
-	var m := 8 * UI.S
+	var m := 8 * UI.scale
 	var all: Vector2 = shell.inside.host.size if shell.inside.on else shell.size
 	var h: Control = shell.hud
 	var kb := UI.keyboard_height(shell)
 	var low := kb + m if kb > 0 else maxf(m, UI.safe_bottom(shell))
 	var r := Rect2(m, 0, all.x - m * 2, 0)
-	var most: float = all.y - low - h.offset_top - 72 * UI.S
+	var most: float = all.y - low - h.offset_top - 72 * UI.scale
 	# A sideways phone has no room left for it over the keyboard.
 	head.visible = not (UI.wide and kb > 0)
 	if UI.wide:
-		r.size = Vector2(minf(400 * UI.S, all.x * .5), minf(most, all.y))
+		r.size = Vector2(minf(400 * UI.scale, all.x * .5), minf(most, all.y))
 		r.position.x = all.x + h.offset_right - r.size.x - m
 	else:
-		r.size.y = minf(most, maxf(240 * UI.S, all.y * .36))
+		r.size.y = minf(most, maxf(240 * UI.scale, all.y * .36))
 	if not UI.phone:
-		r.size.x = minf(r.size.x, 760 * UI.S)
+		r.size.x = minf(r.size.x, 760 * UI.scale)
 		r.position.x = (all.x - r.size.x) / 2
 	r.position.y = all.y - low - r.size.y
 	position = r.position
@@ -137,7 +137,7 @@ func _process(_d: float) -> void:
 
 func draw_list(end := false) -> void:
 	var bar := slide.get_v_scroll_bar()
-	end = end or bar.value + bar.page >= bar.max_value - 30 * UI.S
+	end = end or bar.value + bar.page >= bar.max_value - 30 * UI.scale
 	var y := slide.scroll_vertical
 	for c in list.get_children():
 		list.remove_child(c)
@@ -180,8 +180,8 @@ func row(s: Dictionary) -> Button:
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	b.size_flags_horizontal = SIZE_EXPAND_FILL
 	b.mouse_filter = MOUSE_FILTER_PASS
-	b.custom_minimum_size.y = (46 if s.file != "" else 28) * UI.S
-	b.add_theme_font_size_override("font_size", int(15 * UI.S))
+	b.custom_minimum_size.y = (46 if s.file != "" else 28) * UI.scale
+	b.add_theme_font_size_override("font_size", int(15 * UI.scale))
 	b.add_theme_font_override(
 		"font", EditorInterface.get_base_control().get_theme_font("source", "EditorFonts")
 	)

@@ -74,11 +74,11 @@ func scene_list() -> void:
 			g.add_child(b)
 			if p == now:
 				UI.style(b, "on")
-				b.custom_minimum_size = UI.tile_size() * UI.S
+				b.custom_minimum_size = UI.tile_size() * UI.scale
 			if p == main:
 				var l := UI.label("Plays first", 12, UI.ACCENT, true)
 				l.add_theme_stylebox_override("normal", UI.box(UI.PANEL, 8, 6, 2))
-				l.position = Vector2(8, UI.tile_size().y - 54) * UI.S
+				l.position = Vector2(8, UI.tile_size().y - 54) * UI.scale
 				l.mouse_filter = MOUSE_FILTER_IGNORE
 				b.add_child(l)
 	if v.get_child_count() == 0:
@@ -157,7 +157,7 @@ func tile(p: String, folder: bool) -> Button:
 		else:
 			open(p)
 	var b := UI.button("", "", tap, "tile")
-	b.custom_minimum_size = UI.tile_size() * UI.S
+	b.custom_minimum_size = UI.tile_size() * UI.scale
 	b.size_flags_horizontal = SIZE_EXPAND_FILL if UI.phone else SIZE_FILL
 	b.set_meta("path", p)
 	var t := TextureRect.new()
@@ -165,33 +165,33 @@ func tile(p: String, folder: bool) -> Button:
 	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	t.set_anchors_preset(PRESET_FULL_RECT)
-	t.offset_bottom = -30 * UI.S
-	t.offset_top = 8 * UI.S
+	t.offset_bottom = -30 * UI.scale
+	t.offset_top = 8 * UI.scale
 	t.mouse_filter = MOUSE_FILTER_IGNORE
 	b.add_child(t)
 	if folder:
 		t.modulate = UI.ACCENT
 	var l := UI.label(Ops.title(p), 14)
 	l.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
-	l.offset_top = -30 * UI.S
-	l.offset_left = 6 * UI.S
-	l.offset_right = -6 * UI.S
+	l.offset_top = -30 * UI.scale
+	l.offset_left = 6 * UI.scale
+	l.offset_right = -6 * UI.scale
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	b.add_child(l)
 	if picking:
 		if picked.has(p):
 			UI.style(b, "on")
-			b.custom_minimum_size = UI.tile_size() * UI.S
+			b.custom_minimum_size = UI.tile_size() * UI.scale
 			var c := TextureRect.new()
 			c.texture = UI.icon("check", 24)
 			c.modulate = UI.ACCENT
-			c.position = Vector2(UI.tile_size().x - 30, 6) * UI.S
+			c.position = Vector2(UI.tile_size().x - 30, 6) * UI.scale
 			b.add_child(c)
 	else:
 		var m := UI.button("", "more", menu.bind(p, folder))
-		m.size = Vector2(44, 40) * UI.S
-		m.position = Vector2(UI.tile_size().x - 44, 0) * UI.S
+		m.size = Vector2(44, 40) * UI.scale
+		m.position = Vector2(UI.tile_size().x - 44, 0) * UI.scale
 		b.add_child(m)
 	return b
 
@@ -297,7 +297,7 @@ func move_page(paths: Array, back: Callable) -> void:
 			continue
 		var deep: int = d.trim_prefix("res://").count("/") + (0 if d == "res://" else 1)
 		var pad := Control.new()
-		pad.custom_minimum_size.x = deep * 26 * UI.S
+		pad.custom_minimum_size.x = deep * 26 * UI.scale
 		v.add_child(UI.row([pad, line(Ops.title(d), "folder", put.bind(d))]))
 	page(
 		"Move %s to" % (Ops.title(paths[0]) if paths.size() == 1 else "%d items" % paths.size()),

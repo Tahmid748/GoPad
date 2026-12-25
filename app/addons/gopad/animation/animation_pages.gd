@@ -3,7 +3,7 @@ extends "res://addons/gopad/gui/page.gd"
 ## Sheet pages for the animation editor: picking and managing animations, and choosing what a new
 ## key stores.
 
-const Num := preload("res://addons/gopad/inspector/inspector_panel.gd").Num
+const NumberField := preload("res://addons/gopad/inspector/inspector_panel.gd").NumberField
 const PickFile := preload("res://addons/gopad/file_system/file_picker.gd")
 const Pose := preload("res://addons/gopad/animation/animation_pose.gd")
 const LOOPS := [["Play once", "right"], ["Loop", "loop"], ["Back and forth", "slide"]]
@@ -15,7 +15,7 @@ func home() -> void:
 	var a: Animation = ed.anim()
 	var flow := HFlowContainer.new()
 	for s in ["h_separation", "v_separation"]:
-		flow.add_theme_constant_override(s, int(6 * UI.S))
+		flow.add_theme_constant_override(s, int(6 * UI.scale))
 	for n in ed.names():
 		var on_film := func():
 			ed.choose(n)
@@ -59,7 +59,7 @@ func home() -> void:
 		var auto := CheckButton.new()
 		auto.text = "Play when the game starts"
 		auto.focus_mode = FOCUS_NONE
-		auto.custom_minimum_size.y = 46 * UI.S
+		auto.custom_minimum_size.y = 46 * UI.scale
 		auto.button_pressed = ed.node.autoplay == ed.cur
 		auto.toggled.connect(ed.set_auto)
 		v.add_child(auto)
@@ -111,7 +111,7 @@ func wide_row(kids: Array) -> Control:
 
 
 func number(label: String, v: float, step: float, low: float, cb: Callable) -> Control:
-	var n := Num.new()
+	var n := NumberField.new()
 	n.step = step
 	n.low = low
 	n.setup(label)
@@ -177,7 +177,7 @@ func key_page(n: Node) -> void:
 
 func grid() -> GridContainer:
 	var g := GridContainer.new()
-	g.columns = 3 if wide() > 560 * UI.S else 2
+	g.columns = 3 if wide() > 560 * UI.scale else 2
 	return g
 
 

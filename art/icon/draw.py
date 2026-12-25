@@ -284,9 +284,9 @@ def turn(ax, ay, az):
         r[j][i] = math.sin(a)
         return r
 
-    mul = lambda a, b: [
-        [sum(a[i][k] * b[k][j] for k in range(3)) for j in range(3)] for i in range(3)
-    ]
+    def mul(a, b):
+        return [[sum(a[i][k] * b[k][j] for k in range(3)) for j in range(3)] for i in range(3)]
+
     return mul(m(az, 0, 1), mul(m(ax, 1, 2), m(ay, 0, 2)))
 
 
@@ -332,7 +332,7 @@ def swarm(
     R = random.Random(seed)
     P = [(1030, 805), (1420, 830), (1440, 400), (860, 440)]
     got = []
-    for n in range(12000):
+    for _ in range(12000):
         t = R.random()
         u = 1 - t
         x, y = (
@@ -569,7 +569,7 @@ def word(x, y, u, w=9, gap=0.95):  # u: how big, w: how thick the lines are
 
 def android(w, h, inside, back=""):  # the same picture as an Android vector
     res, now = [], [{}]
-    for tag, shut in re.findall(r"<(/?[a-z]+[^>]*?)(/?)>", inside):
+    for tag, _ in re.findall(r"<(/?[a-z]+[^>]*?)(/?)>", inside):
         if tag == "/g":
             now.pop()
             res.append("</group>")
@@ -640,7 +640,10 @@ if __name__ == "__main__":
     res = os.path.join(here, "../../platform/android/app/src/main/res/drawable")
     save("icon", 1024, 1024, head, app, False, size=' width="1024" height="1024"')
     save("name", 1210, 210, name, app, False, ' width="1210" height="210"')
-    write = lambda f, t: open(os.path.join(res, f), "w", newline="\n").write(t)
+
+    def write(f, t):
+        open(os.path.join(res, f), "w", newline="\n").write(t)
+
     write(
         "logo.xml",
         android(

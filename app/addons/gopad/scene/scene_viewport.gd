@@ -176,20 +176,20 @@ func down(id: int, p: Vector2, alt: bool) -> void:
 ## Two fingers sliding never keep exactly the same distance, so sliding only moves. It zooms once
 ## they clearly part or close.
 func choose_way(m: Dictionary) -> void:
-	if multi.way == "zoom" or multi.move <= 14 * UI.S:
+	if multi.way == "zoom" or multi.move <= 14 * UI.scale:
 		return
 	var slid: float = m.mid.distance_to(multi.from.mid)
 	var spread := absf(m.gap - multi.from.gap)
 	# A long slide: small changes on the way don't add up.
 	if multi.way == "":
-		if maxf(slid, spread) < 8 * UI.S:
+		if maxf(slid, spread) < 8 * UI.scale:
 			return
 		multi.way = "zoom" if spread > slid * 1.2 else "pan"
 		multi.from = m
-	elif spread > maxf(56 * UI.S, slid * .7):
+	elif spread > maxf(56 * UI.scale, slid * .7):
 		multi.way = "zoom"
 		multi.merge(m, true)
-	elif slid > 120 * UI.S:
+	elif slid > 120 * UI.scale:
 		multi.from = m
 
 
@@ -217,7 +217,7 @@ func moved(id: int, p: Vector2) -> void:
 	if one.is_empty() or one.id != id:
 		return
 	if one.kind == "":
-		if p.distance_to(one.at) < 7 * UI.S:
+		if p.distance_to(one.at) < 7 * UI.scale:
 			return
 		# An icon inside the selected object: move all of it.
 		if one.hit and Outlines.inner(self, one.hit):
@@ -278,7 +278,7 @@ func up(id: int, _p: Vector2, cancel: bool) -> void:
 		elif pts.is_empty():
 			var m := multi
 			multi = {}
-			if not cancel and m.move <= 14 * UI.S and Time.get_ticks_msec() - m.t < 350:
+			if not cancel and m.move <= 14 * UI.scale and Time.get_ticks_msec() - m.t < 350:
 				if m.n == 2:
 					undo_wanted.emit()
 				else:
@@ -316,8 +316,8 @@ func _process(_dt: float) -> void:
 
 
 func draw_handle(p: Vector2, ic: String, on := false) -> void:
-	var r := 21 * UI.S
-	overlay.draw_circle(p, r + 2 * UI.S, Color(0, 0, 0, .35), true, -1, true)
+	var r := 21 * UI.scale
+	overlay.draw_circle(p, r + 2 * UI.scale, Color(0, 0, 0, .35), true, -1, true)
 	overlay.draw_circle(p, r, UI.ACCENT if on else UI.PANEL, true, -1, true)
 	var t := UI.icon(ic)
 	overlay.draw_texture(t, p - t.get_size() / 2, UI.ON if on else UI.INK)
@@ -327,15 +327,16 @@ func draw_tip() -> void:
 	if tip == "":
 		return
 	var f := UI.font(true)
-	var fs := int(16 * UI.S)
+	var fs := int(16 * UI.scale)
 	var w := f.get_string_size(tip, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
 	var r := Rect2(
-		tip_at - Vector2(w.x / 2 + 12 * UI.S, w.y + 10 * UI.S), w + Vector2(24, 12) * UI.S
+		tip_at - Vector2(w.x / 2 + 12 * UI.scale, w.y + 10 * UI.scale),
+		w + Vector2(24, 12) * UI.scale
 	)
 	overlay.draw_style_box(UI.box(UI.PANEL, 10), r)
 	overlay.draw_string(
 		f,
-		r.position + Vector2(12 * UI.S, 6 * UI.S + f.get_ascent(fs)),
+		r.position + Vector2(12 * UI.scale, 6 * UI.scale + f.get_ascent(fs)),
 		tip,
 		HORIZONTAL_ALIGNMENT_LEFT,
 		-1,
@@ -345,4 +346,4 @@ func draw_tip() -> void:
 
 
 func in_view(p: Vector2) -> Vector2:
-	return p.clamp(Vector2(28, 92) * UI.S, size - Vector2(28, 110) * UI.S)
+	return p.clamp(Vector2(28, 92) * UI.scale, size - Vector2(28, 110) * UI.scale)

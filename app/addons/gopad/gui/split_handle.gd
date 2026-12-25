@@ -20,7 +20,7 @@ func _init() -> void:
 
 func set_flat(on: bool) -> void:
 	flat = on
-	custom_minimum_size = Vector2(0, 22) * UI.S if on else Vector2(22, 0) * UI.S
+	custom_minimum_size = Vector2(0, 22) * UI.scale if on else Vector2(22, 0) * UI.scale
 	mouse_default_cursor_shape = CURSOR_VSIZE if on else CURSOR_HSIZE
 	queue_redraw()
 
@@ -48,7 +48,7 @@ func press(id: int, p: Vector2, down: bool) -> void:
 		moved = 0.0
 	elif not down and id == finger:
 		finger = -1
-		if moved < 8 * UI.S:
+		if moved < 8 * UI.scale:
 			if Time.get_ticks_msec() - tapped < 400:
 				tapped_twice.emit()
 			tapped = Time.get_ticks_msec()
@@ -73,7 +73,7 @@ func _draw() -> void:
 
 
 static func mark(on: CanvasItem, mid: Vector2, lying: bool, held: bool) -> void:
-	var s := (Vector2(52, 6) if lying else Vector2(6, 52)) * UI.S
+	var s := (Vector2(52, 6) if lying else Vector2(6, 52)) * UI.scale
 	on.draw_style_box(
 		UI.box(UI.ACCENT if held else UI.FIELD2.lightened(.3), 3), Rect2(mid - s / 2, s)
 	)

@@ -28,7 +28,7 @@ func setup(s: Control, into: Node) -> void:
 	draw_where()
 	box = LineEdit.new()
 	box.placeholder_text = "Search, for example jump, coin or light"
-	box.custom_minimum_size.y = 46 * UI.S
+	box.custom_minimum_size.y = 46 * UI.scale
 	box.clear_button_enabled = true
 	box.text_changed.connect(func(_t): fill())
 	add_child(box)
@@ -36,7 +36,7 @@ func setup(s: Control, into: Node) -> void:
 	(top if UI.phone else self).add_child(groups)
 	for f in [where, groups]:
 		for k in ["h_separation", "v_separation"]:
-			f.add_theme_constant_override(k, int(6 * UI.S))
+			f.add_theme_constant_override(k, int(6 * UI.scale))
 	for g in ["Common"] + Notes.ALL.keys().filter(func(k): return k != "For experts"):
 		var show_group := func():
 			group = g
@@ -55,7 +55,7 @@ func draw_where() -> void:
 		where.remove_child(c)
 		c.queue_free()
 	var l := UI.label("  Goes inside ", 15, UI.SUB)
-	l.custom_minimum_size.y = 46 * UI.S
+	l.custom_minimum_size.y = 46 * UI.scale
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	where.add_child(l)
 	var spots := [shell.root()]
@@ -172,20 +172,20 @@ func row(type: String, note: String) -> Button:
 	var b := UI.button(type, "", add.bind(type), "fill")
 	b.icon = shell.node_icon(type)
 	b.expand_icon = false
-	b.add_theme_constant_override("icon_max_width", int(22 * UI.S))
+	b.add_theme_constant_override("icon_max_width", int(22 * UI.scale))
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.custom_minimum_size = Vector2(100, 58) * UI.S
+	b.custom_minimum_size = Vector2(100, 58) * UI.scale
 	b.size_flags_horizontal = SIZE_EXPAND_FILL
 	b.clip_text = true
 	b.mouse_filter = MOUSE_FILTER_PASS
 	b.set_meta("type", type)
 	for s in ["normal", "hover", "pressed"]:
-		b.get_theme_stylebox(s).content_margin_bottom = 26 * UI.S
+		b.get_theme_stylebox(s).content_margin_bottom = 26 * UI.scale
 	var l := UI.label(note, 13, UI.SUB)
 	l.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	l.offset_left = 34 * UI.S
-	l.offset_top = 30 * UI.S
-	l.offset_right = -8 * UI.S
+	l.offset_left = 34 * UI.scale
+	l.offset_top = 30 * UI.scale
+	l.offset_right = -8 * UI.scale
 	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	l.mouse_filter = MOUSE_FILTER_IGNORE
 	b.add_child(l)

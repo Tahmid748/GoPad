@@ -21,7 +21,7 @@ const SWATCHES := [
 static func tools(v: Control, done: Callable) -> Array:
 	var kids := []  # Icons only when there is little room.
 	var n: int = v.picks.size()
-	var tight: bool = v.size.x < 1080 * UI.S or UI.phone
+	var tight: bool = v.size.x < 1080 * UI.scale or UI.phone
 	if v.shape == null:
 		kids.append(UI.label("  Tap the part to reshape  ", 16, UI.INK, true))
 	# Pick many: slide a finger over them, or take whole groups.
@@ -55,7 +55,7 @@ static func tools(v: Control, done: Callable) -> Array:
 		kids.append(UI.button("Finish", "check", v.set_sweeping.bind(false), "main"))
 		return kids
 	elif v.cutting:
-		var small: bool = v.size.x < 800 * UI.S
+		var small: bool = v.size.x < 800 * UI.scale
 		var spots: int = v.trail.size()
 		if v.drawing:
 			kids.append(
@@ -138,7 +138,7 @@ static func tools(v: Control, done: Callable) -> Array:
 			if t[0] == ("Save as object" if v.making else "Paint"):
 				continue
 			var b := UI.button(
-				"" if v.size.x < 800 * UI.S else t[0],
+				"" if v.size.x < 800 * UI.scale else t[0],
 				t[1],
 				t[2],
 				"on" if t[0] == "Snap" and v.snap else ""
@@ -150,7 +150,7 @@ static func tools(v: Control, done: Callable) -> Array:
 			UI.label(
 				(
 					"  %d %s%s  " % [n, v.kind, "" if n == 1 else "s"]
-					if UI.phone or v.size.x > 800 * UI.S
+					if UI.phone or v.size.x > 800 * UI.scale
 					else "  %d " % n
 				),
 				16,

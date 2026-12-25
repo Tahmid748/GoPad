@@ -7,6 +7,7 @@ extends SceneTree
 ## Needs a window: without one, Godot does not save the grass. Overwrites app/templates and the objects built here. Meshes come from art/alligator/alligator.glb
 ## and art/props/props.glb.
 
+const TouchButton := preload("res://scripts/touch_button.gd")
 const Stick := preload("res://addons/gopad/scene/touch_controls_factory.gd")
 const OBJ := "res://objects/"
 const GRASS := Color("74b84a")
@@ -47,7 +48,6 @@ func _init() -> void:
 	quit()
 
 
-# ---- Small helpers ----
 func put(parent: Node, n: Node, name: String, at: Variant = null) -> Node:
 	n.name = name
 	parent.add_child(n, true)
@@ -142,7 +142,7 @@ func round_solid(parent: Node, r: float, h: float, at: Vector3) -> void:
 	put(parent, c, "Collision", at)
 
 
-func sound(parent: Node, name: String, file: String, flat_one := false) -> void:
+func sound(parent: Node, name: String, file: String) -> void:
 	var s: Node = AudioStreamPlayer.new()
 	s.stream = load(OBJ + "sounds/%s.wav" % file)
 	s.volume_db = -6
@@ -313,7 +313,6 @@ func on_path(path: Array, p: Vector2) -> bool:
 	return false
 
 
-# ---- The alligator, from art/alligator/alligator.glb ----
 func model(parent: Node) -> void:
 	if (
 		not ResourceLoader.exists(OBJ + "meshes/alligator_animations.res")
@@ -413,7 +412,6 @@ func friend() -> void:
 	keep(r, OBJ + "alligator_friend.tscn")
 
 
-# ---- Things for the 3D level ----
 func step_button() -> void:
 	var a := Area3D.new()
 	a.name = "Step button"
@@ -884,7 +882,7 @@ func island_sample() -> void:
 		t.remove_child(o)
 		o.free()
 	t.add_child(Stick.stick())
-	t.add_child(Stick.jump(load("res://scripts/touch_button.gd")))
+	t.add_child(Stick.jump(TouchButton))
 	var l := top.get_node("Screen/Coin counter")
 	if not l.has_node("Sound"):
 		sound(l, "Sound", "coin")
@@ -921,7 +919,6 @@ func island_sample() -> void:
 	keep(top, f)
 
 
-# ---- What is on the screen: stick, button, coins and the last words ----
 func screen(top: Node, two := false) -> void:
 	var hud := put(top, CanvasLayer.new(), "Screen")
 	var t := Control.new()
@@ -931,7 +928,7 @@ func screen(top: Node, two := false) -> void:
 	t.set_script(load("res://scripts/touch_area.gd"))
 	t.set_meta("_edit_lock_", true)
 	t.add_child(Stick.stick(not two))
-	t.add_child(Stick.jump(load("res://scripts/touch_button.gd")))
+	t.add_child(Stick.jump(TouchButton))
 	var l := Label.new()
 	put(hud, l, "Coin counter")
 	l.position = Vector2(28, 20)
@@ -958,7 +955,6 @@ func screen(top: Node, two := false) -> void:
 		x[0].add_theme_constant_override("outline_size", x[2])
 
 
-# ---- Things for the 2D level. 64 pixels are one tile, and each stands on its own origin ----
 func pic(name: String) -> Texture2D:
 	return load(OBJ + "pictures/%s_2d.png" % name)
 

@@ -32,10 +32,10 @@ class Patch:
 
 var part: MeshInstance3D
 var shape: Shape  # Set if the part was reshaped before: its faces are the patches.
-var P := PackedVector3Array()  # Three corners for each triangle.
-var N := PackedVector3Array()
-var UV := PackedVector2Array()  # Where each corner was in its old texture, 0 to 1.
-var C := PackedColorArray()
+var points := PackedVector3Array()  # Three corners for each triangle.
+var normals := PackedVector3Array()
+var uvs := PackedVector2Array()  # Where each corner was in its old texture, 0 to 1.
+var colors := PackedColorArray()
 var surfs := PackedInt32Array()  # One per triangle.
 var of := PackedInt32Array()  # Which patch a triangle is in.
 ## With a shape: face * 3, corner a, b, c of each triangle, see from_shape.
@@ -151,10 +151,10 @@ func read(sharpness: int) -> bool:
 		from_shape()
 	else:
 		from_mesh(m)
-	if P.is_empty():
+	if points.is_empty():
 		return false
 	tree = TriangleMesh.new()
-	tree.create_from_faces(P)
+	tree.create_from_faces(points)
 	return true
 
 
@@ -235,9 +235,9 @@ func from_shape() -> void:
 			for j in 3:
 				var c := t[i + j]
 				corners.append(c)
-				P.append(shape.points[shape.faces[f][c]] * aspect)
-				N.append(n)
-				UV.append(shape.uvs[f][c])
+				points.append(shape.points[shape.faces[f][c]] * aspect)
+				normals.append(n)
+				uvs.append(shape.uvs[f][c])
 		patches.append(p)
 
 
@@ -271,26 +271,26 @@ func from_mesh(m: Mesh) -> void:
 			surfs.append(s)
 			for j in 3:
 				var id := ids[i + j]
-				P.append(v[id] * aspect)
-				N.append(n[id] if n.size() == count else (r - p).cross(q - p).normalized())
-				UV.append(u[id] if u.size() == count else Vector2.ZERO)
-				C.append(c[id] if c.size() == count else Color.WHITE)
+				points.append(v[id] * aspect)
+				normals.append(n[id] if n.size() == count else (r - p).cross(q - p).normalized())
+				uvs.append(u[id] if u.size() == count else Vector2.ZERO)
+				colors.append(c[id] if c.size() == count else Color.WHITE)
 	join_flat()
 
 
 ## Numbers the corners, so triangles that touch can find each other.
 func numbers() -> PackedInt32Array:
-	var box := AABB(P[0], Vector3.ZERO)
-	for p in P:
+	var box := AABB(points[0], Vector3.ZERO)
+	for p in points:
 		box = box.expand(p)
 	var step := Vector3.ONE * maxf(box.get_longest_axis_size() * .00002, .0000001)
 	var ids := {}
 	var out := PackedInt32Array()
-	for p in P:
+	for p in points:
 		var q := p.snapped(step)
 		if not ids.has(q):
 			ids[q] = ids.size()
-	for p in P:
+	for p in points:
 		out.append(ids[p.snapped(step)])
 	return out
 
@@ -315,15 +315,21 @@ func join_flat() -> void:
 	of.resize(count)
 	of.fill(-1)
 	for t in count:
-		way.append((P[t * 3 + 2] - P[t * 3]).cross(P[t * 3 + 1] - P[t * 3]).normalized())
+		way.append(
+			(
+				(points[t * 3 + 2] - points[t * 3])
+				. cross(points[t * 3 + 1] - points[t * 3])
+				. normalized()
+			)
+		)
 	for first in count:
 		if of[first] >= 0:
 			continue
 		var p := Patch.new()
 		p.surf = surfs[first]
 		var n := way[first]
-		var d := n.dot(P[first * 3])
-		var flat := maxf(absf(d), P[first * 3].distance_to(P[first * 3 + 1])) * .0005
+		var d := n.dot(points[first * 3])
+		var flat := maxf(absf(d), points[first * 3].distance_to(points[first * 3 + 1])) * .0005
 		of[first] = patches.size()
 		p.tris.append(first)
 		var g := 0
@@ -335,9 +341,9 @@ func join_flat() -> void:
 					if of[o] >= 0 or surfs[o] != p.surf or way[o].dot(n) < .99995:
 						continue
 					if (
-						absf(n.dot(P[o * 3]) - d) > flat
-						or absf(n.dot(P[o * 3 + 1]) - d) > flat
-						or absf(n.dot(P[o * 3 + 2]) - d) > flat
+						absf(n.dot(points[o * 3]) - d) > flat
+						or absf(n.dot(points[o * 3 + 1]) - d) > flat
+						or absf(n.dot(points[o * 3 + 2]) - d) > flat
 					):
 						continue
 					of[o] = patches.size()
@@ -346,7 +352,7 @@ func join_flat() -> void:
 
 
 func lay_out() -> void:
-	var olds := UV.duplicate()
+	var olds := uvs.duplicate()
 	var paint: Dictionary = {}
 	var count := patches.size()
 	for l in looks:
@@ -446,21 +452,21 @@ func frame(p: Patch) -> void:
 	var sum := Vector3.ZERO
 	p.both = looks[p.surf].both
 	for t in p.tris:
-		sum += (P[t * 3 + 2] - P[t * 3]).cross(P[t * 3 + 1] - P[t * 3])
+		sum += (points[t * 3 + 2] - points[t * 3]).cross(points[t * 3 + 1] - points[t * 3])
 	p.n = sum.normalized() if sum.length() > 0 else Vector3.UP
 	var up := Vector3.FORWARD if absf(p.n.y) > .9 else Vector3.UP
 	p.x = up.cross(p.n).normalized()
 	p.y = p.n.cross(p.x) * -1.0
 	measure(p, 1.0 if k <= 0 else k)
-	var box := AABB(P[p.tris[0] * 3], Vector3.ZERO)
+	var box := AABB(points[p.tris[0] * 3], Vector3.ZERO)
 	for t in p.tris:
 		for j in 3:
-			box = box.expand(P[t * 3 + j])
+			box = box.expand(points[t * 3 + j])
 	p.mid = box.get_center()
 	p.far = box.size.length() / 2
 	p.d = 0
 	for t in p.tris:
-		p.d += p.n.dot(P[t * 3] + P[t * 3 + 1] + P[t * 3 + 2]) / 3 / p.tris.size()
+		p.d += p.n.dot(points[t * 3] + points[t * 3 + 1] + points[t * 3 + 2]) / 3 / p.tris.size()
 
 
 func measure(p: Patch, s: float) -> void:
@@ -468,7 +474,7 @@ func measure(p: Patch, s: float) -> void:
 	var high := -low
 	for t in p.tris:
 		for j in 3:
-			var q := P[t * 3 + j]
+			var q := points[t * 3 + j]
 			var v := Vector2(q.dot(p.x), q.dot(p.y)) * s
 			low = low.min(v)
 			high = high.max(v)
@@ -490,14 +496,14 @@ func stays(p: Patch, was: int) -> bool:
 	var most := .0
 	for t in p.tris:
 		for j in 3:
-			var d := P[t * 3 + j].distance_squared_to(P[a])
+			var d := points[t * 3 + j].distance_squared_to(points[a])
 			if d > most:
 				most = d
 				b = t * 3 + j
-	var u0 := UV[a] * was
-	var u := UV[b] * was - u0
-	var p0 := Vector2(P[a].dot(p.x), P[a].dot(p.y))
-	var q := (Vector2(P[b].dot(p.x), P[b].dot(p.y)) - p0) * k
+	var u0 := uvs[a] * was
+	var u := uvs[b] * was - u0
+	var p0 := Vector2(points[a].dot(p.x), points[a].dot(p.y))
+	var q := (Vector2(points[b].dot(p.x), points[b].dot(p.y)) - p0) * k
 	if absf(u.length() - q.length()) > .1 or q.length() < .01:
 		return false
 	for flip: float in [1.0, -1.0]:
@@ -509,15 +515,15 @@ func stays(p: Patch, was: int) -> bool:
 		var sn := sin(turn)
 		var x := p.x * (cs * flip) - p.y * sn
 		var y := p.x * (sn * flip) + p.y * cs
-		var o := u0 - Vector2(P[a].dot(x), P[a].dot(y)) * k
+		var o := u0 - Vector2(points[a].dot(x), points[a].dot(y)) * k
 		var good := true
 		var low := Vector2(INF, INF)
 		var high := -low
 		for t in p.tris:
 			for j in 3:
 				var i := t * 3 + j
-				var v := Vector2(P[i].dot(x), P[i].dot(y)) * k + o
-				if v.distance_to(UV[i] * was) > .1:
+				var v := Vector2(points[i].dot(x), points[i].dot(y)) * k + o
+				if v.distance_to(uvs[i] * was) > .1:
 					good = false
 					break
 				low = low.min(v)
@@ -554,8 +560,8 @@ func overlaps(was: int) -> bool:
 
 ## Picks the size of the picture and the scale, then packs the patches in rows, tallest first.
 func find_room() -> Array:
-	var box := AABB(P[0], Vector3.ZERO)
-	for p in P:
+	var box := AABB(points[0], Vector3.ZERO)
+	for p in points:
 		box = box.expand(p)
 	var long := maxf(box.get_longest_axis_size(), .00001)
 	var world := (
@@ -624,7 +630,7 @@ func places() -> void:
 	for i in patches.size():
 		for t in patches[i].tris:
 			for j in 3:
-				UV[t * 3 + j] = patches[i].at(P[t * 3 + j], k) / side
+				uvs[t * 3 + j] = patches[i].at(points[t * 3 + j], k) / side
 
 
 ## Old corners, with everything the material does to them worked in.
@@ -638,7 +644,7 @@ func uvs_of(olds: PackedVector2Array) -> void:
 		for j in 3:
 			var i := t * 3 + j
 			if l.three:
-				var v := P[i] / aspect
+				var v := points[i] / aspect
 				if l.three == 2 and part.is_inside_tree():
 					v = part.global_transform * v
 				v = (v * l.scale + l.offset) * Vector3(1, -1, 1)
@@ -676,12 +682,12 @@ func resample(i: int, from: Image, tint: Color) -> Image:
 			for v in 256:
 				a.append(roundi(times(Color(v / 255.0, 0, 0), Color(tint[c], 0, 0)).r * 255))
 			lut.append(a)
-	var shade: bool = l.vertex > 0 and C.size() == P.size()
+	var shade: bool = l.vertex > 0 and colors.size() == points.size()
 	var ts := []
 	for t in p.tris:
-		var a := p.at(P[t * 3], k)
-		var b := p.at(P[t * 3 + 1], k)
-		var c := p.at(P[t * 3 + 2], k)
+		var a := p.at(points[t * 3], k)
+		var b := p.at(points[t * 3 + 1], k)
+		var c := p.at(points[t * 3 + 2], k)
 		var big := (b - a).cross(c - a)
 		if absf(big) > .0000001:
 			ts.append([a, b, c, big, old[t * 3], old[t * 3 + 1], old[t * 3 + 2], t * 3])
@@ -779,7 +785,7 @@ func resample(i: int, from: Image, tint: Color) -> Image:
 				blue = lut[2][roundi(blue)]
 				alpha *= tint.a
 			if shade:
-				var c: Color = C[cur[7]] * a + C[cur[7] + 1] * s + C[cur[7] + 2] * r
+				var c: Color = colors[cur[7]] * a + colors[cur[7] + 1] * s + colors[cur[7] + 2] * r
 				if l.vertex == 1:
 					c = c.linear_to_srgb()
 				var m := times(Color(red / 255, green / 255, blue / 255, alpha / 255), c)
@@ -812,7 +818,7 @@ func neighbours() -> void:
 					patches[a].near.append(b)
 	var some := {}
 	for i in ids.size():
-		some[ids[i]] = P[i]
+		some[ids[i]] = points[i]
 	solid = some.size() * patches.size() < 200000 and patches.size() > 3
 	if not solid:
 		return
@@ -892,7 +898,7 @@ func bake(mats: Array[Material]) -> ArrayMesh:
 		for t in faces.size():
 			var u := s.uvs[faces[t]]
 			for j in 3:
-				u[corners[t * 3 + j]] = UV[t * 3 + j]
+				u[corners[t * 3 + j]] = uvs[t * 3 + j]
 			s.uvs[faces[t]] = u
 		return s.bake()
 	var m := ArrayMesh.new()
@@ -904,9 +910,9 @@ func bake(mats: Array[Material]) -> ArrayMesh:
 			if surfs[t] == f:
 				for j in 3:
 					var i := t * 3 + j
-					v.append(P[i] / aspect)
-					n.append(N[i])
-					u.append(UV[i])
+					v.append(points[i] / aspect)
+					n.append(normals[i])
+					u.append(uvs[i])
 		if v.is_empty():
 			continue
 		var a := []
@@ -964,9 +970,9 @@ func closest(p: Patch, h: Vector3) -> Vector3:
 	var best := Vector3.ZERO
 	var least := INF
 	for t in p.tris:
-		var a := P[t * 3]
-		var b := P[t * 3 + 1]
-		var c := P[t * 3 + 2]
+		var a := points[t * 3]
+		var b := points[t * 3 + 1]
+		var c := points[t * 3 + 2]
 		var on := h - p.n * (p.n.dot(h) - p.n.dot(a))
 		var x := (b - a).cross(on - a).dot(p.n)
 		var y := (c - b).cross(on - b).dot(p.n)

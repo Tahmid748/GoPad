@@ -8,7 +8,7 @@ const UI := preload("res://addons/gopad/gui/ui_theme.gd")
 const ColorBox := preload("res://addons/gopad/gui/color_field.gd")
 const Props := preload("res://addons/gopad/inspector/property_catalog.gd")
 const Rows := preload("res://addons/gopad/inspector/property_row.gd")
-const Num := Rows.Num
+const NumberField := Rows.NumberField
 const DEEP := ["Wide", "Tall", "Deep"]
 signal closed
 var shell: Control
@@ -363,7 +363,7 @@ func place(n: Node) -> void:
 				)
 			)
 			b.size_flags_horizontal = SIZE_EXPAND_FILL
-			b.custom_minimum_size = Vector2(60, 44) * UI.S
+			b.custom_minimum_size = Vector2(60, 44) * UI.scale
 			b.tooltip_text = (
 				["Top", "Middle", "Bottom"][p[1]] + " " + ["left", "center", "right"][p[0]]
 			)

@@ -29,7 +29,7 @@ class Size:
 	var held := false
 
 	func _init() -> void:
-		custom_minimum_size = Vector2(130, 46) * UI.S
+		custom_minimum_size = Vector2(130, 46) * UI.scale
 		size_flags_horizontal = SIZE_EXPAND_FILL
 		tooltip_text = "Brush size"
 
@@ -51,16 +51,16 @@ class Size:
 		draw_colored_polygon(
 			PackedVector2Array(
 				[
-					Vector2(a, m - 1.5 * UI.S),
-					Vector2(b, m - 8 * UI.S),
-					Vector2(b, m + 8 * UI.S),
-					Vector2(a, m + 1.5 * UI.S)
+					Vector2(a, m - 1.5 * UI.scale),
+					Vector2(b, m - 8 * UI.scale),
+					Vector2(b, m + 8 * UI.scale),
+					Vector2(a, m + 1.5 * UI.scale)
 				]
 			),
 			UI.FIELD2
 		)
 		var at := Vector2(lerpf(a, b, value), m)
-		draw_circle(at, lerpf(10, 17, value) * UI.S, UI.INK, true, -1, true)
+		draw_circle(at, lerpf(10, 17, value) * UI.scale, UI.INK, true, -1, true)
 
 
 static func named(b: Button, text: String) -> Button:
@@ -74,7 +74,7 @@ static func framed(b: Button, tex: Texture2D) -> Button:
 	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	t.set_anchors_and_offsets_preset(
-		Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, int(5 * UI.S)
+		Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, int(5 * UI.scale)
 	)
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(t)
@@ -82,8 +82,8 @@ static func framed(b: Button, tex: Texture2D) -> Button:
 
 
 static func build(e: Control) -> Control:
-	var wide: float = minf(e.shell.area().x - 24 * UI.S, 880 * UI.S)
-	var text: bool = wide > 840 * UI.S
+	var wide: float = minf(e.shell.area().x - 24 * UI.scale, 880 * UI.scale)
+	var text: bool = wide > 840 * UI.scale
 	var rows := []
 	if e.open == "patterns":
 		var r := []
@@ -94,7 +94,7 @@ static func build(e: Control) -> Control:
 				e.use_pattern.bind(w),
 				"on" if e.tip.kind == "pattern" and e.tip.pattern == w else "fill"
 			)
-			b.custom_minimum_size = Vector2(62, 62) * UI.S
+			b.custom_minimum_size = Vector2(62, 62) * UI.scale
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			r.append(framed(named(b, w), e.swatch(w)))
 		rows.append(UI.slide(UI.row(r)))
@@ -115,11 +115,11 @@ static func build(e: Control) -> Control:
 		var on: bool = c.is_equal_approx(now)
 		listed = listed or on
 		var b := named(UI.button("", "", e.use_color.bind(c)), "#" + s)
-		b.custom_minimum_size.x = (40 if UI.phone else 30) * UI.S
+		b.custom_minimum_size.x = (40 if UI.phone else 30) * UI.scale
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var x := UI.box(c, 12)
 		if on:
-			x.set_border_width_all(int(3 * UI.S))
+			x.set_border_width_all(int(3 * UI.scale))
 			x.border_color = UI.ACCENT if c.get_luminance() > .7 else UI.INK
 		for st in ["normal", "hover", "pressed"]:
 			b.add_theme_stylebox_override(st, x)
@@ -207,8 +207,8 @@ static func build(e: Control) -> Control:
 			rows.append(UI.row(mine))
 		for b in low:
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			b.custom_minimum_size.x = 40 * UI.S
+			b.custom_minimum_size.x = 40 * UI.scale
 	rows.append(UI.row(low))
 	var out := UI.row(rows, true)
-	out.custom_minimum_size.x = wide - 16 * UI.S
+	out.custom_minimum_size.x = wide - 16 * UI.scale
 	return out

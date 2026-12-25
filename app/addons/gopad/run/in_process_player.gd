@@ -293,7 +293,7 @@ func step_aside(root: Window) -> void:
 		g.call("input_devices/pointing/emulate_touch_from_mouse", false)
 		or (
 			not shell.Ops.on_device
-			and shell.UI.S > 0
+			and shell.UI.scale > 0
 			and "--gopad-touch" in OS.get_cmdline_user_args()
 		)
 	)
@@ -415,7 +415,7 @@ func fit() -> void:
 		trouble_b.text = t
 		UI.style(trouble_b, "on" if t != "" else "fill")
 	c.reset_size()
-	c.position = Vector2(host.size.x - c.size.x - e[2] - 12 * UI.S, e[1] + 12 * UI.S)
+	c.position = Vector2(host.size.x - c.size.x - e[2] - 12 * UI.scale, e[1] + 12 * UI.scale)
 
 
 func _process(_d: float) -> void:

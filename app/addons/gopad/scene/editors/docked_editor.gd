@@ -2,7 +2,7 @@
 extends "res://addons/gopad/scene/editors/node_editor.gd"
 ## Base class for node editors that dock a panel at the bottom of the screen.
 
-const Num := preload("res://addons/gopad/inspector/inspector_panel.gd").Num
+const NumberField := preload("res://addons/gopad/inspector/inspector_panel.gd").NumberField
 const Page := preload("res://addons/gopad/gui/page.gd")
 var panel := PanelContainer.new()
 var keys := 0.0  # Keyboard height the panel was placed for.
@@ -31,7 +31,7 @@ func fill(rows: Array) -> void:
 		UI.steady(s)
 		panel.add_child(s)
 		for r in all.get_children():
-			UI.squeeze(r, size.x - 44 * UI.S)
+			UI.squeeze(r, size.x - 44 * UI.scale)
 		s.custom_minimum_size.y = minf(
 			all.get_combined_minimum_size().y, size.y * (.56 if UI.wide else .46)
 		)
@@ -50,12 +50,14 @@ func place() -> void:
 	if not is_inside_tree():
 		return
 	keys = UI.keyboard_height(self)
-	panel.size = Vector2(minf(size.x - 24 * UI.S, 1120 * UI.S), 0)
+	panel.size = Vector2(minf(size.x - 24 * UI.scale, 1120 * UI.scale), 0)
 	panel.position = Vector2(
 		(size.x - panel.size.x) / 2,
 		(
 			size.y
-			- maxf(maxf(12 * UI.S, UI.safe_bottom(self)), keys + 8 * UI.S if keys > 0 else 0.0)
+			- maxf(
+				maxf(12 * UI.scale, UI.safe_bottom(self)), keys + 8 * UI.scale if keys > 0 else 0.0
+			)
 			- panel.size.y
 		)
 	)
@@ -70,7 +72,7 @@ func place() -> void:
 
 
 func dock() -> float:
-	return tall / UI.S + 12
+	return tall / UI.scale + 12
 
 
 func _process(_dt: float) -> void:
@@ -91,7 +93,8 @@ func bring_in() -> void:
 		return
 	var v: Control = shell.view()
 	var room := Rect2(
-		Vector2(20, 76) * UI.S, Vector2(size.x - 40 * UI.S, panel.position.y - 96 * UI.S)
+		Vector2(20, 76) * UI.scale,
+		Vector2(size.x - 40 * UI.scale, panel.position.y - 96 * UI.scale)
 	)
 	var p: Vector2
 	if node is CanvasItem and v == shell.viewport_2d:
@@ -100,14 +103,14 @@ func bring_in() -> void:
 		p = v.cam.unproject_position(node.global_position)
 	else:
 		return
-	if not room.grow(-30 * UI.S).has_point(p):
+	if not room.grow(-30 * UI.scale).has_point(p):
 		v.pan(room.get_center() - p)
 
 
 func flow(kids: Array) -> HFlowContainer:
 	var f := HFlowContainer.new()
-	f.add_theme_constant_override("h_separation", int(6 * UI.S))
-	f.add_theme_constant_override("v_separation", int(6 * UI.S))
+	f.add_theme_constant_override("h_separation", int(6 * UI.scale))
+	f.add_theme_constant_override("v_separation", int(6 * UI.scale))
 	for k in kids:
 		f.add_child(k)
 	return f
@@ -122,7 +125,7 @@ func short(l: Label, letters: int, width: float) -> Label:
 	if l.text.length() > letters:
 		l.clip_text = true
 		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		l.custom_minimum_size.x = width * UI.S
+		l.custom_minimum_size.x = width * UI.scale
 	return l
 
 
@@ -135,13 +138,13 @@ func toggle(text: String, on: bool, cb: Callable) -> Button:
 
 
 func number(text: String, v: float, low: float, step: float, cb: Callable) -> Control:
-	var n := Num.new()
+	var n := NumberField.new()
 	n.step = step
 	n.low = low
 	n.setup(text)
 	n.show_value(v)
 	n.changed.connect(cb)
-	n.custom_minimum_size = Vector2(92, 46) * UI.S
+	n.custom_minimum_size = Vector2(92, 46) * UI.scale
 	n.size_flags_horizontal = SIZE_FILL
 	return n
 
@@ -149,14 +152,14 @@ func number(text: String, v: float, low: float, step: float, cb: Callable) -> Co
 ## A big button that says what it does.
 func choice(text: String, note: String, ic: String, cb: Callable) -> Button:
 	var b := UI.button("", "", cb, "fill")
-	b.custom_minimum_size = Vector2(0, 84) * UI.S
+	b.custom_minimum_size = Vector2(0, 84) * UI.scale
 	b.size_flags_horizontal = SIZE_EXPAND_FILL
 	b.tooltip_text = text
 	var pic := TextureRect.new()
 	pic.texture = UI.icon(ic, 30)
 	pic.modulate = UI.ACCENT
 	pic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-	pic.custom_minimum_size.x = 60 * UI.S
+	pic.custom_minimum_size.x = 60 * UI.scale
 	var sub := UI.label(note, 14, UI.SUB)
 	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var words := UI.row([UI.label(text, 18, UI.INK, true), sub], true)
@@ -165,7 +168,7 @@ func choice(text: String, note: String, ic: String, cb: Callable) -> Button:
 	words.add_theme_constant_override("separation", 0)
 	var r := UI.row([pic, words])
 	r.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	r.offset_right = -10 * UI.S
+	r.offset_right = -10 * UI.scale
 	b.add_child(r)
 	for c in [r, pic, words, sub, words.get_child(0)]:
 		c.mouse_filter = MOUSE_FILTER_IGNORE

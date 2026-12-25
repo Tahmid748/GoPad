@@ -105,8 +105,8 @@ func _init() -> void:
 	code.add_theme_font_override(
 		"font", EditorInterface.get_base_control().get_theme_font("source", "EditorFonts")
 	)
-	code.add_theme_font_size_override("font_size", int(19 * UI.S))
-	code.add_theme_constant_override("line_spacing", int(9 * UI.S))
+	code.add_theme_font_size_override("font_size", int(19 * UI.scale))
+	code.add_theme_constant_override("line_spacing", int(9 * UI.scale))
 	code.add_theme_color_override("font_color", UI.INK)
 	code.add_theme_color_override("caret_color", UI.ACCENT)
 	code.add_theme_color_override("line_number_color", UI.SUB)
@@ -197,7 +197,7 @@ static func dot() -> Texture2D:
 		i
 		. load_svg_from_string(
 			'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><circle cx="12" cy="12" r="8" fill="#fff"/></svg>',
-			UI.S
+			UI.scale
 		)
 	)
 	return ImageTexture.create_from_image(i)
@@ -216,7 +216,7 @@ func fit_pause() -> void:
 
 
 func stacked() -> bool:
-	return size.x < 760 * UI.S or size.x < 900 * UI.S and size.y > size.x
+	return size.x < 760 * UI.scale or size.x < 900 * UI.scale and size.y > size.x
 
 
 ## The code always keeps room for a few lines.
@@ -224,10 +224,17 @@ func size_pause() -> void:
 	var h := maxf(split.size.y, 1.0)
 	var tall := column.size.y
 	pause.custom_minimum_size = (
-		Vector2(0, clampf(tall * low_h, minf(150 * UI.S, h * .5), maxf(h - 170 * UI.S, h * .5)))
+		Vector2(
+			0, clampf(tall * low_h, minf(150 * UI.scale, h * .5), maxf(h - 170 * UI.scale, h * .5))
+		)
 		if split.vertical
 		else Vector2(
-			clampf(side_w * UI.S, 270 * UI.S, maxf(split.size.x - 330 * UI.S, 270 * UI.S)), 0
+			clampf(
+				side_w * UI.scale,
+				270 * UI.scale,
+				maxf(split.size.x - 330 * UI.scale, 270 * UI.scale)
+			),
+			0
 		)
 	)
 
@@ -236,7 +243,7 @@ func pull_pause(by: Vector2) -> void:
 	if split.vertical:
 		low_h = (pause.custom_minimum_size.y - by.y) / maxf(column.size.y, 1)
 	else:
-		side_w = (pause.custom_minimum_size.x - by.x) / UI.S
+		side_w = (pause.custom_minimum_size.x - by.x) / UI.scale
 	size_pause()
 
 
@@ -308,7 +315,7 @@ var on_number := false  # The finger came down on the line numbers.
 func tap_number(e: InputEvent) -> bool:
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 		if e.pressed:
-			on_number = e.position.x < code.get_total_gutter_width() + 20 * UI.S
+			on_number = e.position.x < code.get_total_gutter_width() + 20 * UI.scale
 			number_done = false
 			landed = e.position
 			return on_number
@@ -316,14 +323,14 @@ func tap_number(e: InputEvent) -> bool:
 			return true
 		if on_number:
 			number_done = true
-			if e.position.distance_to(landed) < 10 * UI.S:
+			if e.position.distance_to(landed) < 10 * UI.scale:
 				toggle_stop(code.get_line_column_at_pos(Vector2i(e.position)).y)
 			if not typing:
 				code.release_focus()
 			return true
 	# Godot answers the touch as well as the pointer, and would undo it.
 	if e is InputEventScreenTouch and not e.pressed and on_number:
-		return e.position.distance_to(landed) < 10 * UI.S
+		return e.position.distance_to(landed) < 10 * UI.scale
 	return on_number and not number_done and e is InputEventMouseMotion
 
 
@@ -349,11 +356,11 @@ func fit_bar() -> void:
 	if pause and split.vertical != stacked() or pause and pause.visible:
 		fit_pause()
 	var kids := bar.get_child(0).get_children()
-	var w := size.x / UI.S
+	var w := size.x / UI.scale
 	if (UI.phone and code) and kind != shell_kind():
 		kind = shell_kind()
-		code.add_theme_font_size_override("font_size", int((19 if kind == "" else 15) * UI.S))
-		code.add_theme_constant_override("line_spacing", int((9 if kind == "" else 6) * UI.S))
+		code.add_theme_font_size_override("font_size", int((19 if kind == "" else 15) * UI.scale))
+		code.add_theme_constant_override("line_spacing", int((9 if kind == "" else 6) * UI.scale))
 		draw_keys()
 	var up := shell_kind() == "tall"  # Upright, what is wrong gets a line of its own.
 	var home: Control = column if up else bar.get_child(0)
@@ -363,9 +370,9 @@ func fit_bar() -> void:
 		home.move_child(status, 1 if up else 3)
 		if up:
 			var pad := StyleBoxEmpty.new()
-			pad.content_margin_left = 20 * UI.S
-			pad.content_margin_right = 20 * UI.S
-			pad.content_margin_bottom = 6 * UI.S
+			pad.content_margin_left = 20 * UI.scale
+			pad.content_margin_right = 20 * UI.scale
+			pad.content_margin_bottom = 6 * UI.scale
 			status.add_theme_stylebox_override("normal", pad)
 			var room := UI.gap()
 			room.name = "Room"
@@ -377,8 +384,8 @@ func fit_bar() -> void:
 			if room:
 				bar.get_child(0).remove_child(room)
 				room.queue_free()
-		bar.get_theme_stylebox("panel").content_margin_left = (8 if up else 14) * UI.S
-		bar.get_theme_stylebox("panel").content_margin_right = (8 if up else 14) * UI.S
+		bar.get_theme_stylebox("panel").content_margin_left = (8 if up else 14) * UI.scale
+		bar.get_theme_stylebox("panel").content_margin_right = (8 if up else 14) * UI.scale
 		kids = bar.get_child(0).get_children()
 	status.visible = not (up and typing)
 	kids[0].text = "Done" if w > 480 else ""
@@ -622,7 +629,7 @@ func on_code_input(e: InputEvent) -> void:
 		landed = e.position
 		sliding = false
 	elif e is InputEventScreenDrag and e.index == 0 and not sliding:
-		sliding = e.position.distance_to(landed) > 10 * UI.S
+		sliding = e.position.distance_to(landed) > 10 * UI.scale
 		if not sliding:
 			code.accept_event()
 			return
@@ -937,9 +944,9 @@ func key(text: String, cb: Callable, wide := 1.0, ic := "") -> Button:
 	var b := UI.button(text, ic, cb, "fill")
 	b.size_flags_horizontal = SIZE_EXPAND_FILL
 	b.size_flags_stretch_ratio = wide
-	b.custom_minimum_size = Vector2(20, 50) * UI.S
+	b.custom_minimum_size = Vector2(20, 50) * UI.scale
 	b.clip_text = text.length() < 3
-	b.add_theme_font_size_override("font_size", int(19 * UI.S))
+	b.add_theme_font_size_override("font_size", int(19 * UI.scale))
 	# Narrow keys on small iPads still show their symbol; Godot leaves room for the widest of these.
 	for st in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
 		var s := (
@@ -987,8 +994,8 @@ func draw_keys() -> void:
 	# Keys fill the row, and slide sideways where they would get too thin for a finger.
 	if not UI.phone:
 		for b in sym.get_children():
-			b.custom_minimum_size.x = (42 if b.text.length() < 3 else 66) * UI.S
-		shut.custom_minimum_size.x = 56 * UI.S
+			b.custom_minimum_size.x = (42 if b.text.length() < 3 else 66) * UI.scale
+		shut.custom_minimum_size.x = 56 * UI.scale
 		shut.size_flags_horizontal = SIZE_FILL
 		sym.size_flags_horizontal = SIZE_EXPAND_FILL
 		rows.add_child(UI.row([UI.slide(sym), shut]))
@@ -996,8 +1003,8 @@ func draw_keys() -> void:
 	# Phones: keys as wide as a finger that slide sideways. On its side, everything shares one row
 	# to leave room for code.
 	for b in sym.get_children():
-		b.custom_minimum_size = Vector2(38 if b.text.length() < 3 else 62, 42) * UI.S
-	shut.custom_minimum_size = Vector2(46, 42) * UI.S
+		b.custom_minimum_size = Vector2(38 if b.text.length() < 3 else 62, 42) * UI.scale
+	shut.custom_minimum_size = Vector2(46, 42) * UI.scale
 	shut.size_flags_horizontal = SIZE_FILL
 	var line := UI.row([UI.slide(sym), shut])
 	if UI.wide:

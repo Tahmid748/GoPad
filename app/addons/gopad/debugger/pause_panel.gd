@@ -19,7 +19,7 @@ func _init() -> void:
 	add_theme_stylebox_override("panel", UI.box(UI.BACK, 0, 14, 10))
 	hide()
 	ask.placeholder_text = "Look up a value, like speed * 2"
-	ask.custom_minimum_size.y = 46 * UI.S
+	ask.custom_minimum_size.y = 46 * UI.scale
 	ask.size_flags_horizontal = SIZE_EXPAND_FILL
 	ask.text_submitted.connect(func(_t): send())
 	add_child(
@@ -73,12 +73,12 @@ func draw_top() -> void:
 	go.append(UI.button("Stop", "stop", on_stop, "fill"))
 	if UI.phone:
 		for b in go:
-			UI.small(b).custom_minimum_size.x = 58 * UI.S
+			UI.small(b).custom_minimum_size.x = 58 * UI.scale
 	var all: Control = UI.slide(UI.row(go)) if UI.phone else HFlowContainer.new()
 	top.add_child(all)
 	if not UI.phone:
-		all.add_theme_constant_override("h_separation", int(6 * UI.S))
-		all.add_theme_constant_override("v_separation", int(6 * UI.S))
+		all.add_theme_constant_override("h_separation", int(6 * UI.scale))
+		all.add_theme_constant_override("v_separation", int(6 * UI.scale))
 		for b in go:
 			all.add_child(b)
 	if steps.size() < 2:
@@ -117,7 +117,7 @@ func answer(what: String, text: String) -> void:
 
 func line(into: Control, name: String, text: String, ink := UI.INK) -> Label:
 	var a := UI.label(name, 15, UI.SUB)
-	a.custom_minimum_size.x = 104 * UI.S
+	a.custom_minimum_size.x = 104 * UI.scale
 	a.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	a.clip_text = true
 	a.size_flags_vertical = SIZE_SHRINK_BEGIN

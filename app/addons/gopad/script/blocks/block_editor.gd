@@ -174,11 +174,11 @@ func layer(paint_it: Callable) -> Control:
 
 
 func narrow() -> bool:
-	return size.x < 760 * UI.S
+	return size.x < 760 * UI.scale
 
 
 func strip_w() -> float:
-	return (78 if UI.phone else 104) * UI.S
+	return (78 if UI.phone else 104) * UI.scale
 
 
 func tray_shown() -> bool:
@@ -194,17 +194,19 @@ const LEAST := 264.0  # the tray's narrowest
 
 ## What you pulled it to, as long as the script keeps its own room.
 func tray_room() -> float:
-	var most := size.x - strip_w() - (24 if narrow() else 320) * UI.S
-	return clampf((want_w if want_w > 0 else 300.0) * UI.S, minf(LEAST * UI.S, most), maxf(most, 0))
+	var most := size.x - strip_w() - (24 if narrow() else 320) * UI.scale
+	return clampf(
+		(want_w if want_w > 0 else 300.0) * UI.scale, minf(LEAST * UI.scale, most), maxf(most, 0)
+	)
 
 
 ## Reaches over the edge, where a finger lands.
 func grip_rect() -> Rect2:
-	return Rect2(tray_w() - 8 * UI.S, 0, 26 * UI.S, size.y) if tray_shown() else Rect2()
+	return Rect2(tray_w() - 8 * UI.scale, 0, 26 * UI.scale, size.y) if tray_shown() else Rect2()
 
 
 func pull_tray(x: float) -> void:
-	var w := (x - strip_w()) / UI.S
+	var w := (x - strip_w()) / UI.scale
 	hold.shut = w < LEAST * .55
 	want_w = maxf(w, LEAST)
 	lay()
@@ -212,7 +214,7 @@ func pull_tray(x: float) -> void:
 
 
 func end_pull() -> void:
-	want_w = tray_room() / UI.S
+	want_w = tray_room() / UI.scale
 	if hold.get("shut", false):
 		put_away(true)
 	EditorInterface.get_editor_settings().set_project_metadata("gopad", "tray_w", want_w)
@@ -237,7 +239,7 @@ func say(t: String) -> void:
 	note.show()
 	note_t = Time.get_ticks_msec() + 2600
 	note.reset_size()
-	note.position = Vector2(board_x() + (size.x - board_x() - note.size.x) / 2, 14 * UI.S)
+	note.position = Vector2(board_x() + (size.x - board_x() - note.size.x) / 2, 14 * UI.scale)
 
 
 func open(t: String, base_type: String, inside: Array) -> void:
@@ -276,7 +278,7 @@ func go_to(fn: String) -> void:
 	for h in pic.hits:
 		if h.what == "block" and h.top and B.signature(h.b.raw).name == fn:
 			glide = Vector2.ZERO
-			at.y = h.r.position.y - 16 * UI.S
+			at.y = h.r.position.y - 16 * UI.scale
 			keep_in()
 			return
 
@@ -607,7 +609,7 @@ func lay_list(out: Dictionary, list: Array, x: float, y: float, takes := true) -
 
 
 func lay() -> void:
-	u = UI.S * zoom
+	u = UI.scale * zoom
 	if doc.is_empty():
 		return
 	find_wires()
@@ -660,12 +662,12 @@ func lay() -> void:
 
 
 func keep_in() -> void:
-	var room: float = (card.size.y + 24 * UI.S) if card.visible else 0.0
+	var room: float = (card.size.y + 24 * UI.scale) if card.visible else 0.0
 	at = at.clamp(
 		Vector2.ZERO,
-		(pic.end + Vector2(60 * UI.S, 90 * UI.S + room) - board.size).max(Vector2.ZERO)
+		(pic.end + Vector2(60 * UI.scale, 90 * UI.scale + room) - board.size).max(Vector2.ZERO)
 	)
-	tray_at = clampf(tray_at, 0, maxf(tray_pic.end.y + 30 * UI.S - size.y, 0))
+	tray_at = clampf(tray_at, 0, maxf(tray_pic.end.y + 30 * UI.scale - size.y, 0))
 	board.queue_redraw()
 	tray.queue_redraw()
 
@@ -730,8 +732,8 @@ func lay_tray() -> void:
 	tray_pic = fresh_pic()
 	if not tray_shown():
 		return
-	var x := strip_w() + 14 * UI.S
-	fold = tray_w() - x - 18 * UI.S
+	var x := strip_w() + 14 * UI.scale
+	fold = tray_w() - x - 18 * UI.scale
 	ty = 16 * u
 	var g: String = List.GROUPS[group][0]
 	var give := func(raw: String) -> void: ty += tray_value(raw, x, ty) + 12 * u
@@ -841,8 +843,8 @@ func float_value(out: Dictionary, raw: String, x: float, y: float) -> Vector2:
 
 
 func strip_rect(i: int) -> Rect2:
-	var h := minf(56 * UI.S, (size.y - 12 * UI.S) / List.GROUPS.size())
-	return Rect2(6 * UI.S, 6 * UI.S + h * i, strip_w() - 12 * UI.S, h - 4 * UI.S)
+	var h := minf(56 * UI.scale, (size.y - 12 * UI.scale) / List.GROUPS.size())
+	return Rect2(6 * UI.scale, 6 * UI.scale + h * i, strip_w() - 12 * UI.scale, h - 4 * UI.scale)
 
 
 func paint(on: Control, p: Dictionary, off: Vector2) -> void:
@@ -853,8 +855,8 @@ func paint(on: Control, p: Dictionary, off: Vector2) -> void:
 				var r := Rect2(d.r.position + off, d.r.size)
 				if not view.intersects(r):
 					continue
-				var s := UI.box(d.c, minf(d.rad * zoom, r.size.y / UI.S / 2))
-				s.set_border_width_all(maxi(int(UI.S), 1) if d.line.a > 0 else 0)
+				var s := UI.box(d.c, minf(d.rad * zoom, r.size.y / UI.scale / 2))
+				s.set_border_width_all(maxi(int(UI.scale), 1) if d.line.a > 0 else 0)
 				s.border_color = d.line
 				on.draw_style_box(s, r)
 			"text":
@@ -893,8 +895,8 @@ func ring(on: Control, r: Rect2, c: Color, rad := 11.0) -> void:
 	var s := UI.box(Color(0, 0, 0, 0), rad)
 	s.draw_center = false
 	s.border_color = c
-	s.set_border_width_all(int(3 * UI.S))
-	on.draw_style_box(s, r.grow(2 * UI.S))
+	s.set_border_width_all(int(3 * UI.scale))
+	on.draw_style_box(s, r.grow(2 * UI.scale))
 
 
 func mark(on: Control) -> void:
@@ -920,7 +922,8 @@ func mark(on: Control) -> void:
 			ring(on, Rect2(r.position - at, r.size), UI.ACCENT, 18)
 	if target.has("p"):
 		on.draw_style_box(
-			UI.box(Color.WHITE, 3), Rect2(target.p - at - Vector2(0, 4 * UI.S), Vector2(200, 6) * u)
+			UI.box(Color.WHITE, 3),
+			Rect2(target.p - at - Vector2(0, 4 * UI.scale), Vector2(200, 6) * u)
 		)
 	elif target.has("slot"):
 		ring(on, Rect2(target.r.position - at, target.r.size), Color.WHITE, 18)
@@ -938,22 +941,22 @@ func paint_tray() -> void:
 		if on:
 			tray.draw_style_box(UI.box(UI.FIELD2, 12), r)
 		var f := UI.font(on)
-		var px := int((11 if UI.phone else 13) * UI.S)
+		var px := int((11 if UI.phone else 13) * UI.scale)
 		var w := f.get_string_size(List.GROUPS[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-		var tight := r.size.y < 44 * UI.S
+		var tight := r.size.y < 44 * UI.scale
 		var dot := (
-			Vector2(r.position.x + 10 * UI.S, r.get_center().y)
+			Vector2(r.position.x + 10 * UI.scale, r.get_center().y)
 			if tight
 			else Vector2(r.get_center().x, r.position.y + r.size.y * .32)
 		)
-		tray.draw_circle(dot, (5 if tight else 8) * UI.S, c.lightened(.1), true, -1, true)
+		tray.draw_circle(dot, (5 if tight else 8) * UI.scale, c.lightened(.1), true, -1, true)
 		tray.draw_string(
 			f,
 			(
 				(
-					Vector2(r.position.x + 20 * UI.S, r.get_center().y + 5 * UI.S)
+					Vector2(r.position.x + 20 * UI.scale, r.get_center().y + 5 * UI.scale)
 					if tight
-					else Vector2(r.get_center().x - w / 2, r.end.y - 7 * UI.S)
+					else Vector2(r.get_center().x - w / 2, r.end.y - 7 * UI.scale)
 				)
 				. round()
 			),
@@ -966,13 +969,13 @@ func paint_tray() -> void:
 	if tray_shown():
 		Grip.mark(
 			tray,
-			Vector2(tray.size.x - 6 * UI.S, size.y / 2),
+			Vector2(tray.size.x - 6 * UI.scale, size.y / 2),
 			false,
 			hold.get("moving", "") == "size"
 		)
 	if drag and drag.p.x < tray_w():
 		tray.draw_rect(Rect2(Vector2.ZERO, tray.size), Color(UI.PANEL, .8))
-		tray.draw_texture(UI.icon("trash", 40), tray.size / 2 - Vector2(20, 20) * UI.S)
+		tray.draw_texture(UI.icon("trash", 40), tray.size / 2 - Vector2(20, 20) * UI.scale)
 
 
 func paint_drag() -> void:
@@ -1012,7 +1015,7 @@ func _gui_input(e: InputEvent) -> void:
 			keep_in()
 			var g := gap_now()
 			# Two fingers that only slide don't zoom.
-			if not pinch.on and absf(g.gap - pinch.from) > maxf(24 * UI.S, pinch.from * .12):
+			if not pinch.on and absf(g.gap - pinch.from) > maxf(24 * UI.scale, pinch.from * .12):
 				pinch.on = true
 				pinch.gap = g.gap
 			if pinch.on:
@@ -1038,9 +1041,9 @@ func _gui_input(e: InputEvent) -> void:
 				keep_zoom()
 		elif step.has(e.button_index):
 			if e.position.x < tray_w():
-				tray_at += step[e.button_index].y * UI.S
+				tray_at += step[e.button_index].y * UI.scale
 			else:
-				at += step[e.button_index] * UI.S
+				at += step[e.button_index] * UI.scale
 			keep_in()
 		elif e.button_index == MOUSE_BUTTON_LEFT:
 			if e.pressed:
@@ -1053,7 +1056,7 @@ func _gui_input(e: InputEvent) -> void:
 		set_zoom(zoom * e.factor, e.position)
 		keep_zoom()
 	elif e is InputEventPanGesture:
-		at += e.delta * 12 * UI.S
+		at += e.delta * 12 * UI.scale
 		keep_in()
 	accept_event()
 
@@ -1061,10 +1064,10 @@ func _gui_input(e: InputEvent) -> void:
 func hit(p: Vector2) -> Dictionary:
 	if p.x < strip_w():
 		for i in List.GROUPS.size():
-			if strip_rect(i).grow(2 * UI.S).has_point(p):
+			if strip_rect(i).grow(2 * UI.scale).has_point(p):
 				return {"what": "group", "i": i}
 		return {}
-	if tray_shown() and p.x >= tray_w() - 8 * UI.S and p.x < tray_w():
+	if tray_shown() and p.x >= tray_w() - 8 * UI.scale and p.x < tray_w():
 		return {}
 	var in_tray := p.x < tray_w()
 	var from: Dictionary = tray_pic if in_tray else pic
@@ -1098,11 +1101,11 @@ func move(p: Vector2) -> void:
 		return
 	# Scrolled at first, then pulled out.
 	if hold.moving == "":
-		if p.distance_to(hold.from) < 9 * UI.S:
+		if p.distance_to(hold.from) < 9 * UI.scale:
 			return
 		hold.moving = "scroll"
 		pick_up(p)
-	elif hold.moving == "scroll" and hold.tray and p.x > tray_w() - 24 * UI.S:
+	elif hold.moving == "scroll" and hold.tray and p.x > tray_w() - 24 * UI.scale:
 		pick_up(p, true)
 	if hold.moving == "carry":
 		drag.p = p
@@ -1117,7 +1120,7 @@ func move(p: Vector2) -> void:
 	hold.last = p
 
 
-func up(p: Vector2) -> void:
+func up(_p: Vector2) -> void:
 	if hold.is_empty():
 		return
 	if hold.moving == "size":
@@ -1189,7 +1192,7 @@ func pick_up(p_now: Vector2, sure := false) -> void:
 		drag = {"kind": "do", "b": b, "new": tray_kind != ""}
 	# One that was folded in the tray is a single line again.
 	if tray_kind != "":
-		grab = grab.clamp(Vector2.ZERO, (p.end - Vector2(8, 8) * UI.S).max(Vector2.ZERO))
+		grab = grab.clamp(Vector2.ZERO, (p.end - Vector2(8, 8) * UI.scale).max(Vector2.ZERO))
 	drag.merge({"pic": p, "grab": grab, "p": hold.last})
 	hold.moving = "carry"
 	if narrow() and tray_open:
@@ -1215,7 +1218,7 @@ func aim() -> void:
 			if (
 				h.what == "slot"
 				and h.slot.type in ["val", "bool", "target"]
-				and h.r.grow(6 * UI.S).has_point(q)
+				and h.r.grow(6 * UI.scale).has_point(q)
 				and h.r.get_area() < area
 			):
 				target = h
@@ -1225,7 +1228,7 @@ func aim() -> void:
 		var far := 1e9
 		for d in pic.drops:
 			var gap: Vector2 = (d.p - q).abs()
-			if gap.y > 70 * UI.S or gap.x > 320 * UI.S:
+			if gap.y > 70 * UI.scale or gap.x > 320 * UI.scale:
 				continue
 			var n := gap.y + gap.x * .35
 			if n < far:
@@ -1337,13 +1340,13 @@ func _process(dt: float) -> void:
 		not card.visible
 		and not (narrow() and tray_open)
 		and drag.is_empty()
-		and board.size.x > 160 * UI.S
+		and board.size.x > 160 * UI.scale
 	)
 	if zoomer.visible:
 		zoomer.reset_size()
-		zoomer.position = size - zoomer.size - Vector2(12, 12) * UI.S
+		zoomer.position = size - zoomer.size - Vector2(12, 12) * UI.scale
 	if drag:
-		var edge := 60 * UI.S
+		var edge := 60 * UI.scale
 		var go := Vector2.ZERO
 		if drag.p.x > tray_w():
 			if drag.p.y < edge:
@@ -1546,15 +1549,15 @@ func close_card() -> void:
 func place_card() -> void:
 	if not card.visible:
 		return
-	var w := minf(size.x - 24 * UI.S, 760 * UI.S)
+	var w := minf(size.x - 24 * UI.scale, 760 * UI.scale)
 	card.size = Vector2(w, 0)
 	card.position = Vector2(
 		clampf(
 			board_x() + (size.x - board_x() - w) / 2,
-			12 * UI.S,
-			maxf(size.x - w - 12 * UI.S, 12 * UI.S)
+			12 * UI.scale,
+			maxf(size.x - w - 12 * UI.scale, 12 * UI.scale)
 		),
-		size.y - card.size.y - maxf(12 * UI.S, 0.0)
+		size.y - card.size.y - maxf(12 * UI.scale, 0.0)
 	)
 
 
@@ -1583,8 +1586,8 @@ func show_editing() -> void:
 				break
 	if r.size.x == 0:
 		return
-	at.y = maxf(at.y, r.end.y + 20 * UI.S - card.position.y)
-	at.y = minf(at.y, r.position.y - 12 * UI.S)
+	at.y = maxf(at.y, r.end.y + 20 * UI.scale - card.position.y)
+	at.y = minf(at.y, r.position.y - 12 * UI.scale)
 	keep_in()
 
 
@@ -1592,11 +1595,11 @@ func show_editing() -> void:
 func chips(list: Array, pick: Callable, now := "") -> Control:
 	var f := HFlowContainer.new()
 	for c in ["h_separation", "v_separation"]:
-		f.add_theme_constant_override(c, int(6 * UI.S))
+		f.add_theme_constant_override(c, int(6 * UI.scale))
 	for c in list:
 		f.add_child(UI.button(c[0], "", pick.bind(c[1]), "on" if str(c[1]) == now else "fill"))
 	var s := UI.scroll(f)
-	s.custom_minimum_size.y = minf(ceilf(list.size() / 6.0), 3) * 52 * UI.S
+	s.custom_minimum_size.y = minf(ceilf(list.size() / 6.0), 3) * 52 * UI.scale
 	return s
 
 
@@ -1621,7 +1624,7 @@ func field(t: String) -> LineEdit:
 	var f := LineEdit.new()
 	f.text = t
 	f.size_flags_horizontal = SIZE_EXPAND_FILL
-	f.custom_minimum_size.y = 46 * UI.S
+	f.custom_minimum_size.y = 46 * UI.scale
 	f.select_all_on_focus = true
 	f.keep_editing_on_text_submit = true
 	return f
@@ -1699,7 +1702,7 @@ func edit_line(b: Dictionary) -> void:
 	if "\n" in raw:
 		f = TextEdit.new()
 		f.text = raw
-		f.custom_minimum_size.y = 150 * UI.S
+		f.custom_minimum_size.y = 150 * UI.scale
 		f.size_flags_horizontal = SIZE_EXPAND_FILL
 	else:
 		f = field(start)

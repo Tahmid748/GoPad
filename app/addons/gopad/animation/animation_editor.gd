@@ -6,7 +6,7 @@ extends "res://addons/gopad/scene/editors/node_editor.gd"
 const Pose := preload("res://addons/gopad/animation/animation_pose.gd")
 const Line := preload("res://addons/gopad/animation/animation_timeline.gd")
 const Watch := preload("res://addons/gopad/animation/animation_save_guard.gd")
-const Panel_ := preload("res://addons/gopad/animation/animation_pages.gd")
+const AnimationPages := preload("res://addons/gopad/animation/animation_pages.gd")
 const EASES := [
 	["Smooth", -2.0], ["Straight", 1.0], ["Jump", 100000.0], ["Ease in", 2.0], ["Ease out", .5]
 ]
@@ -68,8 +68,8 @@ func start() -> String:
 	middle.add_child(line)
 	line.set_anchors_preset(PRESET_FULL_RECT)
 	dock_p.add_child(UI.row([head, middle, foot], true))
-	head.custom_minimum_size.y = 46 * UI.S
-	foot.custom_minimum_size.y = 46 * UI.S
+	head.custom_minimum_size.y = 46 * UI.scale
+	foot.custom_minimum_size.y = 46 * UI.scale
 	resized.connect(layout)
 	cur = first_name()
 	pose.read(anim())
@@ -91,7 +91,7 @@ func layout() -> void:
 	var b := UI.box(UI.PANEL, 20, 12, 8)
 	b.corner_radius_bottom_left = 0
 	b.corner_radius_bottom_right = 0
-	b.content_margin_bottom = maxf(8 * UI.S, UI.safe_bottom(shell))
+	b.content_margin_bottom = maxf(8 * UI.scale, UI.safe_bottom(shell))
 	dock_p.add_theme_stylebox_override("panel", b)
 	kb = UI.keyboard_height(shell)
 	looks = ""
@@ -101,8 +101,8 @@ func layout() -> void:
 
 
 func settle() -> void:
-	dock_p.size = Vector2(size.x, high() * UI.S)
-	dock_p.position = Vector2(0, size.y - high() * UI.S)
+	dock_p.size = Vector2(size.x, high() * UI.scale)
+	dock_p.position = Vector2(0, size.y - high() * UI.scale)
 
 
 func fit() -> void:
@@ -921,7 +921,7 @@ func refresh() -> void:
 
 
 func sheet(page: String, a: Variant = null) -> void:
-	var p: Control = Panel_.new()
+	var p: Control = AnimationPages.new()
 	p.shell = shell
 	p.ed = self
 	shell.show_sheet(p)
@@ -945,7 +945,7 @@ func record() -> void:
 
 func fill() -> void:
 	var a := anim()
-	var narrow := size.x < 900 * UI.S
+	var narrow := size.x < 900 * UI.scale
 	var r := the_row()
 	var k := the_key()
 	var now := str(
@@ -985,7 +985,7 @@ func fill() -> void:
 	var name_b := UI.button(cur, "down", sheet.bind("home"), "fill")
 	name_b.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	name_b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	name_b.custom_minimum_size.x = (140 if narrow else 190) * UI.S
+	name_b.custom_minimum_size.x = (140 if narrow else 190) * UI.scale
 	name_b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	name_b.clip_text = true
 	name_b.tooltip_text = "Animations"
@@ -1112,7 +1112,7 @@ func fill() -> void:
 		b.tooltip_text = z[2]
 		foot.add_child(b)
 	for x in [head, foot]:
-		UI.squeeze(x, size.x - 24 * UI.S)
+		UI.squeeze(x, size.x - 24 * UI.scale)
 
 
 static func same_ease(a: float, b: float) -> bool:
@@ -1145,20 +1145,20 @@ func empty(done: Button) -> void:
 		head.add_child(x)
 	var flow := HFlowContainer.new()
 	flow.alignment = FlowContainer.ALIGNMENT_CENTER
-	flow.add_theme_constant_override("h_separation", int(8 * UI.S))
-	flow.add_theme_constant_override("v_separation", int(8 * UI.S))
+	flow.add_theme_constant_override("h_separation", int(8 * UI.scale))
+	flow.add_theme_constant_override("v_separation", int(8 * UI.scale))
 	for t in ideas():
 		var b := UI.button(t, "film", new_anim.bind(t), "fill")
-		b.custom_minimum_size = Vector2(120, 56) * UI.S
+		b.custom_minimum_size = Vector2(120, 56) * UI.scale
 		flow.add_child(b)
 	var own := UI.button("My own name", "text", sheet.bind("new_page"), "main")
-	own.custom_minimum_size.y = 56 * UI.S
+	own.custom_minimum_size.y = 56 * UI.scale
 	flow.add_child(own)
 	var l := UI.label("Make your first animation. What is it for?", 18)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var v := UI.row([l, flow], true)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_theme_constant_override("separation", int(16 * UI.S))
+	v.add_theme_constant_override("separation", int(16 * UI.scale))
 	v.set_anchors_preset(PRESET_FULL_RECT)
 	middle.add_child(v)

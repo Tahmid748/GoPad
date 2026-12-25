@@ -94,8 +94,8 @@ func aim() -> void:
 
 
 func look(d: Vector2) -> void:
-	yaw -= d.x * .007 / UI.S
-	tilt = clampf(tilt + d.y * .006 / UI.S, -1.5, 1.5)  # Also from below.
+	yaw -= d.x * .007 / UI.scale
+	tilt = clampf(tilt + d.y * .006 / UI.scale, -1.5, 1.5)  # Also from below.
 	aim()
 
 
@@ -122,13 +122,13 @@ func farthest() -> float:
 ## The part of a phone's screen that no button covers.
 func gap() -> Rect2:
 	var e := UI.safe_edges(self)
-	var at := Vector2(e[0] + 12 * UI.S, e[1] + (74 if UI.wide else 138) * UI.S)
+	var at := Vector2(e[0] + 12 * UI.scale, e[1] + (74 if UI.wide else 138) * UI.scale)
 	return Rect2(
 		at,
 		(
 			Vector2(
-				size.x - e[2] - 12 * UI.S,
-				size.y - UI.safe_bottom(self) - (88 if UI.wide else 180) * UI.S
+				size.x - e[2] - 12 * UI.scale,
+				size.y - UI.safe_bottom(self) - (88 if UI.wide else 180) * UI.scale
 			)
 			- at
 		)
@@ -282,7 +282,7 @@ func hit(p: Vector2) -> Dictionary:
 	for n in marks():
 		if (
 			not cam.is_position_behind(n.global_position)
-			and cam.unproject_position(n.global_position).distance_to(p) < 24 * UI.S
+			and cam.unproject_position(n.global_position).distance_to(p) < 24 * UI.scale
 		):
 			return {"node": n, "point": n.global_position}
 	var best := {}
@@ -366,7 +366,7 @@ func handles() -> Dictionary:
 	):
 		return {}
 	var r := screen_box()
-	var k := 34 * UI.S
+	var k := 34 * UI.scale
 	var h := {
 		"lift": in_view(Vector2(r.get_center().x, r.position.y - k)),
 		"slide": in_view(Vector2(r.position.x - k, r.get_center().y)),
@@ -374,15 +374,15 @@ func handles() -> Dictionary:
 	}
 	if not (sel is Light3D or sel is Camera3D):
 		h.size = in_view(r.end + Vector2(k, k) * .7)
-	if h.has("size") and h.size.distance_to(h.turn) < 50 * UI.S:
-		h.size.y = h.turn.y + 50 * UI.S
+	if h.has("size") and h.size.distance_to(h.turn) < 50 * UI.scale:
+		h.size.y = h.turn.y + 50 * UI.scale
 	return h
 
 
 func handle_at(p: Vector2) -> String:
 	var hs := handles()
 	for h in hs:
-		if hs[h].distance_to(p) < 27 * UI.S:
+		if hs[h].distance_to(p) < 27 * UI.scale:
 			return h
 	return ""
 
@@ -498,16 +498,16 @@ func edit(p: Vector2) -> void:
 				+ str(snappedf(sel.global_position.dot(a), .01))
 			)
 		"turn":
-			sel.rotation.y = s.call(ed.rot.y + d.x * .012 / UI.S, PI / 12)
+			sel.rotation.y = s.call(ed.rot.y + d.x * .012 / UI.scale, PI / 12)
 			tip = str(roundi(rad_to_deg(wrapf(sel.rotation.y, -PI, PI)))) + "°"
 		"size":
-			var f := clampf(1 + (d.x + d.y) * .005 / UI.S, .1, 10)
+			var f := clampf(1 + (d.x + d.y) * .005 / UI.scale, .1, 10)
 			if snap:
 				f = maxf(snappedf(f, .1), .1)
 			sel.scale = ed.scale * f
 			tip = str(roundi(f * 100)) + "%"
 	var r := screen_box()
-	tip_at = in_view(Vector2(r.get_center().x, r.position.y - 62 * UI.S))
+	tip_at = in_view(Vector2(r.get_center().x, r.position.y - 62 * UI.scale))
 
 
 func paint() -> void:
@@ -516,7 +516,7 @@ func paint() -> void:
 			continue
 		var p := cam.unproject_position(n.global_position)
 		overlay.draw_circle(
-			p, 17 * UI.S, UI.ACCENT if n == sel else Color(UI.PANEL, .85), true, -1, true
+			p, 17 * UI.scale, UI.ACCENT if n == sel else Color(UI.PANEL, .85), true, -1, true
 		)
 		var t := UI.icon(
 			"camera" if n is Camera3D else "sun" if n is DirectionalLight3D else "lamp", 20
@@ -538,7 +538,11 @@ func paint() -> void:
 				if cam.is_position_behind(a) or cam.is_position_behind(c):
 					continue
 				overlay.draw_line(
-					cam.unproject_position(a), cam.unproject_position(c), UI.ACCENT, 2 * UI.S, true
+					cam.unproject_position(a),
+					cam.unproject_position(c),
+					UI.ACCENT,
+					2 * UI.scale,
+					true
 				)
 	if not one.is_empty() and one.kind == "edit":
 		if ed.mode == "lift":
@@ -552,8 +556,8 @@ func paint() -> void:
 					cam.unproject_position(foot),
 					cam.unproject_position(base),
 					UI.INK,
-					2 * UI.S,
-					6 * UI.S
+					2 * UI.scale,
+					6 * UI.scale
 				)
 		if ed.mode == "slide":
 			var c2 := bounds(sel).get_center()
@@ -564,8 +568,8 @@ func paint() -> void:
 					cam.unproject_position(e1),
 					cam.unproject_position(e2),
 					UI.INK,
-					2 * UI.S,
-					6 * UI.S
+					2 * UI.scale,
+					6 * UI.scale
 				)
 		draw_tip()
 		return

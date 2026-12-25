@@ -13,7 +13,7 @@ var picker: ColorPicker
 
 func setup(c: Color, alpha := false) -> void:
 	bar = UI.button("", "", toggle, "fill")
-	bar.custom_minimum_size.y = 52 * UI.S
+	bar.custom_minimum_size.y = 52 * UI.scale
 	bar.tooltip_text = "Choose a color"
 	add_child(bar)
 	code = UI.label("", 16)
@@ -25,9 +25,9 @@ func setup(c: Color, alpha := false) -> void:
 	picker.edit_alpha = alpha
 	picker.edit_intensity = false
 	picker.sampler_visible = false  # its eyedropper reads the PC's screen, which an iPad can't do
-	picker.add_theme_constant_override("sv_width", int(200 * UI.S))
-	picker.add_theme_constant_override("sv_height", int(190 * UI.S))
-	picker.add_theme_constant_override("h_width", int(36 * UI.S))
+	picker.add_theme_constant_override("sv_width", int(200 * UI.scale))
+	picker.add_theme_constant_override("sv_height", int(190 * UI.scale))
+	picker.add_theme_constant_override("h_width", int(36 * UI.scale))
 	picker.add_theme_constant_override("margin", 0)
 	var es := EditorInterface.get_editor_settings()  # The same saved colors as in Godot.
 	for p in es.get_project_metadata("color_picker", "presets", PackedColorArray()):

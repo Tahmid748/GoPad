@@ -121,7 +121,7 @@ func stop() -> void:
 
 
 func dock() -> float:
-	return panel.size.y / UI.S + 8 if UI.phone else 118.0
+	return panel.size.y / UI.scale + 8 if UI.phone else 118.0
 
 
 ## What is saved stays as it is; go on in a new picture.
@@ -154,7 +154,7 @@ func look() -> void:
 		c.queue_free()
 	panel.add_child(Bar.build(self))
 	panel.reset_size()
-	var low := -maxf(12 * UI.S, UI.safe_bottom(shell))
+	var low := -maxf(12 * UI.scale, UI.safe_bottom(shell))
 	panel.offset_bottom = low
 	panel.offset_top = low
 	look_wheel()
@@ -267,8 +267,8 @@ func look_wheel() -> void:
 		wheel_box.add_theme_stylebox_override("panel", UI.box(UI.PANEL, 18, 12, 12))
 		wheel_box.set_anchors_preset(PRESET_TOP_RIGHT)
 		wheel_box.grow_horizontal = GROW_DIRECTION_BEGIN
-		wheel_box.offset_right = -12 * UI.S
-		wheel_box.offset_top = 76 * UI.S
+		wheel_box.offset_right = -12 * UI.scale
+		wheel_box.offset_top = 76 * UI.scale
 		add_child(wheel_box)
 		var box := preload("res://addons/gopad/gui/color_field.gd").new()
 		box.setup(tip.color)
@@ -291,9 +291,10 @@ func try_color(c: Color) -> void:
 func fit_wheel() -> void:
 	var s: Control = wheel_box.get_child(0)
 	s.custom_minimum_size.y = minf(
-		s.get_child(0).get_combined_minimum_size().y, size.y - (250 if not UI.wide else 190) * UI.S
+		s.get_child(0).get_combined_minimum_size().y,
+		size.y - (250 if not UI.wide else 190) * UI.scale
 	)
-	wheel_box.offset_top = (12 if UI.wide else 76) * UI.S
+	wheel_box.offset_top = (12 if UI.wide else 76) * UI.scale
 	wheel_box.reset_size()
 
 
@@ -406,8 +407,8 @@ func view_move(v: Control, p: Vector2) -> void:
 	var d := p - at
 	match mode:
 		"look":
-			v.yaw -= d.x * .007 / UI.S
-			v.tilt = clampf(v.tilt + d.y * .006 / UI.S, -1.5, 1.5)
+			v.yaw -= d.x * .007 / UI.scale
+			v.tilt = clampf(v.tilt + d.y * .006 / UI.scale, -1.5, 1.5)
 			v.aim()
 			set_alone(v.tilt < .03)
 		"pick":
@@ -712,5 +713,5 @@ func ring(v: Control, mid: Vector3, n: Vector3) -> void:
 		if v.cam.is_position_behind(p):
 			return
 		pts.append(v.cam.unproject_position(p))
-	v.overlay.draw_polyline(pts, Color(0, 0, 0, .5), 4 * UI.S, true)
-	v.overlay.draw_polyline(pts, UI.INK, 2 * UI.S, true)
+	v.overlay.draw_polyline(pts, Color(0, 0, 0, .5), 4 * UI.scale, true)
+	v.overlay.draw_polyline(pts, UI.INK, 2 * UI.scale, true)

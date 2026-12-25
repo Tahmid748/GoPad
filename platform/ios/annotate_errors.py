@@ -1,4 +1,8 @@
-# Puts the interesting lines of a log on the build's public page, where anyone can read them without signing in.
+"""Puts the interesting lines of a log on the build's public page.
+
+There anyone can read them without signing in.
+"""
+
 import os
 import re
 import sys

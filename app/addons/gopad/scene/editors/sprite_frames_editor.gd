@@ -159,16 +159,16 @@ func build() -> void:
 		strip.size_flags_horizontal = SIZE_EXPAND_FILL
 		face = UI.button("", "", play_or_stop, "fill")
 		face.tooltip_text = "Stop" if playing else "Play it here"
-		face.custom_minimum_size = Vector2(112, 104) * UI.S
+		face.custom_minimum_size = Vector2(112, 104) * UI.scale
 		face.draw.connect(draw_face)
 		var plus := UI.button("Add", "plus", add_page, "tile")
 		plus.tooltip_text = "Add frames"
-		plus.custom_minimum_size = Vector2(72, 104) * UI.S
+		plus.custom_minimum_size = Vector2(72, 104) * UI.scale
 		rows.append(UI.row([face, strip, plus]))
 	var tools := []
 	if count():
 		var hold := UI.label("%sx" % str(snappedf(length(at), .01)), 16, UI.INK, true)
-		hold.custom_minimum_size.x = 38 * UI.S
+		hold.custom_minimum_size.x = 38 * UI.scale
 		hold.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		var less := UI.button("−", "", hold_for.bind(-.5), "fill")
 		less.tooltip_text = "Hold this frame shorter"
@@ -223,10 +223,10 @@ func draw_face() -> void:
 	var t := picture(shown)
 	face.texture_filter = TEXTURE_FILTER_NEAREST if is_sharp() else TEXTURE_FILTER_LINEAR
 	if t:
-		put(face, t, Rect2(Vector2(6, 6) * UI.S, face.size - Vector2(12, 12) * UI.S))
-	var c := Vector2(20, face.size.y - 20 * UI.S)
-	c.x *= UI.S
-	face.draw_circle(c, 15 * UI.S, UI.PANEL, true, -1, true)
+		put(face, t, Rect2(Vector2(6, 6) * UI.scale, face.size - Vector2(12, 12) * UI.scale))
+	var c := Vector2(20, face.size.y - 20 * UI.scale)
+	c.x *= UI.scale
+	face.draw_circle(c, 15 * UI.scale, UI.PANEL, true, -1, true)
 	var ic := UI.icon("stop" if playing else "play", 18)
 	face.draw_texture(ic, c - ic.get_size() / 2)
 
@@ -457,7 +457,7 @@ func animations() -> void:
 		var action_button := func(t):
 			var x := UI.button("", t[0], t[2], "fill")
 			x.tooltip_text = "%s %s" % [t[1], a]
-			x.custom_minimum_size.y = 52 * UI.S
+			x.custom_minimum_size.y = 52 * UI.scale
 			return x
 		var tools := (
 			[
@@ -566,11 +566,11 @@ class Strip:
 
 	func _init() -> void:
 		clip_contents = true
-		custom_minimum_size = Vector2(120, 104) * UI.S
+		custom_minimum_size = Vector2(120, 104) * UI.scale
 		resized.connect(func(): keep_in())
 
 	func w() -> float:
-		return W * UI.S
+		return W * UI.scale
 
 	func keep_in() -> void:
 		off = clampf(off, 0, maxf(0, ed.count() * w() - size.x))
@@ -603,7 +603,7 @@ class Strip:
 			accept_event()
 		elif e is InputEventMouseMotion and down:
 			x = e.position.x
-			if mode == "" and absf(x - x0) > 8 * UI.S:
+			if mode == "" and absf(x - x0) > 8 * UI.scale:
 				mode = (
 					"move"
 					if held >= 0 and (held == ed.at or ed.count() * w() <= size.x)
@@ -622,9 +622,9 @@ class Strip:
 			mode = "move"
 			queue_redraw()
 		if mode == "move":
-			var by := -1.0 if x < 40 * UI.S else 1.0 if x > size.x - 40 * UI.S else 0.0
+			var by := -1.0 if x < 40 * UI.scale else 1.0 if x > size.x - 40 * UI.scale else 0.0
 			if by:
-				off += by * dt * 420 * UI.S
+				off += by * dt * 420 * UI.scale
 				keep_in()
 
 	func _draw() -> void:
@@ -645,26 +645,28 @@ class Strip:
 	func one(i: int, left: float, lifted: bool) -> void:
 		if left > size.x or left < -w():
 			return
-		var r := Rect2(left + 3 * UI.S, 4 * UI.S, w() - 6 * UI.S, size.y - 8 * UI.S)
+		var r := Rect2(left + 3 * UI.scale, 4 * UI.scale, w() - 6 * UI.scale, size.y - 8 * UI.scale)
 		var on: bool = i == ed.at or lifted
 		draw_style_box(UI.box(UI.TINT if on else UI.FIELD2, 10), r)
 		if on:
 			var b := UI.box(Color(0, 0, 0, 0), 10)
-			b.set_border_width_all(int(2 * UI.S))
+			b.set_border_width_all(int(2 * UI.scale))
 			b.border_color = UI.ACCENT
 			draw_style_box(b, r)
 		var t: Texture2D = ed.picture(i)
 		if t:
 			ed.put(
-				self, t, Rect2(r.position + Vector2(5, 5) * UI.S, r.size - Vector2(10, 32) * UI.S)
+				self,
+				t,
+				Rect2(r.position + Vector2(5, 5) * UI.scale, r.size - Vector2(10, 32) * UI.scale)
 			)
 		var f := UI.font(true)
-		var fs := int(14 * UI.S)
-		var y := r.end.y - 8 * UI.S
+		var fs := int(14 * UI.scale)
+		var y := r.end.y - 8 * UI.scale
 		var d: float = ed.length(i)
 		draw_string(
 			f,
-			Vector2(r.position.x + 8 * UI.S, y),
+			Vector2(r.position.x + 8 * UI.scale, y),
 			str(i + 1),
 			HORIZONTAL_ALIGNMENT_LEFT,
 			-1,
@@ -677,12 +679,17 @@ class Strip:
 				Vector2(r.position.x, y),
 				"%sx" % str(snappedf(d, .01)),
 				HORIZONTAL_ALIGNMENT_RIGHT,
-				r.size.x - 8 * UI.S,
+				r.size.x - 8 * UI.scale,
 				fs,
 				UI.SUB
 			)
 		if ed.playing and i == ed.shown:
 			draw_rect(
-				Rect2(r.position.x + 10 * UI.S, r.end.y - 5 * UI.S, r.size.x - 20 * UI.S, 3 * UI.S),
+				Rect2(
+					r.position.x + 10 * UI.scale,
+					r.end.y - 5 * UI.scale,
+					r.size.x - 20 * UI.scale,
+					3 * UI.scale
+				),
 				UI.ACCENT
 			)

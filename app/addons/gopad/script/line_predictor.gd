@@ -164,7 +164,7 @@ func look(all: PackedStringArray, at: int, facts: Dictionary) -> Dictionary:
 
 
 ## The person's own variable for it, or a plain number.
-func have(c: Dictionary, names: Array, else_: String) -> String:
+func have(c: Dictionary, names: Array, fallback: String) -> String:
 	for n in names:
 		if n in c.vars:
 			return n
@@ -172,15 +172,15 @@ func have(c: Dictionary, names: Array, else_: String) -> String:
 		for n in names:
 			if n in v:
 				return v
-	return else_
+	return fallback
 
 
-func action(c: Dictionary, names: Array, else_: String) -> String:
+func action(c: Dictionary, names: Array, fallback: String) -> String:
 	for n in names:
 		for a: String in c.actions:
 			if n in a.to_lower():
 				return a
-	return else_
+	return fallback
 
 
 func stick(c: Dictionary) -> String:
@@ -261,7 +261,6 @@ func top_level(out: Array, typed: String, c: Dictionary) -> void:
 func inside(out: Array, typed: String, deep: int, c: Dictionary) -> void:
 	var up: String = c.above
 	var opens := up.ends_with(":")
-	var here := "\t".repeat(deep)
 	var base := "\t".repeat(maxi(1, deep))
 	var body := "\n".join(c.body)
 	var speed := have(c, ["speed"], "300.0" if c.d2 else "5.0")

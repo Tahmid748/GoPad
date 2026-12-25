@@ -62,13 +62,13 @@ class Kit:
 	static func line(label: String, cb: Callable) -> Button:
 		var b := UI.button(label, "", cb, "fill")
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.custom_minimum_size.y = 48 * UI.S
+		b.custom_minimum_size.y = 48 * UI.scale
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.clip_text = true
 		var l := UI.label("", 15, UI.ACCENT)
 		l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		l.anchor_left = .48
-		l.offset_right = -12 * UI.S
+		l.offset_right = -12 * UI.scale
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -94,7 +94,7 @@ class Kit:
 				cb.call(c[1])
 			var b := UI.button(c[0], "check" if it else "", on_check, "on" if it else "fill")
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			b.custom_minimum_size.y = 50 * UI.S
+			b.custom_minimum_size.y = 50 * UI.scale
 			if c.size() > 2:
 				b.icon = c[2]
 			v.add_child(b)
@@ -105,7 +105,7 @@ class Kit:
 
 ## A number you drag sideways to change, or tap to type. With both a lowest and a highest it is also
 ## a bar that fills up.
-class Num:
+class NumberField:
 	extends PanelContainer
 	signal changed(v: float)
 	signal dropped
@@ -125,13 +125,13 @@ class Num:
 		var back := UI.box(UI.FIELD, 12, 10, 4 if not bar else 2)
 		add_theme_stylebox_override("panel", back)
 		if bar:
-			back.content_margin_left = 12 * UI.S
+			back.content_margin_left = 12 * UI.scale
 		size_flags_horizontal = SIZE_EXPAND_FILL
-		custom_minimum_size = Vector2(56, 50 if bar else 56) * UI.S
+		custom_minimum_size = Vector2(56, 50 if bar else 56) * UI.scale
 		mouse_default_cursor_shape = CURSOR_HSIZE  # So a finger moving up or down scrolls the page.
 		mouse_filter = MOUSE_FILTER_PASS
 		edit.mouse_filter = MOUSE_FILTER_IGNORE
-		edit.custom_minimum_size.x = (74 if bar else 20) * UI.S
+		edit.custom_minimum_size.x = (74 if bar else 20) * UI.scale
 		edit.add_theme_constant_override("minimum_character_width", 1)
 		if bar:
 			edit.alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -209,10 +209,10 @@ class Num:
 		elif e is InputEventMouseMotion and held:
 			var d: float = e.global_position.x - x0
 			# Sliding along the page is no tap, also when it has nothing to scroll.
-			if not moved and absf(e.global_position.y - y0) > 18 * UI.S:
+			if not moved and absf(e.global_position.y - y0) > 18 * UI.scale:
 				held = false
 				return
-			if absf(d) > 6 * UI.S:
+			if absf(d) > 6 * UI.scale:
 				moved = true
 			if moved:
 				accept_event()  # Sideways is ours: the page must not scroll.
@@ -220,7 +220,11 @@ class Num:
 					snappedf(
 						(
 							from
-							+ (d / size.x * (high - low) if bar else roundf(d / (4 * UI.S)) * step)
+							+ (
+								d / size.x * (high - low)
+								if bar
+								else roundf(d / (4 * UI.scale)) * step
+							)
 						),
 						step
 					)
@@ -237,10 +241,10 @@ class Switch:
 		focus_mode = FOCUS_NONE
 		alignment = HORIZONTAL_ALIGNMENT_LEFT
 		clip_text = true
-		custom_minimum_size.y = 48 * UI.S
+		custom_minimum_size.y = 48 * UI.scale
 		size_flags_horizontal = SIZE_EXPAND_FILL
 		var s := UI.box(UI.FIELD)
-		s.content_margin_right = 68 * UI.S
+		s.content_margin_right = 68 * UI.scale
 		for k in ["normal", "hover", "pressed"]:
 			add_theme_stylebox_override(k, s)
 		pressed.connect(
@@ -254,7 +258,9 @@ class Switch:
 		queue_redraw()
 
 	func _draw() -> void:
-		var r := Rect2(size.x - 58 * UI.S, size.y / 2 - 13 * UI.S, 46 * UI.S, 26 * UI.S)
+		var r := Rect2(
+			size.x - 58 * UI.scale, size.y / 2 - 13 * UI.scale, 46 * UI.scale, 26 * UI.scale
+		)
 		draw_texture(UI.switch(on), r.position)
 
 
@@ -280,13 +286,13 @@ class Choice:
 			return
 		add_child(UI.label(label, 14, UI.SUB))
 		var r := UI.row([])
-		r.add_theme_constant_override("separation", int(4 * UI.S))
+		r.add_theme_constant_override("separation", int(4 * UI.scale))
 		add_child(r)
 		for c in list:
 			var b := UI.button(c[0], "", func(): changed.emit(c[1]), "fill")
 			narrow(b)
 			b.size_flags_horizontal = SIZE_EXPAND_FILL
-			b.add_theme_font_size_override("font_size", int(15 * UI.S))
+			b.add_theme_font_size_override("font_size", int(15 * UI.scale))
 			b.clip_text = true
 			b.size_flags_stretch_ratio = String(c[0]).length() + 4
 			parts.append(b)
@@ -295,8 +301,8 @@ class Choice:
 	func narrow(b: Button) -> void:
 		for s in ["normal", "hover", "pressed"]:
 			var x := b.get_theme_stylebox(s)
-			x.content_margin_left = 4 * UI.S
-			x.content_margin_right = 4 * UI.S
+			x.content_margin_left = 4 * UI.scale
+			x.content_margin_right = 4 * UI.scale
 
 	func show_value(v: Variant) -> void:
 		if typeof(now) == typeof(v) and now == v and now != null:
@@ -410,7 +416,7 @@ class Words:
 	func setup(label: String, long: bool) -> void:
 		add_child(UI.label(label, 14, UI.SUB))
 		edit = TextEdit.new() if long else LineEdit.new()
-		edit.custom_minimum_size.y = (100 if long else 48) * UI.S
+		edit.custom_minimum_size.y = (100 if long else 48) * UI.scale
 		add_child(edit)
 		if long:
 			edit.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
@@ -448,13 +454,15 @@ class Tint:
 	func setup(label: String) -> void:
 		b = UI.button(label, "", toggle, "fill")
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.custom_minimum_size.y = 48 * UI.S
+		b.custom_minimum_size.y = 48 * UI.scale
 		add_child(b)
 		b.draw.connect(
 			func():
-				var r := Rect2(b.size.x - 74 * UI.S, 8 * UI.S, 62 * UI.S, b.size.y - 16 * UI.S)
+				var r := Rect2(
+					b.size.x - 74 * UI.scale, 8 * UI.scale, 62 * UI.scale, b.size.y - 16 * UI.scale
+				)
 				b.draw_style_box(UI.box(UI.FIELD2, 9), r)
-				b.draw_style_box(UI.box(Color(value, maxf(value.a, .15)), 7), r.grow(-2 * UI.S))
+				b.draw_style_box(UI.box(Color(value, maxf(value.a, .15)), 7), r.grow(-2 * UI.scale))
 		)
 
 	func toggle() -> void:
@@ -494,14 +502,14 @@ class Thing:
 	func setup(title: String, open: Callable, clear: Callable, ic := "") -> void:
 		label = title
 		b = Kit.line(title, open)
-		b.custom_minimum_size.y = 56 * UI.S
+		b.custom_minimum_size.y = 56 * UI.scale
 		add_child(b)
 		look = TextureRect.new()
 		look.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		look.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		look.mouse_filter = MOUSE_FILTER_IGNORE
-		look.position = Vector2(8, 8) * UI.S
-		look.size = Vector2(40, 40) * UI.S
+		look.position = Vector2(8, 8) * UI.scale
+		look.size = Vector2(40, 40) * UI.scale
 		b.add_child(look)
 		if ic != "":
 			look.set_meta("icon", ic)
@@ -520,7 +528,7 @@ class Thing:
 			else UI.icon(look.get_meta("icon"), 26) if look.has_meta("icon") else null
 		)
 		for k in ["normal", "hover", "pressed"]:
-			b.get_theme_stylebox(k).content_margin_left = (58 if look.texture else 12) * UI.S
+			b.get_theme_stylebox(k).content_margin_left = (58 if look.texture else 12) * UI.scale
 
 
 class Who:
@@ -545,7 +553,8 @@ class Who:
 static func tiles(shell: Control, title: String, list: Array, extra: Array = []) -> void:
 	var g := GridContainer.new()
 	g.columns = maxi(
-		2, int((minf(shell.size.x - 40 * UI.S, 690 * UI.S) - 32 * UI.S) / (126 * UI.S))
+		2,
+		int((minf(shell.size.x - 40 * UI.scale, 690 * UI.scale) - 32 * UI.scale) / (126 * UI.scale))
 	)
 	for t in list:
 		g.add_child(shell.tile(t[0], t[1], t[2]))
@@ -588,7 +597,7 @@ static func is_script(s: Script, type: String) -> bool:
 
 
 ## Materials, skies, shapes, curves, or any resource by its class.
-static func open_thing(p: Control, n: Node, r: Array) -> void:
+static func open_thing(p: Control, _n: Node, r: Array) -> void:
 	var shell: Control = p.shell
 	var set_name: String = r[3]
 	var put := func(v): p.change(r, v)
@@ -643,7 +652,7 @@ static func open_thing(p: Control, n: Node, r: Array) -> void:
 		v.add_child(f)
 	for b in v.get_children():
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.custom_minimum_size.y = 50 * UI.S
+		b.custom_minimum_size.y = 50 * UI.scale
 	if v.get_child_count() == 0:
 		v.add_child(UI.label("  Nothing in this project fits yet", 16, UI.SUB))
 	Kit.sheet(shell, r[1], v)
@@ -719,8 +728,10 @@ static func with_part(v: Variant, i: int, x: float) -> Variant:
 	return v
 
 
-static func num(p: Control, label: String, r: Array, get_v: Callable, set_v: Callable) -> Num:
-	var n := Num.new()
+static func num(
+	p: Control, label: String, r: Array, get_v: Callable, set_v: Callable
+) -> NumberField:
+	var n := NumberField.new()
 	var o: Array = r[3] if r[3] is Array else [1]
 	var at := func(i: int) -> Variant: return o[i] if o.size() > i else null
 	match r[2]:
@@ -861,11 +872,11 @@ static func build(p: Control, n: Node, r: Array) -> Control:
 				tiles(p.shell, r[1], Start.SETS.effect.map(to_effect_tile))
 			c = UI.button(r[1], "sun", on_sun, "fill")
 			c.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			c.custom_minimum_size.y = 52 * UI.S
+			c.custom_minimum_size.y = 52 * UI.scale
 			return c
 		"do":
 			c = UI.button(r[1], "sun", p.bake, "main")
-			c.custom_minimum_size.y = 52 * UI.S
+			c.custom_minimum_size.y = 52 * UI.scale
 			return c
 	if c == null:
 		return null
@@ -893,14 +904,14 @@ static func is_object(n: Node, k: String) -> bool:
 	return false
 
 
-static func file_row(p: Control, n: Node, r: Array, get_v: Callable) -> Control:
+static func file_row(p: Control, _n: Node, r: Array, get_v: Callable) -> Control:
 	var kind: String = r[3]
 	var pick := func(): Pick.pick(p.shell, kind, func(got): p.change(r, load(got[0])))
 	var ic: String = {"Picture": "image", "Sound": "sound", "Font": "text"}.get(kind, "cube")
 	# The next step, large, at the top.
 	if r[2] == "need" and Props.empty(get_v.call()):
 		var big := UI.button("Choose a " + kind.to_lower(), ic, pick, "main")
-		big.custom_minimum_size.y = 60 * UI.S
+		big.custom_minimum_size.y = 60 * UI.scale
 		big.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		big.set_meta("need", true)
 		return big

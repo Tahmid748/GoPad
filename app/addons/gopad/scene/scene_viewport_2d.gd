@@ -78,7 +78,7 @@ func set_root(r: Node) -> void:
 
 
 func fit() -> void:
-	var m := Vector2(40, 84) * UI.S
+	var m := Vector2(40, 84) * UI.scale
 	scl = minf((size.x - m.x * 2) / screen().x, (size.y - m.y * 2) / screen().y)
 	shift = (size - screen() * scl) / 2
 	apply()
@@ -196,7 +196,7 @@ func pick(p: Vector2) -> Node:
 			n.owner == root
 			and not locked(n)
 			and (n.visible or n == sel)
-			and rect_of(n).grow(6 * UI.S).has_point(p)
+			and rect_of(n).grow(6 * UI.scale).has_point(p)
 			and on_tile(n, p)
 			and Outlines.over(self, n, p)
 		):
@@ -225,12 +225,12 @@ func state(n: Node) -> Dictionary:
 func handles() -> Dictionary:
 	if not has_sel() or not sel is Control or locked(sel) or not can_drag(sel):
 		return {}
-	return {"size": in_view(rect_of(sel).end + Vector2(14, 14) * UI.S)}
+	return {"size": in_view(rect_of(sel).end + Vector2(14, 14) * UI.scale)}
 
 
 func handle_at(p: Vector2) -> String:
 	var h := handles()
-	return "size" if h and h.size.distance_to(p) < 27 * UI.S else ""
+	return "size" if h and h.size.distance_to(p) < 27 * UI.scale else ""
 
 
 func start_edit(p: Vector2, mode: String) -> void:
@@ -263,19 +263,19 @@ func edit(p: Vector2) -> void:
 				n.y = c.y - ed.size.y / 2
 				ed.gy = c.y
 		sel.position = n
-	tip_at = in_view(Vector2(rect_of(sel).get_center().x, rect_of(sel).position.y - 12 * UI.S))
+	tip_at = in_view(Vector2(rect_of(sel).get_center().x, rect_of(sel).position.y - 12 * UI.scale))
 
 
 func paint() -> void:
 	var f := Rect2(shift, screen() * scl)
-	overlay.draw_rect(f, Color(1, 1, 1, .5), false, 2 * UI.S)
+	overlay.draw_rect(f, Color(1, 1, 1, .5), false, 2 * UI.scale)
 	overlay.draw_string(
 		UI.font(),
-		f.position + Vector2(2, -8) * UI.S,
+		f.position + Vector2(2, -8) * UI.scale,
 		"Game screen",
 		HORIZONTAL_ALIGNMENT_LEFT,
 		-1,
-		int(14 * UI.S),
+		int(14 * UI.scale),
 		UI.SUB
 	)
 	Outlines.paint(self)
@@ -284,15 +284,15 @@ func paint() -> void:
 	if not has_sel() or not sel is CanvasItem:
 		return
 	var r := rect_of(sel)
-	overlay.draw_rect(r, UI.ACCENT, false, 2 * UI.S)
+	overlay.draw_rect(r, UI.ACCENT, false, 2 * UI.scale)
 	if not one.is_empty() and one.kind == "edit":
 		if ed.has("gx"):
 			overlay.draw_line(
-				xf() * Vector2(ed.gx, 0), xf() * Vector2(ed.gx, screen().y), UI.ACCENT, UI.S
+				xf() * Vector2(ed.gx, 0), xf() * Vector2(ed.gx, screen().y), UI.ACCENT, UI.scale
 			)
 		if ed.has("gy"):
 			overlay.draw_line(
-				xf() * Vector2(0, ed.gy), xf() * Vector2(screen().x, ed.gy), UI.ACCENT, UI.S
+				xf() * Vector2(0, ed.gy), xf() * Vector2(screen().x, ed.gy), UI.ACCENT, UI.scale
 			)
 		draw_tip()
 		return

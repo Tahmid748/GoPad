@@ -169,8 +169,8 @@ func refresh() -> void:
 	for k in KINDS:
 		var no: bool = k[0] == "Exact" and moves(b)
 		var t := UI.button(k[0], k[1], choose.bind(k[0]), "tile")
-		t.add_theme_font_size_override("font_size", int(13 * UI.S))
-		t.custom_minimum_size.x = 76 * UI.S
+		t.add_theme_font_size_override("font_size", int(13 * UI.scale))
+		t.custom_minimum_size.x = 76 * UI.scale
 		t.disabled = no
 		if no:
 			t.modulate.a = .35

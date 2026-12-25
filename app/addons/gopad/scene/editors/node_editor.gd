@@ -20,7 +20,7 @@ func stop() -> void:
 	pass
 
 
-## Height taken at the bottom of the screen, in points (not times UI.S).
+## Height taken at the bottom of the screen, in points (not times UI.scale).
 func dock() -> float:
 	return 0.0
 

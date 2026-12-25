@@ -46,7 +46,7 @@ func show_picture(
 
 
 func fit_zoom() -> float:
-	var s := (size - Vector2(12, 12) * UI.S).max(Vector2.ONE) / tex.get_size()
+	var s := (size - Vector2(12, 12) * UI.scale).max(Vector2.ONE) / tex.get_size()
 	return minf(s.x, s.y)
 
 
@@ -55,11 +55,11 @@ func keep_in() -> void:
 		return
 	var f := fit_zoom()
 	if zoom == 0.0:
-		zoom = maxf(f, big * UI.S / minf(cell.x, cell.y))
-		shift = Vector2(6, 6) * UI.S
+		zoom = maxf(f, big * UI.scale / minf(cell.x, cell.y))
+		shift = Vector2(6, 6) * UI.scale
 	zoom = clampf(zoom, minf(f, 1.0), maxf(f, 24.0))
 	var s := tex.get_size() * zoom
-	var m := 6 * UI.S
+	var m := 6 * UI.scale
 	for i in 2:
 		shift[i] = (
 			(size[i] - s[i]) / 2
@@ -175,22 +175,22 @@ func _draw() -> void:
 						continue
 					var b := a
 					b[1 - i] = all.end[1 - i]
-					draw_line(a, b, Color(0, 0, 0, .55), 3 * UI.S)
-					draw_line(a, b, Color(1, 1, 1, .6), UI.S)
+					draw_line(a, b, Color(0, 0, 0, .55), 3 * UI.scale)
+					draw_line(a, b, Color(1, 1, 1, .6), UI.scale)
 	if over.is_valid():
 		over.call(self)
 
 
 func badge(r: Rect2, text: String) -> void:
 	var f := UI.font(true)
-	var fs := int(clampf(r.size.y * .36, 11 * UI.S, 18 * UI.S))
+	var fs := int(clampf(r.size.y * .36, 11 * UI.scale, 18 * UI.scale))
 	var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
 	draw_style_box(
-		UI.box(UI.ACCENT, 7), Rect2(r.position + Vector2(2, 2), w + Vector2(8, 0) * UI.S)
+		UI.box(UI.ACCENT, 7), Rect2(r.position + Vector2(2, 2), w + Vector2(8, 0) * UI.scale)
 	)
 	draw_string(
 		f,
-		r.position + Vector2(2 + 4 * UI.S, 2 + f.get_ascent(fs)),
+		r.position + Vector2(2 + 4 * UI.scale, 2 + f.get_ascent(fs)),
 		text,
 		HORIZONTAL_ALIGNMENT_LEFT,
 		-1,

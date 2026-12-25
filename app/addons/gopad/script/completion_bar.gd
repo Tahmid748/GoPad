@@ -119,9 +119,9 @@ func _init(c: CodeEdit) -> void:
 	draw.connect(draw_best)
 	row.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	row.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	row.custom_minimum_size.y = 46 * UI.S
+	row.custom_minimum_size.y = 46 * UI.scale
 	row.add_child(chips)
-	chips.add_theme_constant_override("separation", int(6 * UI.S))
+	chips.add_theme_constant_override("separation", int(6 * UI.scale))
 	UI.steady(row)
 	for w in LIKED:
 		liked[w] = true
@@ -593,9 +593,9 @@ func chip(x: Dictionary, first: bool) -> Button:
 	)
 	b.tooltip_text = x.show
 	b.mouse_filter = MOUSE_FILTER_PASS
-	b.custom_minimum_size.y = 42 * UI.S
+	b.custom_minimum_size.y = 42 * UI.scale
 	b.add_theme_font_override("font", code.get_theme_font("font"))
-	b.add_theme_font_size_override("font_size", int(16 * UI.S))
+	b.add_theme_font_size_override("font_size", int(16 * UI.scale))
 	if not first and not x.has("line") and COLORS.has(x.kind):
 		b.add_theme_color_override("font_color", Color(COLORS[x.kind]))
 	return b
@@ -631,9 +631,9 @@ func draw_best() -> void:
 	var t := rest()
 	shown = Rect2(top, f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs))
 	# No room on this row: end in dots, the button below has all of it.
-	if UI.phone and shown.end.x > size.x - 12 * UI.S:
-		shown.size.x = size.x - 12 * UI.S - x
-		if shown.size.x < 40 * UI.S:
+	if UI.phone and shown.end.x > size.x - 12 * UI.scale:
+		shown.size.x = size.x - 12 * UI.scale - x
+		if shown.size.x < 40 * UI.scale:
 			shown.size.x = 0
 			return
 		var line := TextLine.new()

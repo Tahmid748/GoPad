@@ -34,7 +34,7 @@ var built := []
 
 func start() -> String:
 	pal.big = 44
-	pal.custom_minimum_size = Vector2(200, 168) * UI.S
+	pal.custom_minimum_size = Vector2(200, 168) * UI.scale
 	pal.size_flags_horizontal = SIZE_EXPAND_FILL
 	pal.over = draw_palette
 	pal.pressed.connect(press)
@@ -65,14 +65,15 @@ func bring_in() -> void:
 		return
 	var v: Control = shell.viewport_2d
 	var room := Rect2(
-		Vector2(20, 80) * UI.S, Vector2(size.x - 40 * UI.S, panel.position.y - 96 * UI.S)
+		Vector2(20, 80) * UI.scale,
+		Vector2(size.x - 40 * UI.scale, panel.position.y - 96 * UI.scale)
 	)
 	var r: Rect2 = v.rect_of(node)
 	if not node.get_used_rect().has_area():
 		v.scl = room.size.x / v.screen().x
 		v.shift = room.position
 		v.apply()
-	elif not r.intersects(room.grow(-40 * UI.S)):
+	elif not r.intersects(room.grow(-40 * UI.scale)):
 		v.pan(room.get_center() - r.get_center())
 
 
@@ -153,7 +154,7 @@ func build() -> void:
 			b.icon = node.tile_set.get_source(id).texture
 			b.expand_icon = true
 			b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			b.custom_minimum_size = Vector2(56, 46) * UI.S
+			b.custom_minimum_size = Vector2(56, 46) * UI.scale
 			b.tooltip_text = "Tile picture %d" % (all.find(id) + 1)
 			b.texture_filter = TEXTURE_FILTER_NEAREST
 			top.append(b)
@@ -278,17 +279,17 @@ func draw_palette(v: Control) -> void:
 				solid_mark(v, r)
 	if tool != "Solid" and picked.has_area():
 		v.draw_rect(
-			v.rect(picked.position).merge(v.rect(picked.end - Vector2i.ONE)).grow(UI.S),
+			v.rect(picked.position).merge(v.rect(picked.end - Vector2i.ONE)).grow(UI.scale),
 			UI.ACCENT,
 			false,
-			3 * UI.S
+			3 * UI.scale
 		)
 
 
 func solid_mark(on: CanvasItem, r: Rect2) -> void:
 	on.draw_rect(r, Color(UI.ACCENT, .45))
-	on.draw_rect(r.grow(-UI.S), UI.ACCENT, false, 2 * UI.S)
-	on.draw_line(r.position, r.end, UI.ACCENT, 1.5 * UI.S)
+	on.draw_rect(r.grow(-UI.scale), UI.ACCENT, false, 2 * UI.scale)
+	on.draw_line(r.position, r.end, UI.ACCENT, 1.5 * UI.scale)
 
 
 func set_tiles(what: String, ts: TileSet, more := {}) -> void:
@@ -574,7 +575,7 @@ func view_paint(v: Control) -> void:
 	var s := Vector2(ts.tile_size)
 	var small: float = minf(s.x * x.get_scale().x, s.y * x.get_scale().y)
 	var see := map_rect(x.affine_inverse() * Rect2(Vector2.ZERO, v.size))
-	if ts.tile_shape == TileSet.TILE_SHAPE_SQUARE and small > 9 * UI.S:
+	if ts.tile_shape == TileSet.TILE_SHAPE_SQUARE and small > 9 * UI.scale:
 		for i in range(see.position.x, see.end.x + 1):
 			o.draw_line(
 				x * Vector2(i * s.x, see.position.y * s.y),
@@ -597,4 +598,4 @@ func view_paint(v: Control) -> void:
 			if d and ts.get_physics_layers_count() and d.get_collision_polygons_count(0):
 				solid_mark(o, x * Rect2(node.map_to_local(c) - s / 2, s))
 	if drawing:
-		o.draw_rect(x * Rect2(node.map_to_local(last) - s / 2, s), UI.ACCENT, false, 2 * UI.S)
+		o.draw_rect(x * Rect2(node.map_to_local(last) - s / 2, s), UI.ACCENT, false, 2 * UI.scale)

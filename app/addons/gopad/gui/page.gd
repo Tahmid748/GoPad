@@ -17,7 +17,7 @@ func _init() -> void:
 
 
 func wide() -> float:
-	return minf(shell.area().x - (16 if UI.phone else 40) * UI.S, 690 * UI.S)
+	return minf(shell.area().x - (16 if UI.phone else 40) * UI.scale, 690 * UI.scale)
 
 
 func page(
@@ -57,8 +57,8 @@ func fit() -> void:
 	if is_instance_valid(body):
 		body.custom_minimum_size.y = clampf(
 			body.get_child(0).get_combined_minimum_size().y + 2,
-			130 * UI.S,
-			maxf(130 * UI.S, shell.room_y(190, 142 if footer else 90))
+			130 * UI.scale,
+			maxf(130 * UI.scale, shell.room_y(190, 142 if footer else 90))
 		)
 	# A phone may have turned.
 	if UI.phone or shell.layout != laid:
@@ -69,7 +69,7 @@ func fit() -> void:
 
 
 func columns() -> int:
-	return UI.columns(wide() - 32 * UI.S)
+	return UI.columns(wide() - 32 * UI.scale)
 
 
 func keep(y: int) -> void:
@@ -80,7 +80,7 @@ func keep(y: int) -> void:
 func line(text: String, ic: String, cb: Callable, kind := "fill") -> Button:
 	var b := UI.button(text, ic, cb, kind)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.custom_minimum_size.y = 52 * UI.S
+	b.custom_minimum_size.y = 52 * UI.scale
 	b.size_flags_horizontal = SIZE_EXPAND_FILL
 	return b
 
@@ -89,8 +89,8 @@ func detail_line(text: String, ic: String, note: String, cb: Callable) -> Button
 	var b := line(text, ic, cb)
 	var l := UI.label(note, 14, UI.SUB)
 	l.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	l.offset_left = 150 * UI.S
-	l.offset_right = -12 * UI.S
+	l.offset_left = 150 * UI.scale
+	l.offset_right = -12 * UI.scale
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	l.mouse_filter = MOUSE_FILTER_IGNORE
@@ -110,11 +110,11 @@ func ask(
 	var box := LineEdit.new()
 	box.text = text
 	box.placeholder_text = "Name"
-	box.custom_minimum_size.y = 52 * UI.S
+	box.custom_minimum_size.y = 52 * UI.scale
 	box.size_flags_horizontal = SIZE_EXPAND_FILL
 	var why := UI.label("", 15, UI.BAD)  # A long one must not push the page off a phone.
 	why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	why.custom_minimum_size.x = 100 * UI.S
+	why.custom_minimum_size.x = 100 * UI.scale
 	why.hide()
 	var go_on := func(_t = ""):
 		var n := box.text.strip_edges()

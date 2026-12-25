@@ -350,12 +350,12 @@ func edges(k: int) -> int:
 
 func lift_at() -> Vector2:
 	var p := to_s(pts()[pick].p)
-	return v.in_view(p - Vector2(0, 62) * UI.S) if p != Vector2.INF else p
+	return v.in_view(p - Vector2(0, 62) * UI.scale) if p != Vector2.INF else p
 
 
 func grab(p: Vector2) -> Dictionary:
 	var best := {"kind": "empty"}
-	var near := REACH * UI.S
+	var near := REACH * UI.scale
 	var l := pts()
 	if pick >= 0:
 		if ground and lift_at().distance_to(p) < near:
@@ -375,7 +375,7 @@ func grab(p: Vector2) -> Dictionary:
 				best = {"kind": "dot", "loop": k, "i": i, "from": loops[k][i].p}
 	if best.kind != "empty":
 		return best
-	near = 18 * UI.S
+	near = 18 * UI.scale
 	for k in loops.size():
 		for i in edges(k):
 			var n := pieces(k, i)
@@ -800,7 +800,7 @@ func view_paint(w: Control) -> void:
 			var mid := to_s(along(k, i, .5))
 			var a := to_s(l[i].p)
 			if last:
-				v.overlay.draw_dashed_line(a, to_s(l[0].p), UI.SUB, 2 * UI.S, 8 * UI.S)
+				v.overlay.draw_dashed_line(a, to_s(l[0].p), UI.SUB, 2 * UI.scale, 8 * UI.scale)
 				continue
 			for j in n:
 				var b := to_s(along(k, i, (j + 1.0) / n))
@@ -808,17 +808,17 @@ func view_paint(w: Control) -> void:
 					open.append(a)
 					open.append(b)
 				a = b
-			if to_s(l[i].p).distance_to(to_s(l[(i + 1) % rim(k)].p)) > 76 * UI.S:
+			if to_s(l[i].p).distance_to(to_s(l[(i + 1) % rim(k)].p)) > 76 * UI.scale:
 				mids.append([mid, to_s(along(k, i, .52)) - mid])
 		Outlines.draw(v, open, UI.ACCENT, 3)
 		for m in mids:
-			v.overlay.draw_circle(m[0], 5 * UI.S, UI.PANEL, true, -1, true)
-			v.overlay.draw_arc(m[0], 5 * UI.S, 0, TAU, 20, UI.INK, 1.5 * UI.S, true)
+			v.overlay.draw_circle(m[0], 5 * UI.scale, UI.PANEL, true, -1, true)
+			v.overlay.draw_arc(m[0], 5 * UI.scale, 0, TAU, 20, UI.INK, 1.5 * UI.scale, true)
 		# Which way it runs.
 		if curved and edges(k) and mids:
 			var m: Array = mids[0]
 			for z in [[19, UI.PANEL], [12, UI.INK]]:
-				var d: Vector2 = m[1].normalized() * z[0] * UI.S
+				var d: Vector2 = m[1].normalized() * z[0] * UI.scale
 				if d:
 					v.overlay.draw_colored_polygon(
 						PackedVector2Array(
@@ -845,15 +845,15 @@ func view_paint(w: Control) -> void:
 	for c in crossings():
 		var p := to_s(c)
 		if p != Vector2.INF:
-			v.overlay.draw_circle(p, 15 * UI.S, Color(UI.ACCENT, .35), true, -1, true)
-			v.overlay.draw_arc(p, 15 * UI.S, 0, TAU, 30, UI.ACCENT, 3 * UI.S, true)
+			v.overlay.draw_circle(p, 15 * UI.scale, Color(UI.ACCENT, .35), true, -1, true)
+			v.overlay.draw_arc(p, 15 * UI.scale, 0, TAU, 30, UI.ACCENT, 3 * UI.scale, true)
 	for k in loops.size():
 		for i in loops[k].size():
 			var p := to_s(loops[k][i].p)
 			if p == Vector2.INF:
 				continue
 			if placing and i == 0 and count() > 2 and closed:
-				v.overlay.draw_arc(p, 18 * UI.S, 0, TAU, 30, UI.ACCENT, 3 * UI.S, true)
+				v.overlay.draw_arc(p, 18 * UI.scale, 0, TAU, 30, UI.ACCENT, 3 * UI.scale, true)
 			dot(p, k == cur and i == pick, 11 if k == cur and i == pick else 9)
 	if pick >= 0 and pick < pts().size():
 		var q: Dictionary = pts()[pick]
@@ -865,9 +865,9 @@ func view_paint(w: Control) -> void:
 				if q[h] != zero():
 					var e := to_s(q.p + q[h])
 					if e != Vector2.INF:
-						v.overlay.draw_line(p, e, UI.INK, 2 * UI.S, true)
+						v.overlay.draw_line(p, e, UI.INK, 2 * UI.scale, true)
 						dot(e, act.get("kind", "") == h, 7)
 		if ground:
-			v.overlay.draw_dashed_line(p, lift_at(), UI.INK, 2 * UI.S, 5 * UI.S)
+			v.overlay.draw_dashed_line(p, lift_at(), UI.INK, 2 * UI.scale, 5 * UI.scale)
 			v.draw_handle(lift_at(), "lift", act.get("kind", "") == "lift")
 	v.draw_tip()
