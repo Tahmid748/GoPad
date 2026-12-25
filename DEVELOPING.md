@@ -115,7 +115,7 @@ To try Play the way the apps do it, build Godot with the patch and run `sh app/t
 | `ui.gd` | Colors, icons and shared controls |
 | `ipad/` | `game.gd`, the helper that runs inside every game, on devices too. The rest is the pretend iPad and iPhone for testing on a PC |
 
-`android/` and `ios/` turn all this into the apps. `app/tools/` holds the tests and the scripts that generate the sample level (`make_sample.gd`) and the templates (`make_templates.gd`). `art/` makes the robot, in Blender, and the 2D pictures and sounds.
+`android/` and `ios/` turn all this into the apps. `app/tools/` holds the tests and the scripts that generate the sample level (`make_sample.gd`) and the templates (`make_templates.gd`). `art/` makes the robot, in Blender, and the 2D pictures and sounds. `art/icon/draw.py` draws the icon and logo, and writes them into the apps and GoPad.
 
 ## Test
 

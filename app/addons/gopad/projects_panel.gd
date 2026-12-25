@@ -13,7 +13,9 @@ func page(title: String, back: Callable, tools: Array, content: Control, foot: C
 	big = title == "Projects"; super(title, back, tools, content, foot)
 	if big: # the front page carries the name
 		var head := get_child(0).get_child(0); var name_l: Label = head.get_child(0); name_l.text = "GoPad Engine"
-		var pic := TextureRect.new(); pic.texture = UI.logo(38); pic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED; head.add_child(pic); head.move_child(pic, 0)
+		var word := TextureRect.new(); word.texture = UI.art("name", 27 if UI.phone else 34); word.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		if word.texture: name_l.text = ""; head.add_child(word); head.move_child(word, 0) # as it is drawn in the logo
+		var pic := TextureRect.new(); pic.texture = UI.logo(44); pic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED; head.add_child(pic); head.move_child(pic, 0)
 
 func columns() -> int: return maxi(2, int((shell.area().x - (36 if UI.phone else 90) * UI.S) / ((CARD.x + 12 if not UI.phone else 166.0) * UI.S)))
 const CARD := Vector2(226, 206)

@@ -54,7 +54,7 @@ func _init() -> void:
 	clip_contents = true; size_flags_vertical = SIZE_EXPAND_FILL; mouse_filter = MOUSE_FILTER_STOP
 	board = layer(func(): paint(board, pic, -at); mark(board))
 	tray = layer(paint_tray); top = layer(paint_drag)
-	card = PanelContainer.new(); var face := UI.box(Color("0f1529"), 18, 12, 12); face.border_color = UI.FIELD2; face.set_border_width_all(1); card.add_theme_stylebox_override("panel", face); add_child(card); card.hide()
+	card = PanelContainer.new(); var face := UI.box(UI.BACK, 18, 12, 12); face.border_color = UI.FIELD2; face.set_border_width_all(1); card.add_theme_stylebox_override("panel", face); add_child(card); card.hide()
 	card.minimum_size_changed.connect(place_card)
 	note = UI.label("", 16, UI.INK, true); note.add_theme_stylebox_override("normal", UI.box(UI.FIELD2, 14, 16, 10)); note.mouse_filter = MOUSE_FILTER_IGNORE; add_child(note); note.hide()
 	var memory := EditorInterface.get_editor_settings(); want_w = float(memory.get_project_metadata("gopad", "tray_w", 0.0)); folded = bool(memory.get_project_metadata("gopad", "tray_folded", false))
@@ -183,7 +183,7 @@ func put_parts(out: Dictionary, parts: Array, x: float, mid: float, info: Dictio
 			elif picks(p):
 				box(out, r, back.darkened(.35), 16); text(out, label_of(p), Rect2(r.position, r.size - Vector2(12 * u, 0)), Color.WHITE, false)
 				out.draw.append({"k": "tri", "p": Vector2(r.end.x - 15 * u, mid)})
-			else: box(out, r, Color("f1f4ff"), 16); text(out, label_of(p), r, Color("131a33"), false)
+			else: box(out, r, UI.INK, 16); text(out, label_of(p), r, UI.BACK, false)
 
 # The same parts on as many lines as they need to stay within "fold". Long words go below, never off the edge.
 func lines_of(parts: Array, side: float) -> Array:
@@ -213,7 +213,7 @@ func fresh_pic() -> Dictionary: return {"nubs": [], "draw": [], "hits": [], "dro
 
 # One line of a block: its colored body with everything on it. Returns its size.
 func bar(out: Dictionary, x: float, y: float, sh: Dictionary, info: Dictionary, wide := 120.0, hat := false) -> Vector2:
-	var c := Color("8a6d1f") if sh.group == "Note" else List.color(sh.group); var ls := lines_of(sh.parts, 30 * u); var m := size_of(ls); var s := Vector2(maxf(m.x + 30 * u, wide * u), m.y + (24 if hat else 16) * u)
+	var c := Color("766a48") if sh.group == "Note" else List.color(sh.group); var ls := lines_of(sh.parts, 30 * u); var m := size_of(ls); var s := Vector2(maxf(m.x + 30 * u, wide * u), m.y + (24 if hat else 16) * u)
 	out.hits.append(info.merged({"r": Rect2(x, y, s.x, s.y), "what": "block"}))
 	box(out, Rect2(x, y, s.x, s.y), c, 18 if hat else 10, c.darkened(.28)); put_lines(out, ls, x + 15 * u, y + (s.y - m.y) / 2 + (2 * u if hat else 0.0), info, c)
 	if not info.get("top", false) or hat: # the tab that joins this block to the next one
@@ -369,7 +369,7 @@ func mark(on: Control) -> void:
 	elif target.has("slot"): ring(on, Rect2(target.r.position - at, target.r.size), Color.WHITE, 18)
 
 func paint_tray() -> void:
-	tray.draw_rect(Rect2(Vector2.ZERO, tray.size), Color("172040"))
+	tray.draw_rect(Rect2(Vector2.ZERO, tray.size), UI.BACK)
 	if tray_shown(): paint(tray, tray_pic, Vector2(0, -tray_at))
 	tray.draw_rect(Rect2(0, 0, strip_w(), size.y), UI.PANEL)
 	for i in List.GROUPS.size():

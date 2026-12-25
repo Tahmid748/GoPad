@@ -45,7 +45,7 @@ class StartActivity : Activity() {
 			addView(ImageView(context).apply { setImageResource(R.drawable.logo) }, LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginEnd = dp(12) })
 			addView(words("GoPad Engine", if (resources.configuration.screenWidthDp < 500) 22f else 30f, INK, true).apply { maxLines = 1 }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 			addView(words("Bring one in", 16f, INK, true).apply {
-				background = box(FIELD, 14); setPadding(dp(16), 0, dp(16), 0); gravity = Gravity.CENTER; minHeight = dp(48); isFocusable = true
+				background = box(FIELD); setPadding(dp(16), 0, dp(16), 0); gravity = Gravity.CENTER; minHeight = dp(48); isFocusable = true
 				setOnClickListener { bring() }
 			})
 		}
@@ -91,12 +91,12 @@ class StartActivity : Activity() {
 
 	// ---- The cards ----
 	private inner class Card : LinearLayout(this@StartActivity) {
-		val picture = ImageView(context).apply { background = box(Color.parseColor("#2c3760"), 12); clipToOutline = true }
+		val picture = ImageView(context).apply { background = box(Color.parseColor("#1b2437")); clipToOutline = true }
 		val name = words("", 17f, INK, true).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
 		val opened = words("", 14f, SUB).apply { maxLines = 1 }
-		val more = words("•••", 14f, INK).apply { background = box(Color.parseColor("#d9131a33"), 12); gravity = Gravity.CENTER; contentDescription = "More" }
+		val more = words("•••", 14f, INK).apply { background = box(Color.parseColor("#e61b2437")); gravity = Gravity.CENTER; contentDescription = "More" }
 		init {
-			orientation = VERTICAL; background = box(FIELD, 18); setPadding(dp(8), dp(8), dp(8), dp(10))
+			orientation = VERTICAL; background = box(FIELD); setPadding(dp(8), dp(8), dp(8), dp(10))
 			addView(object : FrameLayout(context) { // as wide as the card, and two thirds as tall
 				override fun onMeasure(w: Int, h: Int) = super.onMeasure(w, MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(w) * 2 / 3, MeasureSpec.EXACTLY))
 			}.apply {
@@ -160,7 +160,7 @@ class StartActivity : Activity() {
 			gravity = Gravity.CENTER_VERTICAL; setPadding(dp(20), dp(6), dp(16), dp(6))
 			val seen = kindPicture(i)
 			addView(ImageView(context).apply {
-				background = box(Color.parseColor("#2c3760"), 12); clipToOutline = true
+				background = box(Color.parseColor("#1b2437")); clipToOutline = true
 				if (seen != null) setImageBitmap(seen) else setImageResource(R.drawable.cube)
 				scaleType = if (seen != null) ImageView.ScaleType.CENTER_CROP else ImageView.ScaleType.CENTER_INSIDE
 			}, LinearLayout.LayoutParams(dp(114), dp(76)).apply { marginEnd = dp(14) })

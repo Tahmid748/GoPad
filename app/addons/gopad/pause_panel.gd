@@ -15,7 +15,7 @@ var top := VBoxContainer.new()
 var ask := LineEdit.new()
 
 func _init() -> void:
-	add_theme_stylebox_override("panel", UI.box(Color("131a33"), 0, 14, 10)); hide()
+	add_theme_stylebox_override("panel", UI.box(UI.BACK, 0, 14, 10)); hide()
 	ask.placeholder_text = "Look up a value, like speed * 2"; ask.custom_minimum_size.y = 46 * UI.S; ask.size_flags_horizontal = SIZE_EXPAND_FILL
 	ask.text_submitted.connect(func(_t): send())
 	add_child(UI.row([top, UI.scroll(UI.row([answers, values], true)), UI.row([ask, UI.button("", "right", send, "fill")])], true))
@@ -46,7 +46,7 @@ func value(name: String, v: Variant) -> void:
 	if name == "self" or rows.has(name): return
 	rows[name] = line(values, name, words(v))
 	if v is EncodedObjectAsID and rows.size() < 40: shell.live.name_thing(name, at.frame)
-func answer(what: String, text: String) -> void: line(answers, what, text, Color("7cc4f0"))
+func answer(what: String, text: String) -> void: line(answers, what, text, Color("97abc6"))
 func line(into: Control, name: String, text: String, ink := UI.INK) -> Label:
 	var a := UI.label(name, 15, UI.SUB); a.custom_minimum_size.x = 104 * UI.S; a.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; a.clip_text = true; a.size_flags_vertical = SIZE_SHRINK_BEGIN; a.size_flags_horizontal = SIZE_EXPAND_FILL; a.size_flags_stretch_ratio = .6
 	var b := UI.label(text, 15, ink); b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; b.size_flags_horizontal = SIZE_EXPAND_FILL

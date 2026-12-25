@@ -2,16 +2,20 @@
 extends RefCounted
 # Shared look: colors, icons and small widget builders.
 
-const BACK := Color("131a33") # behind panels: the start and loading screens
-const PANEL := Color("1e2747")
-const INK := Color("f1f4ff")
-const SUB := Color("aab4d8")
-const FIELD := Color("2c3760")
-const FIELD2 := Color("3b4876")
-const ACCENT := Color("b9f04c")
-const ON := Color("17240a")
-const TINT := Color("3a5030")
-const BAD := Color("ff8a78") # mistakes and warnings, and nothing else
+# The look comes from the logo: an alligator in white lines that turns into solid cubes.
+# So what waits is a line, and what you pick or press is solid. Corners are cut like a block's, never round. The colors are calm, so what you make is the brightest thing on the screen.
+const BACK := Color("151d2e") # behind panels: the start and loading screens
+const PANEL := Color("1b2437")
+const LINE := Color("67728a") # around panels
+const INK := Color("e4e4ea")
+const SUB := Color("9ba4b7")
+const FIELD := Color("232d42")
+const FIELD2 := Color("3e4960")
+const ACCENT := Color("b4adcb") # the front of a cube
+const SIDE := Color("7b7598") # and its side, in the shade
+const ON := Color("1a1d2d")
+const TINT := Color("343a54")
+const BAD := Color("d99a8e") # mistakes and warnings, and nothing else
 
 static var S := 1.0
 static var cache := {}
@@ -65,9 +69,22 @@ const ICONS := {
 	"eraser": "M9 19l-5-5L14 4l6 6-9 9zM8 10l6 6M7 20h13", "bucket": "M11 3l8 8-8 8-7-7zM4 12h14M20 14c1.500 2 2 3 2 4a2 2 0 0 1-4 0c0-1 .5-2 2-4z", "dropper": "M14 6l4 4M12 8l4 4M15 5l1-1a2 2 0 0 1 4 4l-1 1M13 9l-8 8-1 3 3-1 8-8", "pattern": "M4 5h16v14H4zM4 9.700h16M4 14.300h16M10 5v4.700M15 9.700v4.600M9 9.700v4.600M12 14.300V19", "soft": "M12 9.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM12 3v1.500M12 19.500V21M3 12h1.500M19.500 12H21M5.600 5.600l1 1M17.400 17.400l1 1M5.600 18.400l1-1M17.400 6.600l1-1", "round": "M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"
 }
 
-const LOGO := '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" rx="27" fill="#2437a0"/><path d="M18 60 L60 84 L102 60 V72 L60 96 L18 72Z" fill="#6f9d1c"/><path d="M60 36 L102 60 L60 84 L18 60Z" fill="#b9f04c"/><path d="M33 61 A27 15 0 1 1 87 61 A27 15 0 1 1 33 61Z" fill="none" stroke="#2437a0" stroke-width="4.5" stroke-linecap="round"/><path d="M61 58 L88 20" fill="none" stroke="#ffffff" stroke-width="21" stroke-linecap="round"/><path d="M57.5 57 L63.5 48.5" fill="none" stroke="#c9d3ff" stroke-width="8" stroke-linecap="round"/></svg>'
-static func logo(px: int) -> Texture2D:
-	var img := Image.new(); img.load_svg_from_string(LOGO.replace("<svg ", '<svg width="120" height="120" '), px * S / 120.0); return ImageTexture.create_from_image(img)
+static func art(name: String, high: float) -> Texture2D: # icon or name, as art/icon/draw.py made them
+	var key := "%s %s %s" % [name, high, S]
+	if not cache.has(key):
+		var img := Image.new(); var svg := FileAccess.get_file_as_string("res://addons/gopad/pictures/%s.svg" % name)
+		if svg == "" or img.load_svg_from_string(svg, high * S / svg.get_slice("height=\"", 1).to_float()) != OK: return null
+		cache[key] = ImageTexture.create_from_image(img)
+	return cache[key]
+static func logo(px: int) -> Texture2D: return art("icon", px)
+# One of the logo's cubes: a line drawing at 0, solid at 1.
+static func cube(on: CanvasItem, mid: Vector2, r: float, solid := 1.0) -> void:
+	var p: Array = range(6).map(func(i): return mid + Vector2.from_angle(PI / 6 + i * PI / 3) * r) # right bottom, bottom, left bottom, left top, top, right top
+	if solid > 0:
+		for f in [[[p[3], p[4], p[5], mid], Color("cfcbde")], [[p[3], mid, p[1], p[2]], SIDE], [[mid, p[5], p[0], p[1]], Color("9c95b8")]]: on.draw_colored_polygon(PackedVector2Array(f[0]), Color(f[1], solid))
+	if solid < 1:
+		var c := Color(FIELD2, 1 - solid); on.draw_polyline(PackedVector2Array(p + [p[0]]), c, 1.5 * S, true)
+		for i in [1, 3, 5]: on.draw_line(mid, p[i], c, 1.5 * S, true)
 static func icon(name: String, px := 22) -> Texture2D:
 	var key := name + str(px)
 	if not cache.has(key):
@@ -77,13 +94,23 @@ static func icon(name: String, px := 22) -> Texture2D:
 		cache[key] = ImageTexture.create_from_image(img)
 	return cache[key]
 
+const CORNER := 3.0
 static func box(color: Color, radius := 12.0, x := 12.0, y := 6.0) -> StyleBoxFlat:
+	var b := round_box(color, minf(radius, CORNER), x, y)
+	if radius > 0 and color in [PANEL, FIELD]: b.border_color = LINE if color == PANEL else FIELD2; b.set_border_width_all(maxi(int((2.0 if color == PANEL else 1.0) * S), 1))
+	return b
+static func round_box(color: Color, radius := 12.0, x := 12.0, y := 6.0) -> StyleBoxFlat:
 	var b := StyleBoxFlat.new()
 	b.bg_color = color
 	b.set_corner_radius_all(int(radius * S))
-	b.corner_detail = 10
+	b.corner_detail = 10 if radius > CORNER else 2
 	b.content_margin_left = x * S; b.content_margin_right = x * S
 	b.content_margin_top = y * S; b.content_margin_bottom = y * S
+	return b
+static func block(down := false, color := ACCENT) -> StyleBoxFlat: # a solid cube seen from the front, with its side below. Pressed, it sinks
+	var b := box(color); var side := (1.0 if down else 5.0) * S; b.border_color = SIDE; b.border_width_bottom = int(side)
+	if down: b.expand_margin_top = -4 * S
+	b.content_margin_top = (8.0 if down else 4.0) * S; b.content_margin_bottom = 12 * S - b.content_margin_top
 	return b
 
 static func font(bold := false) -> Font:
@@ -119,11 +146,23 @@ static func theme() -> Theme:
 	t.set_constant("item_margin", "Tree", int(20 * S))
 	t.set_constant("icon_max_width", "Tree", int(20 * S))
 	t.set_constant("draw_guides", "Tree", 0)
+	for c in ["VScrollBar", "HScrollBar"]:
+		t.set_stylebox("scroll", c, round_box(Color(0, 0, 0, 0), 0, 3, 3)); t.set_stylebox("scroll_focus", c, none)
+		for s in [["grabber", FIELD2], ["grabber_highlight", SUB], ["grabber_pressed", ACCENT]]: t.set_stylebox(s[0], c, round_box(s[1], 0, 3, 3))
+	for s in ["checked", "checked_disabled", "unchecked", "unchecked_disabled"]: t.set_icon(s, "CheckButton", switch(s.begins_with("checked")))
 	for c in ["HBoxContainer", "VBoxContainer"]:
 		t.set_constant("separation", c, int(6 * S))
 	for c in ["h_separation", "v_separation"]:
 		t.set_constant(c, "GridContainer", int(6 * S))
 	return t
+
+static func switch(on: bool) -> Texture2D: # a cube that sits left or right on a line
+	var key := "switch%s %s" % [on, S]
+	if not cache.has(key):
+		var x := 22 if on else 2; var img := Image.new()
+		img.load_svg_from_string('<svg xmlns="http://www.w3.org/2000/svg" width="44" height="26"><rect x="1" y="5" width="42" height="16" fill="%s" stroke="%s" stroke-width="2"/><rect x="%d" y="1" width="20" height="24" fill="%s"/><rect x="%d" y="20" width="20" height="5" fill="%s"/></svg>' % (["#343a54", "#b4adcb", x, "#cfcbde", x, "#7b7598"] if on else ["#151d2e", "#3e4960", x, "#9ba4b7", x, "#5f6980"]), S)
+		cache[key] = ImageTexture.create_from_image(img)
+	return cache[key]
 
 static func button(text: String, ic: String, cb: Callable, kind := "") -> Button:
 	var b := Button.new()
@@ -145,9 +184,13 @@ static func style(b: Button, kind: String) -> void:
 		"on": bg = TINT; ink = ACCENT
 		"fill", "tile": bg = FIELD
 		_: return
-	b.add_theme_stylebox_override("normal", box(bg))
-	b.add_theme_stylebox_override("hover", box(bg.lightened(.06)))
-	b.add_theme_stylebox_override("pressed", box(bg.darkened(.1)))
+	if kind == "main":
+		b.add_theme_stylebox_override("normal", block()); b.add_theme_stylebox_override("hover", block(false, ACCENT.lightened(.25))); b.add_theme_stylebox_override("pressed", block(true))
+	else:
+		for s in ["normal", "hover", "pressed"]:
+			var x := box(bg); x.bg_color = bg if s == "normal" else bg.lightened(.05) if s == "hover" else FIELD2
+			if kind == "on": x.border_color = ACCENT; x.set_border_width_all(maxi(int(2 * S), 1))
+			b.add_theme_stylebox_override(s, x)
 	for c in ["font_color", "font_hover_color", "font_pressed_color", "icon_normal_color", "icon_hover_color", "icon_pressed_color"]:
 		b.add_theme_color_override(c, ink)
 	if kind == "tile":

@@ -5,7 +5,7 @@ extends RefCounted
 # In the code, {n=1.0} is a value to fill in and what it starts as. {a:axis=x} also says what kind of value:
 #   val (default), axis, action, text, name, type, bool. In the wording, {n} is where that value shows.
 
-const GROUPS := [["Events", "a87412"], ["Motion", "3a6fc4"], ["Looks", "7a54c7"], ["Control", "b3592a"], ["Game", "a8456b"], ["Sensing", "24809c"], ["Math", "3b8743"], ["Variables", "bd4b32"], ["Objects", "4f6b8f"], ["Functions", "8a4fa3"], ["Code", "55555f"]]
+const GROUPS := [["Events", "856a3c"], ["Motion", "4d6a99"], ["Looks", "73639c"], ["Control", "935f42"], ["Game", "8b5468"], ["Sensing", "42737f"], ["Math", "4e7553"], ["Variables", "98574b"], ["Objects", "56687f"], ["Functions", "7a5c87"], ["Code", "55555f"]]
 
 # [what it says, code, for which nodes, signal to connect]. Those with a signal come from SIGNALS below.
 const EVENTS := [

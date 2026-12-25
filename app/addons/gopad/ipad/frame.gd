@@ -125,7 +125,7 @@ func arrange() -> void:
 	w.position = Vector2i((center - total / 2).clamp(room.position, (room.end - total).max(room.position)))
 	body = Rect2(Vector2((total.x - full.x) / 2, bar).round(), full)
 	var scr := Rect2(body.position + ((full - p * k) / 2).round(), (p * k).round())
-	mask.position = scr.position; mask.size = scr.size; mask.add_theme_stylebox_override("panel", UI.box(Color.BLACK, d.corner * k / UI.S, 0, 0))
+	mask.position = scr.position; mask.size = scr.size; mask.add_theme_stylebox_override("panel", UI.round_box(Color.BLACK, d.corner * k / UI.S, 0, 0))
 	glass.position = scr.position; glass.size = scr.size
 	shell.game_box.position = scr.position; shell.game_box.size = scr.size
 	UI.home_bar = 0.0 if d.get("home_button", false) else 20.0
@@ -159,8 +159,8 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color("111113"))
 	if body.size.x == 0: return
 	var d: Dictionary = list[index]; var r := outer_corner()
-	draw_style_box(UI.box(Color("8d8f94"), r / UI.S, 0, 0), body)
-	draw_style_box(UI.box(Color("0a0a0b"), (r - 3) / UI.S, 0, 0), body.grow(-maxf(2, 4 * k)))
+	draw_style_box(UI.round_box(Color("8d8f94"), r / UI.S, 0, 0), body)
+	draw_style_box(UI.round_box(Color("0a0a0b"), (r - 3) / UI.S, 0, 0), body.grow(-maxf(2, 4 * k)))
 	if d.get("home_button", false):
 		var gap := (glass.position.x - body.position.x) / 2 if not upright else (glass.position.y - body.position.y) / 2
 		var c := Vector2(body.end.x - gap, body.get_center().y) if not upright else Vector2(body.get_center().x, body.end.y - gap)
@@ -173,7 +173,7 @@ func draw_fingers() -> void:
 		var w := glass.size.x * (.36 if phones and upright else .22); glass.draw_line(Vector2((glass.size.x - w) / 2, glass.size.y - 6 * k), Vector2((glass.size.x + w) / 2, glass.size.y - 6 * k), Color(1, 1, 1, .55), 4 * k, true)
 	var i := island()
 	if i.size.x > 0:
-		var r := Rect2(i.position * k, i.size * k); var b := UI.box(Color.BLACK, minf(r.size.x, r.size.y) / 2 / UI.S, 0, 0)
+		var r := Rect2(i.position * k, i.size * k); var b := UI.round_box(Color.BLACK, minf(r.size.x, r.size.y) / 2 / UI.S, 0, 0)
 		if list[index].island[2] == 0: # a notch grows out of the edge
 			b.corner_radius_top_left = 0
 			if upright: b.corner_radius_top_right = 0

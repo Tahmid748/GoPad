@@ -1,0 +1,4 @@
+out/.browser/
+out/preview.*
+out/theme.png
+__pycache__/

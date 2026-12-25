@@ -1,6 +1,6 @@
 @tool
 extends ColorRect
-# What you see while something slow happens. With a bar when it is known how far along it is, or a turning ring when it isn't.
+# What you see while something slow happens. The logo's cubes fill up when it is known how far along it is, and take turns when it isn't.
 
 const UI := preload("res://addons/gopad/ui.gd")
 var part := -1.0 # 0 to 1; below 0 is not known
@@ -28,8 +28,6 @@ func seen() -> void: # wait until it is really on the screen, so what follows ma
 func done() -> void: queue_free()
 func _process(d: float) -> void:
 	spin += d * 5; shown = lerpf(shown, maxf(part, 0), minf(d * 12, 1)); mark.queue_redraw()
-func paint() -> void:
-	var mid := mark.size / 2
-	if part < 0: mark.draw_arc(mid, 15 * UI.S, 0, TAU, 40, UI.FIELD2, 4 * UI.S, true); mark.draw_arc(mid, 15 * UI.S, spin, spin + 1.6, 16, UI.ACCENT, 4 * UI.S, true); return
-	var r := Rect2(0, mid.y - 4 * UI.S, mark.size.x, 8 * UI.S); mark.draw_style_box(UI.box(UI.FIELD2, 4, 0, 0), r)
-	r.size.x = maxf(r.size.x * shown, r.size.y); mark.draw_style_box(UI.box(UI.ACCENT, 4, 0, 0), r)
+func paint() -> void: # a row of cubes: lines at first, solid as far as it is. Not known: they take turns
+	var n := 9; var r := 12 * UI.S; var step := (mark.size.x - 2 * r) / (n - 1)
+	for i in n: UI.cube(mark, Vector2(r + step * i, mark.size.y / 2), r, clampf(shown * n - i, 0, 1) if part >= 0 else clampf(1.6 * cos(spin - i * .7), 0, 1))

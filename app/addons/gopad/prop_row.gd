@@ -106,8 +106,7 @@ class Switch extends Button:
 		pressed.connect(func(): show_value(not on); changed.emit(on))
 	func show_value(v: Variant) -> void: on = bool(v); queue_redraw()
 	func _draw() -> void:
-		var r := Rect2(size.x - 58 * UI.S, size.y / 2 - 13 * UI.S, 46 * UI.S, 26 * UI.S); draw_style_box(UI.box(UI.ACCENT if on else UI.FIELD2, 13), r)
-		draw_circle(Vector2(r.end.x - 13 * UI.S if on else r.position.x + 13 * UI.S, size.y / 2), 10 * UI.S, UI.INK, true, -1, true)
+		var r := Rect2(size.x - 58 * UI.S, size.y / 2 - 13 * UI.S, 46 * UI.S, 26 * UI.S); draw_texture(UI.switch(on), r.position)
 
 # A few choices side by side, or many behind one button.
 class Choice extends VBoxContainer:

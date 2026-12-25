@@ -37,11 +37,11 @@ static NSArray<NSString *> *extra = nil; // only for tests
 static UIColor *ink(uint32_t p_rgb) {
 	return [UIColor colorWithRed:((p_rgb >> 16) & 255) / 255.0 green:((p_rgb >> 8) & 255) / 255.0 blue:(p_rgb & 255) / 255.0 alpha:1];
 }
-#define PANEL ink(0x131a33)
-#define FIELD ink(0x1e2747)
-#define INK ink(0xf1f4ff)
-#define SUB ink(0xaab4d8)
-#define ACCENT ink(0xb9f04c)
+#define PANEL ink(0x151d2e)
+#define FIELD ink(0x232d42)
+#define INK ink(0xe4e4ea)
+#define SUB ink(0x9ba4b7)
+#define ACCENT ink(0xb4adcb)
 
 // ---- Files ----
 
@@ -259,11 +259,11 @@ static __weak GoPadLoading *shown = nil;
 
 		self.track = [CALayer layer];
 		self.track.backgroundColor = FIELD.CGColor;
-		self.track.cornerRadius = 4;
+		self.track.cornerRadius = 1;
 		self.track.hidden = YES;
 		self.fill = [CALayer layer];
 		self.fill.backgroundColor = ACCENT.CGColor;
-		self.fill.cornerRadius = 4;
+		self.fill.cornerRadius = 1;
 		[self.track addSublayer:self.fill];
 		[self.layer addSublayer:self.track];
 		[[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(turn) name:UIApplicationDidBecomeActiveNotification object:nil]; // iOS stops it when the app is left
@@ -340,13 +340,13 @@ static void on_progress(const char *p_label, float p_part) {
 	self = [super initWithFrame:p_frame];
 	if (self) {
 		self.contentView.backgroundColor = FIELD;
-		self.contentView.layer.cornerRadius = 18;
+		self.contentView.layer.cornerRadius = 3;
 		self.contentView.layer.cornerCurve = kCACornerCurveContinuous;
 		self.contentView.clipsToBounds = YES;
 		self.picture = [[UIImageView alloc] init];
 		self.picture.clipsToBounds = YES;
-		self.picture.layer.cornerRadius = 12;
-		self.picture.backgroundColor = ink(0x2c3760);
+		self.picture.layer.cornerRadius = 2;
+		self.picture.backgroundColor = ink(0x1b2437);
 		self.name = [[UILabel alloc] init];
 		self.name.font = [UIFont systemFontOfSize:17 weight:UIFontWeightSemibold];
 		self.name.textColor = INK;
@@ -357,7 +357,7 @@ static void on_progress(const char *p_label, float p_part) {
 		[self.more setImage:[UIImage systemImageNamed:@"ellipsis"] forState:UIControlStateNormal];
 		self.more.tintColor = INK;
 		self.more.backgroundColor = [PANEL colorWithAlphaComponent:0.85];
-		self.more.layer.cornerRadius = 12;
+		self.more.layer.cornerRadius = 3;
 		self.more.showsMenuAsPrimaryAction = YES;
 		self.more.accessibilityLabel = @"More";
 		for (UIView *v in @[ self.picture, self.name, self.when, self.more ]) {
@@ -446,7 +446,7 @@ static UIImage *kind_picture(int p_i) {
 - (UIView *)row:(int)p_i {
 	UIButton *row = [UIButton buttonWithType:UIButtonTypeCustom];
 	row.backgroundColor = FIELD;
-	row.layer.cornerRadius = 18;
+	row.layer.cornerRadius = 3;
 	row.layer.cornerCurve = kCACornerCurveContinuous;
 	row.accessibilityLabel = KINDS[p_i];
 	UIImageView *picture = [[UIImageView alloc] init];
@@ -454,8 +454,8 @@ static UIImage *kind_picture(int p_i) {
 	picture.image = seen ?: [UIImage systemImageNamed:@"square.dashed"];
 	picture.contentMode = seen ? UIViewContentModeScaleAspectFill : UIViewContentModeCenter;
 	picture.tintColor = SUB;
-	picture.backgroundColor = ink(0x2c3760);
-	picture.layer.cornerRadius = 12;
+	picture.backgroundColor = ink(0x1b2437);
+	picture.layer.cornerRadius = 2;
 	picture.clipsToBounds = YES;
 	UILabel *name = [[UILabel alloc] init];
 	name.text = KINDS[p_i];

@@ -41,4 +41,4 @@ func pull(id: int, p: Vector2) -> void: # it moves along with the finger, so mea
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color("131a33")); mark(self, size / 2, flat, finger >= 0)
 static func mark(on: CanvasItem, mid: Vector2, lying: bool, held: bool) -> void:
-	var s := (Vector2(52, 6) if lying else Vector2(6, 52)) * UI.S; on.draw_style_box(UI.box(UI.ACCENT if held else Color("6b79ae"), 3), Rect2(mid - s / 2, s))
+	var s := (Vector2(52, 6) if lying else Vector2(6, 52)) * UI.S; on.draw_style_box(UI.box(UI.ACCENT if held else UI.FIELD2.lightened(.3), 3), Rect2(mid - s / 2, s))

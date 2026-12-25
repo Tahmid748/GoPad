@@ -19,7 +19,7 @@ var tabs := []
 var empty: Label
 
 func setup(s: Control) -> void:
-	shell = s; add_theme_stylebox_override("panel", UI.box(Color("131a33"), 18, 10, 8)); hide()
+	shell = s; add_theme_stylebox_override("panel", UI.box(UI.PANEL, 18, 10, 8)); hide()
 	tabs = [UI.button("All", "", filter.bind(false), "on"), UI.button("Problems", "", filter.bind(true), "fill")]
 	var clear_b := UI.button("", "trash", clear); clear_b.tooltip_text = "Clear"
 	var copy_b := UI.button("", "copy", copy_all); copy_b.tooltip_text = "Copy it all"

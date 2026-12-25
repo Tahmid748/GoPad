@@ -69,13 +69,13 @@ func _init() -> void:
 	var slide := ScrollContainer.new(); slide.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; slide.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER; slide.size_flags_horizontal = SIZE_EXPAND_FILL; slide.add_child(jumps)
 	foot = card(UI.row([UI.label("Jump to", 15, UI.SUB), slide])); v.add_child(foot)
 	predict = preload("res://addons/gopad/predict.gd").new(code)
-	rows = VBoxContainer.new(); keys = PanelContainer.new(); keys.add_theme_stylebox_override("panel", UI.box(Color("0f1529"), 0, 10, 10)); keys.add_child(rows); v.add_child(keys)
+	rows = VBoxContainer.new(); keys = PanelContainer.new(); keys.add_theme_stylebox_override("panel", UI.box(UI.BACK, 0, 10, 10)); keys.add_child(rows); v.add_child(keys)
 	wait = Timer.new(); wait.one_shot = true; wait.wait_time = .5; wait.timeout.connect(func(): check(); if in_blocks: save()); add_child(wait)
 	var was: Array = EditorInterface.get_editor_settings().get_project_metadata("gopad", "pause_size", [side_w, low_h]); side_w = was[0]; low_h = was[1]; split.resized.connect(func(): if pause.visible: size_pause.call_deferred())
 	draw_keys(); set_typing(false); resized.connect(fit_bar)
 
 # ---- Pausing the game at a line ----
-const HERE := Color("f2c14e")
+const HERE := Color("d2ba82")
 static func dot() -> Texture2D:
 	var i := Image.new(); i.load_svg_from_string('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><circle cx="12" cy="12" r="8" fill="#fff"/></svg>', UI.S); return ImageTexture.create_from_image(i)
 func fit_pause() -> void:
@@ -144,9 +144,9 @@ func card(c: Control) -> PanelContainer:
 
 func colors() -> CodeHighlighter:
 	var h := CodeHighlighter.new()
-	h.number_color = Color("9fd49a"); h.symbol_color = Color("cfd6f0"); h.function_color = Color("7cc4f0"); h.member_variable_color = UI.INK
-	for k in "extends func var const if elif else for while in return not and or signal true false pass class_name match break continue null self await static enum class is as super".split(" "): h.add_keyword_color(k, Color("c4a5ff"))
-	h.add_color_region('"', '"', Color("e6c477")); h.add_color_region("#", "", UI.SUB, true)
+	h.number_color = Color("cfa78e"); h.symbol_color = UI.SUB; h.function_color = Color("97abc6"); h.member_variable_color = UI.INK
+	for k in "extends func var const if elif else for while in return not and or signal true false pass class_name match break continue null self await static enum class is as super".split(" "): h.add_keyword_color(k, UI.ACCENT)
+	h.add_color_region('"', '"', Color("a5b498")); h.add_color_region("#", "", UI.SUB, true)
 	return h
 
 var stops_of := func(_p): return []
