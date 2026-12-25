@@ -826,7 +826,10 @@ func tray_value(raw: String, x: float, y: float) -> float:
 
 func float_value(out: Dictionary, raw: String, x: float, y: float) -> Vector2:
 	var v := B.value(raw, 0, raw.length())
-	var parts: Array = v.parts if v else [B.say(raw.trim_prefix("$"))]
+	var name := raw.trim_prefix("$")
+	if name.count("/") > 1:
+		name = name.replace('"', "").get_file()
+	var parts: Array = v.parts if v else [B.say(name)]
 	var c := List.color(
 		v.group if v else "Objects" if raw in nodes or raw == "self" else "Variables"
 	)

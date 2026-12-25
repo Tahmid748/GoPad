@@ -13,13 +13,20 @@ func swipe(a: Vector2, b: Vector2, n := 10) -> void:
 	await wait(2)
 
 
+## The part of the screen where that button can be seen
+func room(b: Control) -> Rect2:
+	var out := Rect2(Vector2.ZERO, g.size)
+	var p := b.get_parent()
+	while p is Control:
+		if p is ScrollContainer:
+			out = out.intersection(p.get_global_rect())
+		p = p.get_parent()
+	return out
+
+
 func buttons(under: Node) -> Array:
 	var keep := func(b):
-		return (
-			b.is_visible_in_tree()
-			and not b.disabled
-			and Rect2(Vector2.ZERO, g.size).encloses(b.get_global_rect())
-		)
+		return b.is_visible_in_tree() and not b.disabled and room(b).encloses(b.get_global_rect())
 	return under.find_children("*", "BaseButton", true, false).filter(keep)
 
 
