@@ -1,0 +1,11 @@
+# Line length is gdformat's job. It leaves long strings alone.
+constant-name: _?([A-Z][A-Z0-9]*(_[A-Z0-9]+)*|([A-Z][a-z0-9]+)+)
+disable:
+  - class-definitions-order
+  - duplicated-load
+  - max-line-length
+  - max-public-methods
+  - max-returns
+  - no-elif-return
+  - no-else-return
+max-file-lines: 3000

@@ -1,0 +1,38 @@
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  style:
+    name: Style
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: pipx run pre-commit run --all-files --show-diff-on-failure
+
+  tests:
+    name: Tests without a window
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GODOT: ./Godot_v4.8-stable_linux.x86_64
+    steps:
+      - uses: actions/checkout@v7
+      - name: Get Godot
+        run: |
+          curl -sSfL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
+          unzip -q godot.zip
+      - name: Import the project
+        run: $GODOT --headless --path app --import
+      - name: Run
+        run: bash app/tests/run_headless.sh
