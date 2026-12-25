@@ -148,7 +148,7 @@ func run(shell: Control) -> void:
 	await wait(8)
 	var player := src()
 	await click(pt(find("Blocks", g.code.bar).get_global_rect().get_center()))
-	await wait(5)
+	await g.get_tree().create_timer(.3).timeout
 	ok("blocks open", v.visible and not g.code.code.is_visible_in_tree())
 	await shot("blocks_player")
 	v.go_to("place_camera")

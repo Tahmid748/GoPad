@@ -11,12 +11,12 @@ roughness = 0.9
 height = 0.5
 radius = 0.12
 
-[node name="Mushroom" type="StaticBody3D" unique_id=732625011]
+[node name="Mushroom" type="StaticBody3D" unique_id=1544442104]
 
-[node name="Main" type="MeshInstance3D" parent="." unique_id=636952758]
+[node name="Main" type="MeshInstance3D" parent="." unique_id=237159079]
 mesh = ExtResource("1_bmakt")
 surface_material_override/0 = SubResource("StandardMaterial3D_d8ko4")
 
-[node name="Collision" type="CollisionShape3D" parent="." unique_id=345616530]
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=1885650987]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
 shape = SubResource("CylinderShape3D_t5li7")

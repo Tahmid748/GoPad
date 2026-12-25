@@ -100,7 +100,7 @@ func run_ipad() -> void:
 	var back := box.get_center() - Vector3(0, 0, box.size.z / 2)
 	var u := box.size.x / 10
 	await open_paint(c)
-	ok("Paint opens", e() != null and e().get_script().resource_path.ends_with("paint.gd"))
+	ok("Paint opens", e() != null and e().get_script().resource_path.ends_with("paint_editor.gd"))
 	ok("opening changes nothing", m.mesh == first)
 	await shot("p_open")
 	var yaw: float = g.viewport_3d.yaw
@@ -297,10 +297,7 @@ func run_ipad() -> void:
 	await click(px(g.viewport_3d.cam.unproject_position(leaves.global_position)))
 	await wait(2)
 	ok("only the part you touch", trunk.mesh == had[0] and leaves.mesh != had[1])
-	await drag(
-		px(g.viewport_3d.cam.unproject_position(trunk.global_position) + Vector2(0, 40)),
-		px(g.viewport_3d.cam.unproject_position(trunk.global_position) + Vector2(0, 10))
-	)
+	await drag(px(at(trunk)), px(at(trunk) - Vector2(0, 20)))
 	ok("then the other", trunk.mesh != had[0])
 	await wait(3)
 	await shot("p_tree")

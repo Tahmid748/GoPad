@@ -247,7 +247,7 @@ func run_ipad() -> void:
 			g.root().name
 		]
 	)
-	v.target = Vector3(70, 0, 70)
+	v.target = Vector3(120, 0, 120)
 	v.aim()
 	await g.get_tree().create_timer(.5).timeout
 	await wait(2)

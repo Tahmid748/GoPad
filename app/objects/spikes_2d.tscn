@@ -6,13 +6,13 @@
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_gl03g"]
 size = Vector2(108, 20)
 
-[node name="Spikes" type="Area2D" unique_id=9433990]
+[node name="Spikes" type="Area2D" unique_id=1224829493]
 script = ExtResource("1_nrfxp")
 
-[node name="Picture" type="Sprite2D" parent="." unique_id=898311725]
+[node name="Picture" type="Sprite2D" parent="." unique_id=646798488]
 position = Vector2(0, -18)
 texture = ExtResource("2_lkmcs")
 
-[node name="Collision" type="CollisionShape2D" parent="." unique_id=991773465]
+[node name="Collision" type="CollisionShape2D" parent="." unique_id=653264927]
 position = Vector2(0, -10)
 shape = SubResource("RectangleShape2D_gl03g")

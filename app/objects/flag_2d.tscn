@@ -12,22 +12,22 @@ interpolation_mode = 1
 offsets = PackedFloat32Array(0, 0.16666667, 0.33333334, 0.5, 0.6666667, 0.8333333)
 colors = PackedColorArray(0.7254902, 0.9411765, 0.29803923, 1, 1, 0.49019608, 0.41960785, 1, 1, 0.7882353, 0.23529412, 1, 0.3882353, 0.84705883, 1, 1, 0.64705884, 0.41960785, 0.8392157, 1, 1, 1, 1, 1)
 
-[node name="Goal" type="Area2D" unique_id=1281022672]
+[node name="Goal" type="Area2D" unique_id=275985856]
 script = ExtResource("1_sfr00")
 
-[node name="Picture" type="Sprite2D" parent="." unique_id=1527648649]
+[node name="Picture" type="Sprite2D" parent="." unique_id=2065365059]
 position = Vector2(37, -95)
 texture = ExtResource("2_ddfin")
 
-[node name="Collision" type="CollisionShape2D" parent="." unique_id=218565784]
+[node name="Collision" type="CollisionShape2D" parent="." unique_id=150832828]
 position = Vector2(10, -90)
 shape = SubResource("RectangleShape2D_lboq1")
 
-[node name="Music" type="AudioStreamPlayer" parent="." unique_id=1817731960]
+[node name="Music" type="AudioStreamPlayer" parent="." unique_id=1825141610]
 stream = ExtResource("3_ovao6")
 volume_db = -6.0
 
-[node name="Confetti" type="CPUParticles2D" parent="." unique_id=1457510223]
+[node name="Confetti" type="CPUParticles2D" parent="." unique_id=1846821620]
 position = Vector2(0, -60)
 emitting = false
 amount = 90

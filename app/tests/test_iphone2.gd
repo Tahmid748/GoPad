@@ -131,11 +131,12 @@ func run_ipad() -> void:
 		)
 		g.code.close_keyboard()
 		await pause(.5)
-		e.set_caret_line(35)
+		var aim := Array(e.text.split("\n")).find("\tmove_and_slide()")
+		e.set_caret_line(aim - 2)
 		e.set_caret_column(0)
 		e.center_viewport_to_caret()
 		await pause(.4)
-		var word := px(e.global_position + Vector2(e.get_rect_at_line_column(37, 6).get_center()))
+		var word := px(e.global_position + Vector2(e.get_rect_at_line_column(aim, 6).get_center()))
 		mouse(word, true)
 		await wait(2)
 		move_to(word + Vector2(3, -4))
@@ -144,7 +145,7 @@ func run_ipad() -> void:
 		await wait(12)
 		ok(
 			t + "a shaky tap still puts the cursor there",
-			e.get_caret_line() == 37 and absi(e.get_caret_column() - 6) < 3,
+			e.get_caret_line() == aim and absi(e.get_caret_column() - 6) < 3,
 			[e.get_caret_line(), e.get_caret_column()]
 		)
 		g.code.close_keyboard()

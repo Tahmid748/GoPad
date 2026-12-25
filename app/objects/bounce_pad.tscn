@@ -39,28 +39,28 @@ rings = 0
 height = 0.5
 radius = 0.65
 
-[node name="Bounce pad" type="Area3D" unique_id=15098277]
+[node name="Bounce pad" type="Area3D" unique_id=312472013]
 script = ExtResource("1_iqgmo")
 
-[node name="Base" type="MeshInstance3D" parent="." unique_id=502497018]
+[node name="Base" type="MeshInstance3D" parent="." unique_id=1615476241]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.08, 0)
 mesh = SubResource("CylinderMesh_mw8dy")
 surface_material_override/0 = SubResource("StandardMaterial3D_t70og")
 
-[node name="Main" type="MeshInstance3D" parent="." unique_id=1673962052]
+[node name="Main" type="MeshInstance3D" parent="." unique_id=237924783]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.24, 0)
 mesh = SubResource("CylinderMesh_fyjdr")
 surface_material_override/0 = SubResource("StandardMaterial3D_cb5er")
 
-[node name="Ring" type="MeshInstance3D" parent="Main" unique_id=138817305]
+[node name="Ring" type="MeshInstance3D" parent="Main" unique_id=122537691]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.155, 0)
 mesh = SubResource("CylinderMesh_yfwhi")
 surface_material_override/0 = SubResource("StandardMaterial3D_t70og")
 
-[node name="Collision" type="CollisionShape3D" parent="." unique_id=153195809]
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=1866205430]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
 shape = SubResource("CylinderShape3D_8lgon")
 
-[node name="Bounce" type="AudioStreamPlayer" parent="." unique_id=191246427]
+[node name="Bounce" type="AudioStreamPlayer" parent="." unique_id=942663181]
 stream = ExtResource("2_i3fva")
 volume_db = -6.0

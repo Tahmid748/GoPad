@@ -64,16 +64,16 @@ radius = 0.36
 [sub_resource type="SphereShape3D" id="SphereShape3D_6va08"]
 radius = 2.6
 
-[node name="Alligator friend" type="StaticBody3D" unique_id=107680903]
+[node name="Alligator friend" type="StaticBody3D" unique_id=1445847185]
 script = ExtResource("1_2xdj1")
 
-[node name="Body" type="Node3D" parent="." unique_id=2001913410]
+[node name="Body" type="Node3D" parent="." unique_id=981926551]
 
-[node name="Model" type="Node3D" parent="Body" unique_id=1423932907]
+[node name="Model" type="Node3D" parent="Body" unique_id=227613756]
 
-[node name="Bones" type="Node3D" parent="Body/Model" unique_id=1428964753]
+[node name="Bones" type="Node3D" parent="Body/Model" unique_id=2101728913]
 
-[node name="Skeleton3D" type="Skeleton3D" parent="Body/Model/Bones" unique_id=1547458353]
+[node name="Skeleton3D" type="Skeleton3D" parent="Body/Model/Bones" unique_id=1039222475]
 bones/0/name = "Root"
 bones/0/parent = -1
 bones/0/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
@@ -203,29 +203,29 @@ bones/15/rotation = Quaternion(0, 0, 0, 1)
 bones/15/scale = Vector3(1, 1, 1)
 bones/15/skin_scale = Vector3(1, 1, 1)
 
-[node name="Alligator" type="MeshInstance3D" parent="Body/Model/Bones/Skeleton3D" unique_id=2052760408]
+[node name="Alligator" type="MeshInstance3D" parent="Body/Model/Bones/Skeleton3D" unique_id=1993313965]
 mesh = ExtResource("2_acpbd")
 skin = SubResource("Skin_uxov2")
 skeleton = NodePath("..")
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="Body/Model" unique_id=390613129]
+[node name="AnimationPlayer" type="AnimationPlayer" parent="Body/Model" unique_id=312753400]
 deterministic = true
 libraries/ = ExtResource("3_00383")
 autoplay = &"Idle"
 playback_default_blend_time = 0.15
 
-[node name="Collision" type="CollisionShape3D" parent="." unique_id=2074265768]
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=987920678]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.72, 0)
 shape = SubResource("CylinderShape3D_bh5md")
 
-[node name="Near" type="Area3D" parent="." unique_id=1309103416]
+[node name="Near" type="Area3D" parent="." unique_id=521322072]
 input_ray_pickable = false
 
-[node name="Collision" type="CollisionShape3D" parent="Near" unique_id=1902024964]
+[node name="Collision" type="CollisionShape3D" parent="Near" unique_id=1228429393]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
 shape = SubResource("SphereShape3D_6va08")
 
-[node name="Bubble" type="Label3D" parent="." unique_id=1783067255]
+[node name="Bubble" type="Label3D" parent="." unique_id=1333099157]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.95, 0)
 billboard = 1
 outline_modulate = Color(0.07450981, 0.101960786, 0.2, 1)
@@ -235,6 +235,6 @@ outline_size = 14
 autowrap_mode = 3
 width = 460.0
 
-[node name="Hello" type="AudioStreamPlayer" parent="." unique_id=41329769]
+[node name="Hello" type="AudioStreamPlayer" parent="." unique_id=1172253627]
 stream = ExtResource("4_o30od")
 volume_db = -6.0

@@ -50,7 +50,7 @@ func _init() -> void:
 # ---- Small helpers ----
 func put(parent: Node, n: Node, name: String, at: Variant = null) -> Node:
 	n.name = name
-	parent.add_child(n)
+	parent.add_child(n, true)
 	if at != null:
 		n.position = at
 	return n
@@ -289,7 +289,8 @@ func scatter(parent: Node, file: String, at: Vector3, size: Vector2) -> void:
 	for kind in spots:
 		var many := MultiMesh.new()
 		many.transform_format = MultiMesh.TRANSFORM_3D
-		many.mesh = load(OBJ + "meshes/%s.res" % kind)
+		# A copy inside the file, so a new project needs no other files for it
+		many.mesh = load(OBJ + "meshes/%s.res" % kind).duplicate()
 		many.instance_count = spots[kind].size()
 		for i in spots[kind].size():
 			many.set_instance_transform(i, spots[kind][i])
@@ -887,6 +888,10 @@ func island_sample() -> void:
 	var l := top.get_node("Screen/Coin counter")
 	if not l.has_node("Sound"):
 		sound(l, "Sound", "coin")
+	for node in top.get_children():
+		if node is MultiMeshInstance3D or node.name.ends_with(" plants"):
+			top.remove_child(node)
+			node.free()
 	for name in ["Clouds", "Sea", "Sun", "Sky"]:
 		if top.has_node(name):
 			var old := top.get_node(name)
@@ -910,7 +915,9 @@ func island_sample() -> void:
 		look.position = Vector3(0, 1, 0)
 		if block.has_node("Dirt"):
 			block.get_node("Dirt").free()
-		scatter(top, x[1], block.position + Vector3(0, block.scale.y, 0), x[2])
+		var plants := put(top, Node3D.new(), x[0] + " plants")
+		plants.position = block.position + Vector3(0, block.scale.y, 0)
+		scatter(plants, x[1], Vector3.ZERO, x[2])
 	keep(top, f)
 
 

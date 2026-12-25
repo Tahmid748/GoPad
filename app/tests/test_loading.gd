@@ -94,7 +94,7 @@ func run_ipad() -> void:
 	var box: Control = g.sheet.get_child(0).get_child(0)
 	ok(
 		"says that it closes",
-		on_screen(box) and find("Save and close", box) != null,
+		on_screen(box) and find("Close GoPad", box) != null,
 		box.get_global_rect()
 	)
 	await shot("lo_next")

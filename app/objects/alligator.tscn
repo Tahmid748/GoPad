@@ -62,16 +62,16 @@ bind/15/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.12, -0.13, 0.01)
 radius = 0.32
 height = 1.42
 
-[node name="Alligator" type="CharacterBody3D" unique_id=210318202]
+[node name="Alligator" type="CharacterBody3D" unique_id=1730066311]
 script = ExtResource("1_ekekg")
 
-[node name="Body" type="Node3D" parent="." unique_id=1675652508]
+[node name="Body" type="Node3D" parent="." unique_id=1346738263]
 
-[node name="Model" type="Node3D" parent="Body" unique_id=404633516]
+[node name="Model" type="Node3D" parent="Body" unique_id=95231269]
 
-[node name="Bones" type="Node3D" parent="Body/Model" unique_id=957843396]
+[node name="Bones" type="Node3D" parent="Body/Model" unique_id=1562588217]
 
-[node name="Skeleton3D" type="Skeleton3D" parent="Body/Model/Bones" unique_id=1985251994]
+[node name="Skeleton3D" type="Skeleton3D" parent="Body/Model/Bones" unique_id=1700537137]
 bones/0/name = "Root"
 bones/0/parent = -1
 bones/0/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
@@ -201,33 +201,33 @@ bones/15/rotation = Quaternion(0, 0, 0, 1)
 bones/15/scale = Vector3(1, 1, 1)
 bones/15/skin_scale = Vector3(1, 1, 1)
 
-[node name="Alligator" type="MeshInstance3D" parent="Body/Model/Bones/Skeleton3D" unique_id=1906171093]
+[node name="Alligator" type="MeshInstance3D" parent="Body/Model/Bones/Skeleton3D" unique_id=179635298]
 mesh = ExtResource("2_fg7qe")
 skin = SubResource("Skin_uxov2")
 skeleton = NodePath("..")
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="Body/Model" unique_id=829298568]
+[node name="AnimationPlayer" type="AnimationPlayer" parent="Body/Model" unique_id=497483144]
 deterministic = true
 libraries/ = ExtResource("3_vi45i")
 autoplay = &"Idle"
 playback_default_blend_time = 0.15
 
-[node name="Collision" type="CollisionShape3D" parent="." unique_id=264348076]
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=468842127]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.71, 0)
 shape = SubResource("CapsuleShape3D_clm3u")
 
-[node name="View" type="Node3D" parent="." unique_id=10632063]
+[node name="View" type="Node3D" parent="." unique_id=2113248003]
 transform = Transform3D(0.87758255, 0, 0.47942555, 0, 1, 0, -0.47942555, 0, 0.87758255, 0, 1, 0)
 
-[node name="Camera" type="Camera3D" parent="View" unique_id=1382843403]
+[node name="Camera" type="Camera3D" parent="View" unique_id=1702585444]
 transform = Transform3D(1, 0, 0, 0, 0.92050487, 0.39073113, 0, -0.39073113, 0.92050487, 0, 3.6, 7.8)
 current = true
 fov = 45.0
 
-[node name="Jump" type="AudioStreamPlayer" parent="." unique_id=779146000]
+[node name="Jump" type="AudioStreamPlayer" parent="." unique_id=408579055]
 stream = ExtResource("4_tk7v4")
 volume_db = -6.0
 
-[node name="Oops" type="AudioStreamPlayer" parent="." unique_id=1817146265]
+[node name="Oops" type="AudioStreamPlayer" parent="." unique_id=1685531546]
 stream = ExtResource("5_hsvip")
 volume_db = -6.0

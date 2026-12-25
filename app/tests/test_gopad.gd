@@ -591,13 +591,14 @@ func run_ipad() -> void:
 		g.code.keys.get_global_rect().end.y <= g.size.y - UI_height() + 1
 	)
 	await shot("ipad_script")
-	ed.set_caret_line(1)
+	var blank := Array(before.split("\n")).find("")
+	ed.set_caret_line(blank)
 	ed.set_caret_column(0)
 	await tap(find("func", g.code.keys))
 	await tap(find("a", f.keyboard))
 	await tap(find("space", f.keyboard))
 	await tap(find("delete", f.keyboard))
-	ok("keyboard types code", ed.get_line(1) == "func a", ed.get_line(1))
+	ok("keyboard types code", ed.get_line(blank) == "func a", ed.get_line(blank))
 	ed.text = before
 	g.code.dirty = false
 	await tap(find("hide", f.keyboard))

@@ -66,6 +66,7 @@ func run_ipad() -> void:
 	g.frame.arrange()
 	await wait(6)
 	var r: Node = g.root()
+	await g.get_tree().create_timer(.5).timeout
 	await tap(g.pill)
 	var names: Array = g.tray.find_children("*", "Button", true, false).map(func(b): return b.text)
 	await shot("f_menu")

@@ -56,16 +56,16 @@ animations = [{
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ts0ix"]
 size = Vector2(44, 48)
 
-[node name="Coin" type="Area2D" unique_id=1027426553]
+[node name="Coin" type="Area2D" unique_id=629212769]
 script = ExtResource("1_afovh")
 
-[node name="Picture" type="AnimatedSprite2D" parent="." unique_id=348800976]
+[node name="Picture" type="AnimatedSprite2D" parent="." unique_id=1293571293]
 position = Vector2(0, -34)
 scale = Vector2(0.8, 0.8)
 sprite_frames = SubResource("SpriteFrames_otjsa")
 animation = &"spin"
 autoplay = "spin"
 
-[node name="Collision" type="CollisionShape2D" parent="." unique_id=350220605]
+[node name="Collision" type="CollisionShape2D" parent="." unique_id=217248559]
 position = Vector2(0, -34)
 shape = SubResource("RectangleShape2D_ts0ix")

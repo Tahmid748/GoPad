@@ -7,18 +7,18 @@
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_2qab4"]
 size = Vector2(58, 26)
 
-[node name="Spring" type="Area2D" unique_id=566458063]
+[node name="Spring" type="Area2D" unique_id=485484816]
 script = ExtResource("1_ru4vi")
 
-[node name="Picture" type="Sprite2D" parent="." unique_id=467261751]
+[node name="Picture" type="Sprite2D" parent="." unique_id=1012215467]
 texture = ExtResource("2_s3mcs")
 centered = false
 offset = Vector2(-36, -44)
 
-[node name="Collision" type="CollisionShape2D" parent="." unique_id=1107608629]
+[node name="Collision" type="CollisionShape2D" parent="." unique_id=1915155210]
 position = Vector2(0, -26)
 shape = SubResource("RectangleShape2D_2qab4")
 
-[node name="Bounce" type="AudioStreamPlayer" parent="." unique_id=1243651467]
+[node name="Bounce" type="AudioStreamPlayer" parent="." unique_id=1558352065]
 stream = ExtResource("3_4uvm2")
 volume_db = -6.0
