@@ -109,7 +109,11 @@ class EditorActivity : GodotActivity() {
 	private var saving: File? = null
 	private fun shared(how: String) = Os.setenv("GOPAD_SHARED", how, true)
 	private fun send(action: String, file: File) {
-		val type = if (file.extension == "zip") "application/zip" else "application/octet-stream"
+		val type = when (file.extension) {
+			"zip" -> "application/zip"
+			"apk" -> "application/vnd.android.package-archive"
+			else -> "application/octet-stream"
+		}
 		try {
 			if (action == "save") {
 				saving = file
@@ -118,6 +122,11 @@ class EditorActivity : GodotActivity() {
 				return
 			}
 			val link = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
+			if (action == "install") {
+				startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(link, type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+				shared("done")
+				return
+			}
 			val give = Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, link).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
 			give.clipData = ClipData.newRawUri("", link)
 			startActivity(Intent.createChooser(give, null))

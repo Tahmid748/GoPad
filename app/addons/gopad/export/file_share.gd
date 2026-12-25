@@ -11,6 +11,8 @@ const Ops := preload("res://addons/gopad/file_system/file_operations.gd")
 ## Where finished files wait until they are shared. Android only shares what is in the app's own
 ## files folder.
 static func folder() -> String:
+	if not Ops.on_device:
+		return OS.get_user_data_dir().path_join("export")
 	var home := OS.get_environment("GOPAD_HOME") if Ops.android else ""
 	return (home.get_base_dir() if home != "" else OS.get_cache_dir()).path_join("gopad_export")
 

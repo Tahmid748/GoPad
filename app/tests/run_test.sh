@@ -50,13 +50,17 @@ mkdir -p "$(dirname "$LOG")"
 echo "NEVER STARTED" >"$LOG"
 
 run() {
-	timeout 65 "$GODOT" --editor --audio-driver Dummy --position "${AT:-100,100}" \
+	timeout "${LIMIT:-65}" "$GODOT" --editor --audio-driver Dummy --position "${AT:-100,100}" \
 		--path "$(native_path "$COPY/app")" -- --gopad-test "$@"
 }
 
 HOME_ARG="--gopad-home=$(native_path "$COPY/home")"
 SECOND_LOG="" # tests that switch projects carry on in a second Godot
 case " $* " in
+	*" --exported_games "*)
+		LIMIT=180
+		set -- "$@" "$HOME_ARG"
+		;;
 	*" --export "*)
 		set -- "$@" "$HOME_ARG"
 		;;

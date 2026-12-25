@@ -22,6 +22,7 @@ const UI_ITEMS := [
 	["Color block", "panel", "ColorRect"]
 ]
 
+var exporters := preload("res://addons/gopad/export/exporters.gd").new()
 var plugin: EditorPlugin
 var frame: Control  # Set in iPad Mode.
 var viewport_3d: Control

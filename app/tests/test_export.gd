@@ -6,6 +6,8 @@ extends "res://tests/test_files.gd"
 const Archive := preload("res://addons/gopad/export/project_archive.gd")
 const ExportPage := preload("res://addons/gopad/export/export_page.gd")
 const ProjectStore := preload("res://addons/gopad/project_manager/project_store.gd")
+const Presets := preload("res://addons/gopad/export/export_presets.gd")
+const Targets := preload("res://addons/gopad/export/export_targets.gd")
 const Share := preload("res://addons/gopad/export/file_share.gd")
 
 
@@ -29,9 +31,34 @@ func run_ipad() -> void:
 	await shot("e_ready")
 	var made := DirAccess.get_files_at(Share.folder())
 	ok("makes a ZIP of the open project", made.size() == 1 and made[0].ends_with(".zip"), made)
+	await check_settings()
 	Share.clear()
 	say("DONE fails=%d" % fails)
 	g.get_tree().quit()
+
+
+func check_settings() -> void:
+	ok("finds Godot's exporters", g.exporters.platforms.size() >= 6, g.exporters.platforms.keys())
+	for k in Targets.LIST:
+		var t: Dictionary = Targets.LIST[k]
+		ExportPage.show_in(g).target_page(k)
+		await wait(4)
+		ok(t.title + " has a page", find("Export", g.sheet) != null)
+		if k == "web":
+			await shot("e_target")
+		await b_in("All settings")
+		await shot("e_all_" + k)
+	Presets.save_value("Web", "html/canvas_resize_policy", 1)
+	Presets.save_value("Web", "include_filter", "*.txt")
+	var kept := Presets.load_values("Web")
+	ok(
+		"settings are kept as Godot keeps them",
+		(
+			kept["html/canvas_resize_policy"] == 1
+			and kept.include_filter == "*.txt"
+			and 'platform="Web"' in FileAccess.get_file_as_string("res://export_presets.cfg")
+		)
+	)
 
 
 func project_zip(home: String) -> void:
