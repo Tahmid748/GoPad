@@ -46,6 +46,7 @@ flowchart TB
 | `modeler/` | Reshape and Make and, in `paint/`, Paint. See [Modeler](modeler.md) |
 | `run/` | Playing the game, and the two helpers that run inside it |
 | `debugger/` | Console, error report, breakpoints and live changes |
+| `export/` | Export page, project ZIPs, and handing files to the device |
 | `project_manager/` | Projects screen and project settings |
 | `file_system/` | File browser, and file operations that keep references intact |
 | `gui/` | Theme and shared widgets |

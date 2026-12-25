@@ -2,6 +2,9 @@
 extends "res://addons/gopad/gui/page.gd"
 ## Lists every project and creates, imports, duplicates and removes them.
 
+const Archive := preload("res://addons/gopad/export/project_archive.gd")
+const Picker := preload("res://addons/gopad/file_system/file_picker.gd")
+const Loading := preload("res://addons/gopad/gui/loading_screen.gd")
 const ProjectStore := preload("res://addons/gopad/project_manager/project_store.gd")
 var big := false  # the list fills the screen, its other pages don't
 
@@ -91,7 +94,7 @@ func home() -> void:
 					else "Open from this PC" if OS.get_name() == "Windows" else "Open from Files"
 				),
 				"folder",
-				pick_folder,
+				pick_source,
 				"fill"
 			)
 		],
@@ -302,6 +305,51 @@ func drop(d: String) -> void:
 		ProjectStore.forget(d)
 	home()
 	shell.toast("Deleted" if good else "Couldn't delete it. Is it open somewhere else?")
+
+
+func pick_source() -> void:
+	var v := VBoxContainer.new()
+	v.add_child(detail_line("Project ZIP", "export", "Made with Export, or any ZIP", pick_zip))
+	v.add_child(detail_line("Folder", "folder", "The one with project.godot in it", pick_folder))
+	page("Open a project", home, [], v)
+
+
+func pick_zip() -> void:
+	if Ops.on_device and not Ops.android:
+		var got: Array = await Picker.ask_ios(self, "files", false, ["zip"])
+		if got:
+			unpack(got[0])
+		return
+	var on_chosen := func(good, paths, _i):
+		if good and paths.size():
+			unpack.call_deferred(paths[0])
+	DisplayServer.file_dialog_show(
+		"Choose a project ZIP",
+		"" if Ops.android else OS.get_system_dir(OS.SYSTEM_DIR_DOWNLOADS),
+		"",
+		false,
+		DisplayServer.FILE_DIALOG_MODE_OPEN_FILE,
+		[] if Ops.android else ["*.zip"],
+		on_chosen
+	)
+
+
+func unpack(zip: String) -> void:
+	var over := Loading.over(shell, "Unpacking")
+	await over.seen()
+	var part := [0.0]
+	var thread := Thread.new()
+	thread.start(Archive.unpack.bind(zip, func(p): part[0] = p))
+	while thread.is_alive():
+		over.to(part[0])
+		await get_tree().process_frame
+	var out: Array = thread.wait_to_finish()
+	over.done()
+	if out[1] != "":
+		shell.toast(out[1])
+		return
+	ProjectStore.remember(out[0])
+	shell.open_project(out[0])
 
 
 func pick_folder() -> void:

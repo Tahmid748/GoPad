@@ -160,31 +160,28 @@ func outside(photos := false) -> void:
 ## and answers with copies in GOPAD_PICKED.
 func from_ios(photos: bool) -> void:
 	var ext := TYPES.keys().filter(func(k): return TYPES[k][0] == kind)
-	OS.unset_environment("GOPAD_PICKED")
-	OS.set_environment(
-		"GOPAD_PICK",
-		(
-			"%s|%d|%s"
-			% [
-				"photos" if photos else "pictures" if kind == "Picture" else "files",
-				int(many),
-				",".join(ext)
-			]
-		)
-	)
-	var got := ""
-	while got == "":
-		await get_tree().process_frame
-		if not is_inside_tree():
-			return
-		got = OS.get_environment("GOPAD_PICKED")
-	OS.unset_environment("GOPAD_PICKED")
-	var has_kind := func(p): return p.get_extension().to_lower() in ext
-	var good := Array(got.split("\n", false)).filter(has_kind)
+	var from := "photos" if photos else "pictures" if kind == "Picture" else "files"
+	var good: Array = await ask_ios(self, from, many, ext)
 	if good:
 		bring(good)
-	elif got != "-":
-		shell.toast("GoPad Engine can't use that file here")
+
+
+## Returns copies of the chosen files, or nothing. page must stay on the screen meanwhile.
+static func ask_ios(page: Control, from: String, several: bool, endings: Array) -> Array:
+	OS.unset_environment("GOPAD_PICKED")
+	OS.set_environment("GOPAD_PICK", "%s|%d|%s" % [from, int(several), ",".join(endings)])
+	var got := ""
+	while got == "":
+		await Engine.get_main_loop().process_frame
+		if not is_instance_valid(page) or not page.is_inside_tree():
+			return []
+		got = OS.get_environment("GOPAD_PICKED")
+	OS.unset_environment("GOPAD_PICKED")
+	var is_wanted := func(p): return p.get_extension().to_lower() in endings
+	var good := Array(got.split("\n", false)).filter(is_wanted)
+	if good.is_empty() and got != "-":
+		page.shell.toast("GoPad Engine can't use that file here")
+	return good
 
 
 ## Copies files into the project and waits until Godot can use them.

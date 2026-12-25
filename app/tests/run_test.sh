@@ -57,6 +57,9 @@ run() {
 HOME_ARG="--gopad-home=$(native_path "$COPY/home")"
 SECOND_LOG="" # tests that switch projects carry on in a second Godot
 case " $* " in
+	*" --export "*)
+		set -- "$@" "$HOME_ARG"
+		;;
 	*" --start "*)
 		set -- "$@" --gopad-projects "$HOME_ARG"
 		;;

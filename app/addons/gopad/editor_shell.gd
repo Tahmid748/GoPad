@@ -75,6 +75,7 @@ var busy_files := false
 var empty_label: Label
 var files_ui: PanelContainer = preload("res://addons/gopad/file_system/file_browser.gd").new()
 var choosing := false  # GoPad just started and no project is picked yet.
+const ExportPage := preload("res://addons/gopad/export/export_page.gd")
 const ProjectPage := preload("res://addons/gopad/project_manager/project_settings_page.gd")
 const TouchControls := preload("res://addons/gopad/scene/touch_controls_factory.gd")
 var project_wait := Timer.new()  # Saves the project settings a moment after the last change.
@@ -218,6 +219,8 @@ func take_over() -> void:
 	var finish_start := func():
 		# On an iPad its loading screen stays until now.
 		await get_tree().process_frame
+		# Godot only draws when something changed, and in an empty scene nothing does.
+		queue_redraw()
 		await RenderingServer.frame_post_draw
 		OS.set_environment("GOPAD_READY", "1")
 		if Ops.on_device:
@@ -972,6 +975,10 @@ func fill_tray() -> void:
 	)
 	set_b.size_flags_horizontal = SIZE_EXPAND_FILL
 	set_b.custom_minimum_size.y = 46 * UI.scale
+	var out_b := UI.button(
+		"Export", "export", use_tool.bind("Export", ExportPage.open.bind(self)), "fill"
+	)
+	out_b.custom_minimum_size.y = 46 * UI.scale
 	var turns := UI.row([UI.label("  Game", 15, UI.SUB)])
 	var now := game_turn()
 	for t in [
@@ -983,9 +990,12 @@ func fill_tray() -> void:
 		turn_b.size_flags_horizontal = SIZE_EXPAND_FILL
 		turn_b.tooltip_text = "How a phone is held for this game"
 		turns.add_child(turn_b)
-	tray.add_child(
-		UI.row([UI.row([home, name_l]), UI.row(tabs), g, turns, UI.row([sn, set_b])], true)
+	var rows := [UI.row([home, name_l]), UI.row(tabs), g, turns]
+	# A phone held sideways has no height to spare, and upright no width.
+	rows.append_array(
+		[UI.row([sn]), UI.row([set_b, out_b])] if layout == "tall" else [UI.row([sn, set_b, out_b])]
 	)
+	tray.add_child(UI.row(rows, true))
 	tray.reset_size()
 
 

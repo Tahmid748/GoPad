@@ -7,9 +7,11 @@ The app opens on your projects, with three templates ahead of them: a 3D platfor
 | | Android | iPhone, iPad |
 |---|---|---|
 | Where they are | Under **GoPad Engine** in the Files app. Some phones hide that app | In GoPad Engine's folder in the Files app |
-| Bring in a project | **Bring one in** on the first screen | Put its folder there with the Files app |
+| Bring in a project | **Bring one in** on the first screen, as a ZIP or a folder | **Open a ZIP** on the first screen, or put its folder there with the Files app |
 
-**Removing the app can remove your projects too**, so copy them somewhere else first.
+**Removing the app can remove your projects too**, so save them somewhere else first.
+
+To back up a project or move it to another device, open the drop-down at the top and tap **Export**, then **Project ZIP**. Share it or save it to Files. Godot on a computer opens it as well: the ZIP leaves out GoPad Engine's own folder and Godot's cache.
 
 Each is a normal Godot project with its own copy of GoPad Engine in `addons/gopad`, updated whenever GoPad Engine opens it.
 

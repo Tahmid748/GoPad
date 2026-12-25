@@ -7,6 +7,8 @@ import android.util.Log
 import org.json.JSONObject
 import java.io.File
 import java.util.Calendar
+import java.util.zip.ZipException
+import java.util.zip.ZipFile
 import java.util.zip.ZipInputStream
 
 /** Finding, making, copying and preparing projects. The same rules as platform/ios/gopad_start.mm. */
@@ -162,6 +164,43 @@ object Projects {
 			throw e
 		}
 	}
+
+	/** Unpacks a project's ZIP that was picked with Android's own picker. The same rules as project_archive.gd. */
+	fun unzip(c: Context, link: Uri): File {
+		val called = c.contentResolver.query(link, arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
+		val copy = File(c.cacheDir, "opening.zip") // finding the project needs the list at the end of the file
+		var half: File? = null
+		try {
+			c.contentResolver.openInputStream(link)!!.use { from -> copy.outputStream().use { from.copyTo(it) } }
+			ZipFile(copy).use { zip ->
+				val all = zip.entries().toList().filter { !it.isDirectory }
+				val top = all.map { it.name }.filter { it.substringAfterLast('/') == "project.godot" && "addons/" !in it }.map { it.removeSuffix("project.godot") }.minByOrNull { t -> t.count { it == '/' } }
+					?: throw Refused("There is no Godot project in that ZIP file.")
+				val inside = all.filter { it.name.startsWith(top) }
+				if (inside.any { unsafe(it.name.removePrefix(top)) }) throw Refused(OUTSIDE)
+				val to = free(c, top.trimEnd('/').substringAfterLast('/').ifEmpty { (called ?: "Project").substringBeforeLast('.') })
+				half = File(to.path + ".new").apply { deleteRecursively() }
+				for (e in inside) {
+					val name = e.name.removePrefix(top)
+					if (name.startsWith(".godot/") || name.startsWith(".git/")) continue
+					val file = File(half!!, name)
+					file.parentFile?.mkdirs()
+					zip.getInputStream(e).use { from -> file.outputStream().use { from.copyTo(it) } }
+				}
+				trouble(half!!)?.let { throw Refused(it) }
+				check(half!!.renameTo(to))
+				return to
+			}
+		} catch (e: ZipException) { // Android itself also refuses paths that lead outside
+			throw Refused(if (e.message?.contains("Invalid zip entry path") == true) OUTSIDE else "That isn't a ZIP file, or it is damaged.")
+		} finally {
+			half?.deleteRecursively() // already renamed when all went well
+			copy.delete()
+		}
+	}
+
+	private const val OUTSIDE = "That ZIP file would put files outside the project, so it wasn't opened."
+	private fun unsafe(name: String) = name.startsWith("/") || "\\" in name || ":" in name || ".." in name.split("/")
 
 	class Refused(why: String) : Exception(why)
 	private class Child(val id: String, val name: String, val folder: Boolean)

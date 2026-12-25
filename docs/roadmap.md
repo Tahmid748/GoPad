@@ -9,10 +9,9 @@ What is planned, in rough order. There are no dates. Ideas and votes are welcome
 
 ## Next
 
-- Export a finished game from the app
+- Export a finished game from the app: web, Windows, Linux, Mac, Android and iOS
 - Change the level while the game runs
 - Pause at a breakpoint and step through code
-- Import and export projects as ZIP files
 
 ## Later
 

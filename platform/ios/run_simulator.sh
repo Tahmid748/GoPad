@@ -16,6 +16,20 @@ for kind in "iPad Pro 11" "iPhone 17 Pro ("; do
 	xcrun simctl io "$id" screenshot --type=png "shots/$name-projects.png" # your projects
 	xcrun simctl terminate "$id" org.gopad.editor
 	sleep 2
+	docs="$(xcrun simctl get_app_container "$id" org.gopad.editor data)/Documents"
+	(cd "$docs" && zip -qr zipped.zip Island -x '*/.godot/*') # a project ZIP opens as a second project
+	xcrun simctl launch "$id" org.gopad.editor --gopad-zip zipped.zip
+	sleep 15
+	xcrun simctl io "$id" screenshot --type=png "shots/$name-zip.png"
+	if diff -r "$docs/Island/scripts" "$docs/Island 2/scripts"; then
+		echo "Opened a project ZIP"
+	else
+		echo "::error::$name: the project ZIP didn't open"
+		bad=1
+	fi
+	xcrun simctl terminate "$id" org.gopad.editor
+	sleep 2
+	rm -rf "$docs/Island 2" "$docs/zipped.zip"
 	xcrun simctl launch "$id" org.gopad.editor --gopad-kinds
 	sleep 7
 	xcrun simctl io "$id" screenshot --type=png "shots/$name-new.png"

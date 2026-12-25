@@ -51,7 +51,7 @@ GoPad Engine is free to build and sideload. A paid App Store version is planned 
 
 ## Known limitations
 
-- Exporting a finished game isn't possible in the app yet. Copy the project to a computer and export it from Godot.
+- Exporting a finished game isn't possible in the app yet. Send the project to a computer with **Export > Project ZIP** and export it from Godot.
 - Levels can't be changed while the game runs, and breakpoints don't work yet.
 - C# isn't supported. Use blocks or GDScript.
 - On iPhone and iPad, changing project closes the app. Tap its icon to open the other project.

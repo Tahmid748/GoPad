@@ -30,6 +30,7 @@ import kotlin.concurrent.thread
 /** The first thing GoPad shows: your projects. */
 class StartActivity : Activity() {
 	private val pick = 7
+	private val pickZip = 8
 	private lateinit var top: FrameLayout
 	private lateinit var grid: GridView
 	private var list = listOf<File>()
@@ -193,13 +194,20 @@ class StartActivity : Activity() {
 		busy("Copying", { Projects.duplicate(this, d, name) }) { _, to -> look(); if (to != null) then(to) else full("Couldn't copy it") }
 
 	// A project from somewhere else on this device: GoPad works on its own copy.
-	private fun bring() = try { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), pick) } catch (e: android.content.ActivityNotFoundException) { say("Couldn't open the picker", "This device has no app to pick a folder with.") }
+	private fun bring() {
+		dialog("Bring a project in").setItems(arrayOf("A project ZIP", "A project's folder")) { _, i ->
+			val zip = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*") // some apps give a ZIP another type
+			try {
+				if (i == 0) startActivityForResult(zip, pickZip) else startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), pick)
+			} catch (e: android.content.ActivityNotFoundException) { say("Couldn't open the picker", "This device has no app to pick files with.") }
+		}.setNegativeButton("Cancel", null).show()
+	}
 	override fun onActivityResult(asked: Int, how: Int, data: Intent?) {
 		super.onActivityResult(asked, how, data)
 		val link = data?.data
-		if (asked != pick || how != RESULT_OK || link == null) return
+		if ((asked != pick && asked != pickZip) || how != RESULT_OK || link == null) return
 		var why: String? = null
-		busy("Copying the project", { try { Projects.bring(this, link) } catch (e: Projects.Refused) { why = e.message; null } }) { _, d ->
+		busy(if (asked == pick) "Copying the project" else "Unpacking", { try { if (asked == pick) Projects.bring(this, link) else Projects.unzip(this, link) } catch (e: Projects.Refused) { why = e.message; null } }) { _, d ->
 			look()
 			if (d != null) open(d) else if (why != null) say("GoPad Engine can't open this project", why!!) else full("Couldn't copy it")
 		}

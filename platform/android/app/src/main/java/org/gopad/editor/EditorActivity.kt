@@ -15,6 +15,7 @@ import android.util.Log
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.Toast
+import androidx.core.content.FileProvider
 import org.godotengine.godot.GodotActivity
 import java.io.File
 import kotlin.concurrent.thread
@@ -25,6 +26,7 @@ class EditorActivity : GodotActivity() {
 		private const val PROJECT = "project"
 		private var used = false // this program has had its one Godot
 		private const val FILE_PICKER = 1000 // the number Godot's own FilePicker uses
+		private const val SAVE = 1001
 
 		fun open(from: Context, project: File) = Intent(from, EditorActivity::class.java).putExtra(PROJECT, project.path)
 			.putExtra(EXTRA_COMMAND_LINE_PARAMS, arrayOf("--editor", "--path", project.path, "--fullscreen", "--edge_to_edge",
@@ -85,6 +87,10 @@ class EditorActivity : GodotActivity() {
 			leave()
 			return
 		}
+		Os.getenv("GOPAD_SHARE")?.let {
+			Os.unsetenv("GOPAD_SHARE")
+			send(it.substringBefore('|'), File(it.substringAfter('|')))
+		}
 		over?.let {
 			if (running) {
 				waited++
@@ -99,6 +105,45 @@ class EditorActivity : GodotActivity() {
 		clock.postDelayed(::watch, 250)
 	}
 
+	// GoPad asks with GOPAD_SHARE (see file_share.gd): action|file
+	private var saving: File? = null
+	private fun shared(how: String) = Os.setenv("GOPAD_SHARED", how, true)
+	private fun send(action: String, file: File) {
+		val type = if (file.extension == "zip") "application/zip" else "application/octet-stream"
+		try {
+			if (action == "save") {
+				saving = file
+				@Suppress("DEPRECATION")
+				startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(type).putExtra(Intent.EXTRA_TITLE, file.name), SAVE)
+				return
+			}
+			val link = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
+			val give = Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, link).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+			give.clipData = ClipData.newRawUri("", link)
+			startActivity(Intent.createChooser(give, null))
+			shared("done")
+		} catch (e: Exception) {
+			Log.e("GoPad", "Couldn't $action $file", e)
+			shared("failed")
+		}
+	}
+
+	private fun save(to: Uri?) {
+		val file = saving
+		saving = null
+		if (to == null || file == null) { shared("cancelled"); return }
+		thread {
+			try {
+				contentResolver.openOutputStream(to)!!.use { out -> file.inputStream().use { it.copyTo(out) } }
+				shared("done")
+			} catch (e: Exception) {
+				Log.e("GoPad", "Couldn't save $file", e)
+				try { android.provider.DocumentsContract.deleteDocument(contentResolver, to) } catch (e: Exception) { } // half a file
+				shared("failed")
+			}
+		}
+	}
+
 	override fun onDestroy() {
 		clock.removeCallbacksAndMessages(null)
 		super.onDestroy()
@@ -106,6 +151,7 @@ class EditorActivity : GodotActivity() {
 
 	// Android's picker gives links that only this app can read, without a file name. GoPad wants real files, so copy them first.
 	override fun onActivityResult(asked: Int, how: Int, data: Intent?) {
+		if (asked == SAVE) { save(if (how == Activity.RESULT_OK) data?.data else null); return }
 		if (asked != FILE_PICKER || how != Activity.RESULT_OK || data == null) { super.onActivityResult(asked, how, data); return }
 		val links = data.clipData?.let { c -> (0 until c.itemCount).mapNotNull { c.getItemAt(it).uri } } ?: listOfNotNull(data.data)
 		thread {

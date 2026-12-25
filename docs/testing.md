@@ -48,7 +48,7 @@ The last line says `DONE fails=0` if everything passed. `--files` runs `test_fil
 | Area | Tests |
 |---|---|
 | The whole interface | none: leave the test out to run `test_gopad.gd` |
-| Projects and templates | `--start` `--projects` `--templates` `--restart` `--loading` |
+| Projects and templates | `--start` `--projects` `--templates` `--restart` `--loading` `--export` |
 | Files, nodes and settings | `--files` `--settings` `--settings_all` |
 | Blocks and code | `--blocks` `--scripts` `--coding` `--predict` |
 | Modeling and painting | `--model` `--make` `--paint` `--paint2` `--collide` |

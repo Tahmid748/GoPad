@@ -15,6 +15,8 @@
 #import <QuartzCore/QuartzCore.h>
 #import <TargetConditionals.h>
 
+#include "thirdparty/minizip/unzip.h"
+
 #include <cstdlib>
 #include <cstring>
 
@@ -178,6 +180,92 @@ static NSString *copy_project(NSString *p_dir, NSString *p_name) {
 	}
 	[files() removeItemAtPath:[to stringByAppendingPathComponent:@".godot"] error:nil]; // Godot makes it again
 	set_name(to, p_name);
+	return to;
+}
+
+static BOOL is_unsafe(NSString *p_name) {
+	return [p_name hasPrefix:@"/"] || [p_name containsString:@"\\"] || [p_name containsString:@":"] || [[p_name componentsSeparatedByString:@"/"] containsObject:@".."];
+}
+
+static NSString *entry_name(unzFile p_zip) {
+	char name[4096];
+	if (unzGetCurrentFileInfo64(p_zip, nullptr, name, sizeof(name) - 1, nullptr, 0, nullptr, 0) != UNZ_OK) {
+		return nil;
+	}
+	name[sizeof(name) - 1] = 0;
+	return [NSString stringWithUTF8String:name];
+}
+
+static BOOL write_entry(unzFile p_zip, NSString *p_to) {
+	[files() createDirectoryAtPath:[p_to stringByDeletingLastPathComponent] withIntermediateDirectories:YES attributes:nil error:nil];
+	FILE *out = fopen([p_to fileSystemRepresentation], "wb");
+	if (!out || unzOpenCurrentFile(p_zip) != UNZ_OK) {
+		if (out) {
+			fclose(out);
+		}
+		return NO;
+	}
+	NSMutableData *room = [NSMutableData dataWithLength:1 << 16];
+	int got = 0;
+	BOOL good = YES;
+	while (good && (got = unzReadCurrentFile(p_zip, room.mutableBytes, (unsigned)room.length)) > 0) {
+		good = fwrite(room.bytes, 1, (size_t)got, out) == (size_t)got;
+	}
+	good = unzCloseCurrentFile(p_zip) == UNZ_OK && got == 0 && good; // closing also checks that it is undamaged
+	return fclose(out) == 0 && good;
+}
+
+// Unpacks a project's ZIP into a new project, by the same rules as project_archive.gd.
+// Returns its folder, or an NSError with words to show.
+static id unzip_project(NSString *p_zip) {
+	NSError * (^refuse)(NSString *) = ^(NSString *why) { return [NSError errorWithDomain:@"GoPad" code:1 userInfo:@{ NSLocalizedDescriptionKey : why }]; };
+	unzFile zip = unzOpen64([p_zip fileSystemRepresentation]);
+	if (!zip) {
+		return refuse(@"That isn't a ZIP file, or it is damaged.");
+	}
+	NSString *top = nil;
+	for (int at = unzGoToFirstFile(zip); at == UNZ_OK; at = unzGoToNextFile(zip)) {
+		NSString *name = entry_name(zip);
+		if ([[name lastPathComponent] isEqualToString:@"project.godot"] && ![name containsString:@"addons/"] && ![name hasSuffix:@"/"]) {
+			NSString *folder = [name substringToIndex:name.length - 13];
+			if (!top || [folder componentsSeparatedByString:@"/"].count < [top componentsSeparatedByString:@"/"].count) {
+				top = folder;
+			}
+		}
+	}
+	if (!top) {
+		unzClose(zip);
+		return refuse(@"There is no Godot project in that ZIP file.");
+	}
+	NSString *to = free_folder(top.length > 0 ? [top lastPathComponent] : [[p_zip lastPathComponent] stringByDeletingPathExtension]);
+	NSString *half = [to stringByAppendingString:@".new"];
+	[files() removeItemAtPath:half error:nil];
+	NSString *why = nil;
+	for (int at = unzGoToFirstFile(zip); at == UNZ_OK && !why; at = unzGoToNextFile(zip)) {
+		NSString *name = entry_name(zip);
+		if (!name) {
+			why = @"That ZIP file is damaged.";
+			break;
+		}
+		if (![name hasPrefix:top] || [name hasSuffix:@"/"]) {
+			continue;
+		}
+		name = [name substringFromIndex:top.length];
+		if (is_unsafe(name)) {
+			why = @"That ZIP file would put files outside the project, so it wasn't opened.";
+		} else if (![name hasPrefix:@".godot/"] && ![name hasPrefix:@".git/"] && !write_entry(zip, [half stringByAppendingPathComponent:name])) {
+			why = @"It couldn't be unpacked. The ZIP file may be damaged, or this device may be full.";
+		}
+	}
+	unzClose(zip);
+	why = why ?: trouble(half);
+	if (!why && ![files() moveItemAtPath:half toPath:to error:nil]) {
+		why = @"It couldn't be unpacked.";
+	}
+	if (why) {
+		[files() removeItemAtPath:half error:nil];
+		return refuse(why);
+	}
 	return to;
 }
 
@@ -503,6 +591,7 @@ static UIImage *kind_picture(int p_i) {
 @property(strong, nonatomic) UICollectionView *grid;
 @property(strong, nonatomic) UILabel *heading;
 @property(strong, nonatomic) UIImageView *logo;
+@property(strong, nonatomic) UIButton *zip;
 @property(strong, nonatomic) NSArray<NSString *> *list;
 @property(assign, nonatomic) BOOL started;
 @property(assign, nonatomic) int waited;
@@ -525,6 +614,14 @@ static UIImage *kind_picture(int p_i) {
 	self.logo.layer.cornerCurve = kCACornerCurveContinuous;
 	self.logo.clipsToBounds = YES;
 	[self.view addSubview:self.logo];
+	self.zip = [UIButton buttonWithType:UIButtonTypeSystem];
+	[self.zip setTitle:@"Open a ZIP" forState:UIControlStateNormal];
+	self.zip.titleLabel.font = [UIFont systemFontOfSize:16 weight:UIFontWeightSemibold];
+	self.zip.tintColor = INK;
+	self.zip.backgroundColor = FIELD;
+	self.zip.layer.cornerRadius = 3;
+	[self.zip addTarget:self action:@selector(pick_zip) forControlEvents:UIControlEventTouchUpInside];
+	[self.view addSubview:self.zip];
 	[UIView appearanceWhenContainedInInstancesOfClasses:@[ UIAlertController.class ]].tintColor = ACCENT;
 	UICollectionViewFlowLayout *flow = [[UICollectionViewFlowLayout alloc] init];
 	flow.minimumInteritemSpacing = 14;
@@ -563,6 +660,11 @@ static UIImage *kind_picture(int p_i) {
 	if ([args containsObject:@"--gopad-kinds"]) { // only for a picture of that page
 		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 2 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{ [self make]; });
 	}
+	at = [args indexOfObject:@"--gopad-zip"]; // only for tests
+	if (at != NSNotFound && at + 1 < args.count) {
+		NSString *zip = [docs() stringByAppendingPathComponent:args[at + 1]];
+		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), dispatch_get_main_queue(), ^{ [self unzip:zip]; });
+	}
 	if (want.length > 0) {
 		NSString *path = [docs() stringByAppendingPathComponent:[want lastPathComponent]];
 		if ([files() fileExistsAtPath:project_file(path)] && !trouble(path)) {
@@ -585,7 +687,8 @@ static UIImage *kind_picture(int p_i) {
 	CGFloat w = self.view.bounds.size.width, h = self.view.bounds.size.height;
 	CGFloat side = w < 500 ? 16 : 28;
 	self.logo.frame = CGRectMake(safe.left + side, safe.top + 19, 44, 44);
-	self.heading.frame = CGRectMake(safe.left + side + 56, safe.top + 20, w - safe.left - safe.right - side * 2 - 56, 42);
+	self.heading.frame = CGRectMake(safe.left + side + 56, safe.top + 20, w - safe.left - safe.right - side * 2 - 56 - 132, 42);
+	self.zip.frame = CGRectMake(w - safe.right - side - 120, safe.top + 17, 120, 48);
 	CGFloat top = CGRectGetMaxY(self.heading.frame) + 14;
 	self.grid.frame = CGRectMake(0, top, w, h - top);
 	self.grid.contentInset = UIEdgeInsetsMake(4, safe.left + side, safe.bottom + 24, safe.right + side);
@@ -724,6 +827,24 @@ static UIImage *kind_picture(int p_i) {
 	[self presentViewController:c animated:YES completion:nil];
 }
 
+- (void)pick_zip {
+	UIDocumentPickerViewController *page = [[UIDocumentPickerViewController alloc] initForOpeningContentTypes:@[ UTTypeZIP ] asCopy:YES];
+	page.delegate = self;
+	[self presentViewController:page animated:YES completion:nil];
+}
+
+- (void)unzip:(NSString *)p_zip {
+	__weak GoPadRoot *me = self;
+	[self busy:@"Unpacking" work:^id { return unzip_project(p_zip); } then:^(id got) {
+		[me look];
+		if ([got isKindOfClass:NSError.class]) {
+			[me say:@"GoPad Engine can't open this project" more:[got localizedDescription]];
+		} else {
+			[me open:got];
+		}
+	}];
+}
+
 - (void)drop:(NSString *)p_path {
 	UIAlertController *c = [UIAlertController alertControllerWithTitle:[NSString stringWithFormat:@"Delete %@?", name_of(p_path)] message:@"The whole project goes, with everything in it. You can't get it back." preferredStyle:UIAlertControllerStyleAlert];
 	__weak GoPadRoot *me = self;
@@ -815,6 +936,7 @@ static UIImage *kind_picture(int p_i) {
 	[godot didMoveToParentViewController:self];
 	[self.grid removeFromSuperview];
 	[self.heading removeFromSuperview];
+	[self.zip removeFromSuperview];
 	dispatch_async(dispatch_get_main_queue(), ^{
 		if (UIApplication.sharedApplication.applicationState == UIApplicationStateActive) {
 			gopad_focus(); // iOS said so before Godot was there to hear it
@@ -946,6 +1068,12 @@ static void picked(NSArray *p_paths) { // "-" is nothing chosen; "?" is somethin
 }
 
 - (void)documentPicker:(UIDocumentPickerViewController *)p_page didPickDocumentsAtURLs:(NSArray<NSURL *> *)p_urls {
+	if (!self.started) { // Open a ZIP, on the first screen
+		if (p_urls.count > 0) {
+			[self unzip:p_urls[0].path];
+		}
+		return;
+	}
 	NSMutableArray<NSString *> *paths = [NSMutableArray array];
 	for (NSURL *url in p_urls) {
 		NSString *copy = keep_copy(url, pick_folder(), url.lastPathComponent);
@@ -964,7 +1092,31 @@ static void picked(NSArray *p_paths) { // "-" is nothing chosen; "?" is somethin
 	picked(nil);
 }
 
+// GoPad asks with GOPAD_SHARE (see file_share.gd): action|file. Apple's page both shares and saves.
+- (void)share:(NSString *)p_wish {
+	NSRange bar = [p_wish rangeOfString:@"|"];
+	NSString *path = bar.location == NSNotFound ? @"" : [p_wish substringFromIndex:NSMaxRange(bar)];
+	if (![files() fileExistsAtPath:path]) {
+		setenv("GOPAD_SHARED", "failed", 1);
+		return;
+	}
+	UIActivityViewController *page = [[UIActivityViewController alloc] initWithActivityItems:@[ [NSURL fileURLWithPath:path] ] applicationActivities:nil];
+	page.completionWithItemsHandler = ^(UIActivityType type, BOOL done, NSArray *items, NSError *error) {
+		setenv("GOPAD_SHARED", error ? "failed" : done ? "done" : "cancelled", 1);
+	};
+	page.popoverPresentationController.sourceView = self.view; // an iPad needs to know where to put it
+	page.popoverPresentationController.sourceRect = CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1);
+	page.popoverPresentationController.permittedArrowDirections = 0;
+	[self presentViewController:page animated:YES completion:nil];
+}
+
 - (void)watch:(NSTimer *)p_timer {
+	const char *send = getenv("GOPAD_SHARE");
+	if (send && *send) {
+		NSString *text = [NSString stringWithUTF8String:send];
+		unsetenv("GOPAD_SHARE");
+		[self share:text];
+	}
 	const char *wish = getenv("GOPAD_PICK");
 	if (wish && *wish) {
 		NSString *text = [NSString stringWithUTF8String:wish];
