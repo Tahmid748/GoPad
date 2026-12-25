@@ -1,199 +1,309 @@
-"""Draws the pictures and makes the sounds of the 2D and 3D templates: python art/pictures.py <Chrome or another Chromium>. Needs Pillow."""
+"""Draws the pictures of the 2D template, apart from the alligator.
+
+Usage: python art/pictures.py <path to Chrome or another Chromium>
+
+Each picture is an SVG that the browser turns into a PNG in app/objects/pictures. Needs Pillow.
+"""
 
 import math
-import os
 import random
-import struct
 import subprocess
 import sys
 import tempfile
-import wave
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 from PIL import Image
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "..", "app", "objects", "pictures")
-SOUND = os.path.join(HERE, "..", "app", "objects", "sounds")
-os.makedirs(OUT, exist_ok=True)
-os.makedirs(SOUND, exist_ok=True)
-G, GD, GL, D, DD = "#74b84a", "#5a9a3a", "#93d163", "#9a6b45", "#7f5536"
+OUT = Path(__file__).resolve().parent.parent / "app" / "objects" / "pictures"
+TILE = 64
+
+GRADIENTS = {
+    "grass": ("#a8dd62", "#5fab45"),
+    "soil": ("#a9744d", "#94613f"),
+    "deep": ("#94613f", "#94613f"),
+    "leaf": ("#a4d962", "#357f4c"),
+    "leaf_back": ("#5fae55", "#2b6e47"),
+    "bark": ("#a8744a", "#6b4329"),
+    "plank": ("#e2b57c", "#c08a52"),
+    "stone": ("#c9cad6", "#8d8fa3"),
+    "gold": ("#ffdc66", "#f0a52a"),
+    "slime": ("#cda6ff", "#7a4bcb"),
+    "purple": ("#9c8cf0", "#6450c4"),
+    "metal": ("#e6e9f2", "#9aa1b5"),
+    "far": ("#a9cdea", "#cfe9f3"),
+    "middle": ("#7fbfb4", "#b5dfd0"),
+    "near": ("#5fae7a", "#93cf97"),
+}
+DEFS = "".join(
+    f'<linearGradient id="{name}" x1="0" y1="0" x2="0" y2="1">'
+    f'<stop offset="0" stop-color="{top}"/><stop offset="1" stop-color="{bottom}"/></linearGradient>'
+    for name, (top, bottom) in GRADIENTS.items()
+)
 
 
-def dirt(x, seed, n=5):
-    r = random.Random(seed)
-    return "".join(
-        f'<rect x="{x + r.randint(6, 48)}" y="{r.randint(22, 52)}" width="{r.choice([7, 10])}" height="6" rx="3" fill="{DD}"/>'
-        for _ in range(n)
-    )
+def group(x, y, art):
+    return f'<g transform="translate({x} {y})">{art}</g>'
 
 
-def tile(i, x):
-    o = f'<rect x="{x}" width="64" height="64" fill="{D}"/>' + dirt(x, i)
-    if i < 3:  # grass on top
-        o += (
-            f'<rect x="{x}" width="64" height="20" fill="{G}"/><rect x="{x}" width="64" height="7" fill="{GL}"/>'
-            + "".join(f'<path d="M{x + k * 16} 19h16l-8 9z" fill="{G}"/>' for k in range(4))
-        )
-    if i in (0, 3):
-        o += f'<rect x="{x}" y="{28 if i == 0 else 0}" width="5" height="64" fill="{DD}"/>'
-    if i in (2, 5):
-        o += f'<rect x="{x + 59}" y="{28 if i == 2 else 0}" width="5" height="64" fill="{DD}"/>'
-    return o
-
-
-tiles = "".join(tile(i, i * 64) for i in range(6))
-tiles += '<g transform="translate(384 0)"><rect width="64" height="64" fill="#a9a49c"/><path d="M0 32H64M32 0V32M16 32V64M48 32V64" stroke="#8b867e" stroke-width="4"/><rect width="64" height="5" fill="#c4bfb6"/></g>'
-tiles += '<g transform="translate(448 0)"><rect width="64" height="22" rx="6" fill="#c98d4e"/><rect width="64" height="7" rx="3" fill="#e0ab6c"/><path d="M21 8V22M43 8V22" stroke="#a06a35" stroke-width="3"/></g>'
-
-
-def coin(i, x):
-    w = [26, 21, 11, 4, 11, 21][i]
-    return f'<g transform="translate({x + 32} 32)"><ellipse rx="{w}" ry="26" fill="#e39a1c"/><ellipse rx="{max(w - 5, 2)}" ry="21" fill="#ffc93c"/><ellipse cx="{-w * 0.3:.1f}" cy="-7" rx="{w * 0.16:.1f}" ry="7" fill="#fff0b0"/></g>'
-
-
-def slime(i, x):
-    h = [34, 38, 42, 38][i]
-    w = [36, 34, 31, 34][i]
-    y = 60 - h
-    return f'<g transform="translate({x + 40} 0)"><path d="M{-w} 60C{-w} {y + 4} {-w * 0.55:.0f} {y} 0 {y}S{w} {y + 4} {w} 60Q{w} 63 {w - 4} 63H{-w + 4}Q{-w} 63 {-w} 60Z" fill="#a56bd6"/><ellipse cx="-10" cy="{y + 9}" rx="9" ry="4" fill="#c79bee"/><rect x="4" y="{y + 14}" width="7" height="11" rx="3" fill="#24182e"/><rect x="19" y="{y + 14}" width="7" height="11" rx="3" fill="#24182e"/></g>'
-
-
-def hills(color, light, seed, w, h, low, high):
+def pebbles(seed, top):
     r = random.Random(seed)
     out = ""
-    x = -200
-    while x < w + 200:
-        a = r.randint(low, high)
-        b = r.randint(170, 300)
-        out += "".join(
-            f'<ellipse cx="{x + k}" cy="{h}" rx="{b}" ry="{a}" fill="{color}"/>' for k in (-w, 0, w)
-        )
-        x += b
+    for _ in range(3):
+        x, y, w = r.randint(9, 44), r.randint(top, 50), r.randint(8, 15)
+        color = r.choice(["#7d5038", "#b98459", "#85563b"])
+        out += f'<rect x="{x}" y="{y}" width="{w}" height="{w * 0.6:.0f}" rx="{w * 0.3:.0f}" fill="{color}"/>'
     return out
 
 
-P = {
-    "tiles_2d": (512, 64, tiles),
-    "coin_2d": (384, 64, "".join(coin(i, i * 64) for i in range(6))),
-    "slime_2d": (320, 64, "".join(slime(i, i * 80) for i in range(4))),
-    "tree_2d": (
-        180,
-        230,
-        '<path d="M80 226L84 120H98L102 226Z" fill="#8a5a35"/><path d="M90 160L122 128" stroke="#8a5a35" stroke-width="9"/><circle cx="58" cy="104" r="46" fill="#4f9c4b"/><circle cx="122" cy="100" r="48" fill="#4f9c4b"/><circle cx="90" cy="62" r="56" fill="#5aab54"/><circle cx="74" cy="46" r="24" fill="#73c269"/>',
-    ),
-    "bush_2d": (
-        130,
-        60,
-        '<circle cx="32" cy="38" r="28" fill="#4f9c4b"/><circle cx="96" cy="38" r="28" fill="#4f9c4b"/><circle cx="64" cy="30" r="29" fill="#5aab54"/><circle cx="55" cy="20" r="10" fill="#73c269"/><rect y="59" width="130" height="1" fill="none"/><circle cx="84" cy="30" r="5" fill="#ff7d6b"/><circle cx="38" cy="36" r="5" fill="#ff7d6b"/>',
-    ),
-    "flower_2d": (
-        40,
-        50,
-        '<path d="M20 50V22" stroke="#4f9c4b" stroke-width="4"/><path d="M20 42q-12 0-13-10q12 0 13 10" fill="#5aab54"/>'
-        + "".join(
-            f'<circle cx="{20 + 9 * math.cos(a * 1.2566):.1f}" cy="{14 + 9 * math.sin(a * 1.2566):.1f}" r="6.500" fill="#fff"/>'
-            for a in range(5)
+def ground(column, seed, surface):
+    """One tile of soil. column is 0 for the left edge, 1 for the middle and 2 for the right edge."""
+    out = f'<rect width="64" height="64" fill="url(#{"soil" if surface else "deep"})"/>'
+    out += pebbles(seed, 30 if surface else 6)
+    if column != 1:
+        x = 0 if column == 0 else 56
+        out += f'<rect x="{x}" width="8" height="64" fill="#6b4a45" opacity=".55"/>'
+    if surface:
+        drops = [27, 21, 30, 23]
+        edge = "".join(
+            f"Q{64 - k * 16 - 8} {drop + 8} {64 - k * 16 - 16} 19" for k, drop in enumerate(drops)
         )
-        + '<circle cx="20" cy="14" r="6" fill="#ffc93c"/>',
-    ),
-    "sign_2d": (
-        230,
-        170,
-        '<rect x="106" y="90" width="18" height="80" fill="#8a5a35"/><rect x="4" y="4" width="222" height="112" rx="14" fill="#a8713f"/><rect x="11" y="11" width="208" height="98" rx="9" fill="#e6bd86"/>',
-    ),
-    "flag_2d": (
-        110,
-        190,
-        '<rect x="14" y="6" width="9" height="184" rx="4" fill="#e9edf8"/><circle cx="18.500" cy="8" r="8" fill="#ffc93c"/><path d="M23 18H104L84 45L104 72H23Z" fill="#b9f04c"/><path d="M23 62H96L104 72H23Z" fill="#6f9d1c"/><rect y="180" width="38" height="10" rx="5" fill="#8b867e"/>',
-    ),
-    "platform_2d": (
-        192,
-        40,
-        '<rect width="192" height="32" rx="12" fill="#3f5be0"/><rect width="192" height="12" rx="6" fill="#7f95ff"/><circle cx="24" cy="20" r="5" fill="#b9f04c"/><circle cx="168" cy="20" r="5" fill="#b9f04c"/>',
-    ),
-    "spring_2d": (
-        72,
-        44,
-        '<path d="M14 40L58 32L14 24L58 16" fill="none" stroke="#8b867e" stroke-width="6" stroke-linejoin="round"/><rect y="4" width="72" height="13" rx="6" fill="#b9f04c"/><rect x="4" y="36" width="64" height="8" rx="4" fill="#5c6070"/>',
-    ),
-    "spikes_2d": (
-        128,
-        36,
-        "".join(
-            f'<path d="M{k * 32} 36L{k * 32 + 16} 2L{k * 32 + 32} 36Z" fill="#c9ced9"/><path d="M{k * 32 + 16} 2L{k * 32 + 32} 36H{k * 32 + 18}Z" fill="#8f97a8"/>'
-            for k in range(4)
-        ),
-    ),
-    "cloud_2d": (
-        260,
-        110,
-        '<g fill="#fff"><circle cx="66" cy="70" r="38"/><circle cx="122" cy="50" r="48"/><circle cx="188" cy="70" r="38"/><rect x="40" y="72" width="178" height="36" rx="18"/></g>',
-    ),
-    "hills_far_2d": (1600, 460, hills("#a5d8e2", "", 4, 1600, 460, 220, 400)),
-    "hills_near_2d": (1600, 340, hills("#86c9a8", "", 9, 1600, 340, 130, 290)),
-}
-with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as t:
-    for name, (w, h, art) in P.items():
-        page = os.path.join(t, name + ".html")
-        png = os.path.join(t, name + ".png")
-        open(page, "w").write(
-            f'<body style="margin:0;background:transparent"><svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" style="display:block">{art}</svg>'
-        )
-        subprocess.run(
-            [
-                sys.argv[1],
-                "--headless",
-                "--disable-gpu",
-                f"--user-data-dir={t}/me",
-                f"--window-size={max(w, 600)},{max(h, 500)}",
-                "--default-background-color=00000000",
-                f"--screenshot={png}",
-                "file:///" + page.replace("\\", "/"),
-            ],
-            capture_output=True,
-            timeout=60,
-        )
-        Image.open(png).convert("RGBA").crop((0, 0, w, h)).save(
-            os.path.join(OUT, name + ".png"), optimize=True
-        )
-
-# ---- Sounds ----
-RATE = 22050
+        out += f'<path d="M0 4H64V25{edge}V25Z" fill="#5b3c30" opacity=".35"/>'
+        out += f'<path d="M0 0H64V19{edge}Z" fill="url(#grass)"/>'
+        out += '<rect width="64" height="4" fill="#c4ee83"/>'
+    return out
 
 
-def sound(name, notes, loud=0.35):  # [(start, length, from Hz, to Hz, kind)]
-    n = int(RATE * max(a + b for a, b, *_ in notes)) + 200
-    out = [0.0] * n
-    for at, long, lo, hi, kind in notes:
-        turn = 0.0
-        for i in range(int(RATE * long)):
-            p = i / (RATE * long)
-            turn += (lo + (hi - lo) * p) / RATE
-            s = math.sin(turn * math.tau)
-            if kind == "bell":
-                s = s * 0.7 + math.sin(turn * math.tau * 2) * 0.3
-            if kind == "soft":
-                s = s * 0.8 + (1 if s > 0 else -1) * 0.08
-            out[int(at * RATE) + i] += s * min(p * 40, 1) * (1 - p) ** 1.8
-    with wave.open(os.path.join(SOUND, name + ".wav"), "wb") as f:
-        f.setnchannels(1)
-        f.setsampwidth(2)
-        f.setframerate(RATE)
-        f.writeframes(
-            b"".join(struct.pack("<h", int(max(-1, min(1, x * loud)) * 32767)) for x in out)
-        )
-
-
-sound("coin", [(0, 0.09, 988, 988, "bell"), (0.07, 0.32, 1319, 1319, "bell")])
-sound("jump", [(0, 0.2, 300, 640, "soft")])
-sound("bounce", [(0, 0.35, 220, 900, "soft")])
-sound("oops", [(0, 0.4, 420, 130, "soft")])
-sound("hello", [(0, 0.1, 660, 700, "soft"), (0.12, 0.16, 880, 990, "soft")])
-sound("click", [(0, 0.12, 520, 380, "soft")])
-sound(
-    "win",
-    [
-        (i * 0.13, 0.5 if i == 4 else 0.25, f, f, "bell")
-        for i, f in enumerate([523, 659, 784, 1047, 1319])
-    ],
+BRICKS = (
+    '<rect width="64" height="64" fill="#777a90"/>'
+    + "".join(
+        f'<rect x="{x}" y="{y}" width="{w}" height="28" rx="5" fill="url(#stone)"/>'
+        for x, y, w in ((2, 2, 28), (34, 2, 28), (2, 34, 12), (18, 34, 28), (50, 34, 12))
+    )
+    + '<path d="M5 5H27M37 5H59M21 37H43" stroke="#e4e5ee" stroke-width="3" stroke-linecap="round"/>'
 )
+LEDGE = (
+    '<rect y="4" width="64" height="18" fill="#7a4f33"/>'
+    + "".join(f'<rect x="{x}" width="30" height="19" rx="4" fill="url(#plank)"/>' for x in (1, 33))
+    + '<path d="M5 3H27M37 3H59" stroke="#f3d3a4" stroke-width="2.500" stroke-linecap="round"/>'
+    + '<circle cx="8" cy="11" r="1.800" fill="#7a4f33"/><circle cx="56" cy="11" r="1.800" fill="#7a4f33"/>'
+)
+
+
+def tiles():
+    top = [ground(i % 3, i, i < 3) for i in range(6)] + [BRICKS, LEDGE]
+    deep = [ground(1, 20 + i, False) for i in range(4)]
+    row = "".join(group(i * TILE, 0, art) for i, art in enumerate(top))
+    return row + "".join(group(i * TILE, TILE, art) for i, art in enumerate(deep))
+
+
+def coin(frame):
+    w = [27, 22, 12, 5, 12, 22][frame]
+    k = w / 27
+    cube = "".join(
+        f'<path d="{path}" fill="{color}"/>'
+        for path, color in (
+            ("M0 -14L12 -7L0 0L-12 -7Z", "#fff3c0"),
+            ("M-12 -7L0 0V14L-12 7Z", "#e8961c"),
+            ("M12 -7L0 0V14L12 7Z", "#ffcf4a"),
+        )
+    )
+    return group(
+        32,
+        32,
+        f'<g transform="scale({k:.3f} 1)"><circle r="27" fill="#d98514"/>'
+        f'<circle r="25" cy="-1" fill="url(#gold)"/><circle r="20" fill="#f3ae2f"/>{cube}</g>',
+    )
+
+
+def slime(frame):
+    h, w = [34, 38, 43, 38][frame], [37, 34, 31, 34][frame]
+    y = 61 - h
+    body = (
+        f"M{-w} 57C{-w} {y + 8} {-w * 0.6:.0f} {y} 0 {y}S{w} {y + 8} {w} 57"
+        f"Q{w} 63 {w - 6} 63H{-w + 6}Q{-w} 63 {-w} 57Z"
+    )
+    eyes = "".join(
+        f'<ellipse cx="{x}" cy="{y + 19}" rx="4.500" ry="6.500" fill="#241a3a"/>'
+        f'<circle cx="{x + 1.5}" cy="{y + 16.5}" r="1.800" fill="#fff"/>'
+        for x in (3, 19)
+    )
+    return group(
+        40,
+        0,
+        f'<path d="{body}" fill="url(#slime)"/>'
+        f'<ellipse cx="-12" cy="{y + 10}" rx="10" ry="4.500" fill="#f0e2ff" opacity=".8" transform="rotate(-18 -12 {y + 10})"/>'
+        f'{eyes}<path d="M7 {y + 28}q4 4 8 0" fill="none" stroke="#241a3a" stroke-width="2.500" stroke-linecap="round"/>',
+    )
+
+
+def leaves(circles, back):
+    shade = "leaf_back" if back else "leaf"
+    return "".join(
+        f'<circle cx="{x}" cy="{y}" r="{r}" fill="url(#{shade})"/>' for x, y, r in circles
+    )
+
+
+def highlights(spots):
+    return "".join(
+        f'<path d="M{x - r} {y}A{r} {r} 0 0 1 {x} {y - r}" fill="none" stroke="#d3f394" '
+        f'stroke-width="5" stroke-linecap="round" opacity=".75"/>'
+        for x, y, r in spots
+    )
+
+
+TREE = (
+    '<path d="M76 228C84 200 82 170 82 118H100C99 170 100 200 112 228Q94 220 76 228Z" fill="url(#bark)"/>'
+    '<path d="M95 172L128 132" stroke="#80532f" stroke-width="9" stroke-linecap="round"/>'
+    + leaves([(48, 112, 38), (134, 110, 40), (92, 118, 36)], True)
+    + leaves([(58, 82, 42), (124, 80, 42), (90, 50, 46)], False)
+    + highlights([(90, 50, 34), (56, 82, 30), (126, 80, 30)])
+)
+BUSH = (
+    leaves([(28, 40, 24), (102, 40, 24)], True)
+    + leaves([(46, 36, 25), (84, 36, 25), (65, 27, 26)], False)
+    + highlights([(65, 27, 18)])
+    + "".join(
+        f'<circle cx="{x}" cy="{y}" r="4.500" fill="#ff8f7a"/><circle cx="{x - 1}" cy="{y - 1.5}" r="1.500" fill="#ffd9d0"/>'
+        for x, y in ((40, 40), (60, 48), (88, 34), (102, 46))
+    )
+    + '<rect y="59" width="130" height="1" fill="none"/>'
+)
+PETALS = "".join(
+    f'<ellipse cx="0" cy="-9" rx="5.500" ry="7.500" fill="{color}" transform="translate(20 15) rotate({a * 72})"/>'
+    for a, color in enumerate(["#fff", "#f4efff", "#fff", "#f4efff", "#fff"])
+)
+FLOWER = (
+    '<path d="M20 50Q23 36 20 20" fill="none" stroke="#4d9a4b" stroke-width="3.500"/>'
+    '<path d="M21 42q-13 0-15-12q14 0 15 12M21 46q12-1 13-11q-12 1-13 11" fill="#6fbb52"/>'
+    f'{PETALS}<circle cx="20" cy="15" r="5.500" fill="url(#gold)"/>'
+)
+SIGN = (
+    '<rect x="42" y="96" width="15" height="74" rx="3" fill="url(#bark)"/>'
+    '<rect x="173" y="96" width="15" height="74" rx="3" fill="url(#bark)"/>'
+    '<rect x="3" y="6" width="224" height="112" rx="12" fill="#80532f"/>'
+    '<rect x="3" y="2" width="224" height="110" rx="12" fill="#a8744a"/>'
+    '<rect x="11" y="10" width="208" height="94" rx="7" fill="url(#plank)"/>'
+    '<path d="M18 38H92M140 38H212M18 72H60M110 72H212" stroke="#b07c48" stroke-width="2" opacity=".5"/>'
+    + "".join(
+        f'<circle cx="{x}" cy="{y}" r="3" fill="#80532f"/>' for x in (19, 211) for y in (18, 96)
+    )
+)
+FLAG = (
+    '<rect x="14" y="6" width="9" height="180" rx="4" fill="url(#metal)"/>'
+    '<circle cx="18.500" cy="8" r="8" fill="url(#gold)"/>'
+    '<path d="M23 18Q44 10 64 20T106 20V72Q84 80 64 72T23 72Z" fill="url(#purple)"/>'
+    '<g transform="translate(64 46) scale(1.150)"><path d="M0 -14L12 -7L0 0L-12 -7Z" fill="#fff3c0"/>'
+    '<path d="M-12 -7L0 0V14L-12 7Z" fill="#e8961c"/><path d="M12 -7L0 0V14L12 7Z" fill="#ffcf4a"/></g>'
+    '<path d="M0 190Q2 178 18 178T38 190Z" fill="url(#stone)"/>'
+)
+PLATFORM = (
+    '<rect y="4" width="192" height="32" rx="9" fill="#5a5d75"/>'
+    '<rect width="192" height="31" rx="9" fill="url(#stone)"/>'
+    '<rect width="34" height="31" rx="9" fill="url(#purple)"/>'
+    '<rect x="158" width="34" height="31" rx="9" fill="url(#purple)"/>'
+    '<path d="M96 6L112 15.500L96 25L80 15.500Z" fill="url(#gold)"/>'
+    '<path d="M42 4H150" stroke="#eceef5" stroke-width="3" stroke-linecap="round"/>'
+)
+SPRING = (
+    '<path d="M16 38L56 31L16 24L56 17" fill="none" stroke="#8088a0" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>'
+    '<rect y="6" width="72" height="13" rx="6" fill="#4d3aa6"/><rect y="3" width="72" height="12" rx="6" fill="url(#purple)"/>'
+    '<rect x="4" y="36" width="64" height="8" rx="4" fill="url(#stone)"/>'
+)
+SPIKES = (
+    "".join(
+        group(
+            k * 32,
+            0,
+            '<path d="M1 36L16 2L31 36Z" fill="url(#metal)"/><path d="M16 2L31 36H19Z" fill="#7f879d"/>',
+        )
+        for k in range(4)
+    )
+    + '<rect y="32" width="128" height="4" fill="#5a5d75"/>'
+)
+CLOUD = (
+    '<linearGradient id="cloud" gradientUnits="userSpaceOnUse" x1="0" y1="40" x2="0" y2="106">'
+    '<stop stop-color="#fff"/><stop offset="1" stop-color="#d6e5f8"/></linearGradient>'
+    '<g fill="url(#cloud)"><circle cx="60" cy="70" r="34"/><circle cx="104" cy="50" r="42"/>'
+    '<circle cx="154" cy="56" r="36"/><circle cx="198" cy="74" r="30"/>'
+    '<rect x="28" y="66" width="200" height="40" rx="20"/></g>'
+)
+
+
+def ridge(shade, seed, w, h, low, high, waves, trees=0):
+    """A band of hills that repeats without a seam."""
+    r = random.Random(seed)
+    parts = [(k, r.uniform(0.4, 1) / k**0.7, r.uniform(0, math.tau)) for k in range(1, waves + 1)]
+    total = sum(size for _, size, _ in parts)
+
+    def height(x):
+        level = sum(size * math.sin(math.tau * k * x / w + turn) for k, size, turn in parts)
+        return h - (low + high) / 2 - level / total * (high - low)
+
+    line = "".join(f"L{x} {height(x):.1f}" for x in range(0, w + 1, 10))
+    out = f'<path d="M0 {h}{line}L{w} {h}Z" fill="url(#{shade})"/>'
+    wood = ""
+    for _ in range(trees):
+        x = r.randint(20, w - 20)
+        size = r.uniform(26, 50)
+        y = height(x) + 8
+        wood += f'<path d="M{x} {y - size * 1.9:.0f}L{x + size * 0.55:.0f} {y:.0f}H{x - size * 0.55:.0f}Z" fill="{GRADIENTS[shade][0]}"/>'
+    return wood + out
+
+
+PICTURES = {
+    "tiles": (512, 128, tiles()),
+    "coin": (384, 64, "".join(group(i * 64, 0, coin(i)) for i in range(6))),
+    "slime": (320, 64, "".join(group(i * 80, 0, slime(i)) for i in range(4))),
+    "tree": (180, 230, TREE),
+    "bush": (130, 60, BUSH),
+    "flower": (40, 50, FLOWER),
+    "sign": (230, 170, SIGN),
+    "flag": (110, 190, FLAG),
+    "platform": (192, 40, PLATFORM),
+    "spring": (72, 44, SPRING),
+    "spikes": (128, 36, SPIKES),
+    "cloud": (260, 110, CLOUD),
+    "mountains": (1600, 620, ridge("far", 4, 1600, 620, 260, 500, 9)),
+    "hills_far": (1600, 460, ridge("middle", 12, 1600, 460, 170, 330, 5, 26)),
+    "hills_near": (1600, 340, ridge("near", 9, 1600, 340, 90, 230, 4, 18)),
+}
+
+
+def draw(browser, folder, name, width, height, art):
+    page = folder / f"{name}.html"
+    shot = folder / f"{name}.png"
+    page.write_text(
+        '<body style="margin:0;background:transparent"><svg xmlns="http://www.w3.org/2000/svg" '
+        f'width="{width}" height="{height}" style="display:block"><defs>{DEFS}</defs>{art}</svg>'
+    )
+    command = [
+        browser,
+        "--headless",
+        "--disable-gpu",
+        f"--user-data-dir={folder / name}",
+        f"--window-size={max(width, 600)},{max(height, 500)}",
+        "--default-background-color=00000000",
+        f"--screenshot={shot}",
+        page.as_uri(),
+    ]
+    subprocess.run(command, capture_output=True, timeout=60, check=True)
+    picture = Image.open(shot).convert("RGBA").crop((0, 0, width, height))
+    picture.save(OUT / f"{name}_2d.png", optimize=True)
+
+
+def main():
+    with (
+        tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder,
+        ThreadPoolExecutor(4) as pool,
+    ):
+        jobs = [
+            pool.submit(draw, sys.argv[1], Path(folder), name, *picture)
+            for name, picture in PICTURES.items()
+        ]
+        for job in jobs:
+            job.result()
+
+
+if __name__ == "__main__":
+    main()

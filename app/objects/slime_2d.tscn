@@ -43,19 +43,19 @@ animations = [{
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_hi37t"]
 size = Vector2(54, 34)
 
-[node name="Slime" type="Area2D" unique_id=1108325871]
+[node name="Slime" type="Area2D" unique_id=1338058842]
 script = ExtResource("1_a2exs")
 
-[node name="Picture" type="AnimatedSprite2D" parent="." unique_id=1212926435]
+[node name="Picture" type="AnimatedSprite2D" parent="." unique_id=1052729499]
 position = Vector2(0, -32)
 sprite_frames = SubResource("SpriteFrames_leatj")
 animation = &"wobble"
 autoplay = "wobble"
 
-[node name="Collision" type="CollisionShape2D" parent="." unique_id=292927460]
+[node name="Collision" type="CollisionShape2D" parent="." unique_id=1518021042]
 position = Vector2(0, -18)
 shape = SubResource("RectangleShape2D_hi37t")
 
-[node name="Bounce" type="AudioStreamPlayer" parent="." unique_id=758789436]
+[node name="Bounce" type="AudioStreamPlayer" parent="." unique_id=275396133]
 stream = ExtResource("3_c7ma1")
 volume_db = -6.0

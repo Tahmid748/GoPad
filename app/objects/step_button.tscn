@@ -32,23 +32,23 @@ emission_energy_multiplier = 0.15
 height = 0.7
 radius = 0.6
 
-[node name="Step button" type="Area3D" unique_id=1521294904]
+[node name="Step button" type="Area3D" unique_id=647296741]
 script = ExtResource("1_rt3kn")
 
-[node name="Base" type="MeshInstance3D" parent="." unique_id=1289656998]
+[node name="Base" type="MeshInstance3D" parent="." unique_id=434664645]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
 mesh = SubResource("CylinderMesh_7t2m4")
 surface_material_override/0 = SubResource("StandardMaterial3D_csv0e")
 
-[node name="Main" type="MeshInstance3D" parent="." unique_id=1625989775]
+[node name="Main" type="MeshInstance3D" parent="." unique_id=1439715868]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.14, 0)
 mesh = SubResource("CylinderMesh_kqv8d")
 surface_material_override/0 = SubResource("StandardMaterial3D_k83ao")
 
-[node name="Collision" type="CollisionShape3D" parent="." unique_id=831276045]
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=1049110212]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
 shape = SubResource("CylinderShape3D_36iku")
 
-[node name="Click" type="AudioStreamPlayer" parent="." unique_id=100594092]
+[node name="Click" type="AudioStreamPlayer" parent="." unique_id=1004393718]
 stream = ExtResource("2_hiib5")
 volume_db = -6.0

@@ -2,13 +2,10 @@
 
 [ext_resource type="ArrayMesh" path="res://objects/meshes/rock.res" id="1_d1bt4"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dh84n"]
-albedo_color = Color(0.60784316, 0.5882353, 0.5647059, 1)
-metallic_specular = 0.1
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lc31t"]
-albedo_color = Color(0.65882355, 0.6392157, 0.6117647, 1)
-metallic_specular = 0.1
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_d8ko4"]
+vertex_color_use_as_albedo = true
+metallic_specular = 0.15
+roughness = 0.9
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_yld6o"]
 
@@ -17,12 +14,12 @@ metallic_specular = 0.1
 [node name="Main" type="MeshInstance3D" parent="." unique_id=895254082]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.34, 0)
 mesh = ExtResource("1_d1bt4")
-surface_material_override/0 = SubResource("StandardMaterial3D_dh84n")
+surface_material_override/0 = SubResource("StandardMaterial3D_d8ko4")
 
 [node name="Small" type="MeshInstance3D" parent="." unique_id=1314400635]
 transform = Transform3D(0.5, 0, 0, 0, 0.5, 0, 0, 0, 0.5, 0.55, 0.16, 0.2)
 mesh = ExtResource("1_d1bt4")
-surface_material_override/0 = SubResource("StandardMaterial3D_lc31t")
+surface_material_override/0 = SubResource("StandardMaterial3D_d8ko4")
 
 [node name="Collision" type="CollisionShape3D" parent="." unique_id=892795554]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.34, 0)

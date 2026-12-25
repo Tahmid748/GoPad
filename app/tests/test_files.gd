@@ -365,7 +365,7 @@ func run_ipad() -> void:
 			== [
 				"res://my_levels/island.tscn",
 				"res://templates/island.tscn",
-				"res://templates/robot_world.tscn"
+				"res://templates/platformer_3d.tscn"
 			]
 		),
 		Ops.users(["res://parts/objects/slime.tscn"])

@@ -2,8 +2,8 @@
 
 [ext_resource type="Texture2D" path="res://objects/pictures/bush_2d.png" id="1_iuldj"]
 
-[node name="Bush" type="Node2D" unique_id=1161045366]
+[node name="Bush" type="Node2D" unique_id=93191141]
 
-[node name="Picture" type="Sprite2D" parent="." unique_id=1005470149]
+[node name="Picture" type="Sprite2D" parent="." unique_id=922390149]
 position = Vector2(0, -30)
 texture = ExtResource("1_iuldj")

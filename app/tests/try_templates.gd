@@ -34,9 +34,11 @@ func go() -> void:
 		await covers()
 		quit()
 		return
-	change_scene_to_file("res://templates/%s.tscn" % ("robot_world" if three else "robot_run"))
+	change_scene_to_file(
+		"res://templates/%s.tscn" % ("platformer_3d" if three else "platformer_2d")
+	)
 	await wait(1.0)
-	who = current_scene.get_node("Robot")
+	who = current_scene.get_node("Alligator")
 	if three:
 		await world()
 	else:
@@ -49,19 +51,19 @@ func go() -> void:
 func covers() -> void:
 	root.size = Vector2i(960, 640)
 	for c in [
-		["3d", "templates/robot_world"],
-		["2d", "templates/robot_run"],
+		["3d", "templates/platformer_3d"],
+		["2d", "templates/platformer_2d"],
 		["island", "templates/island"]
 	]:
 		change_scene_to_file("res://%s.tscn" % c[1])
 		await wait(1.2)
 		current_scene.get_node("Screen").hide()
 		if c[0] == "3d":
-			who = current_scene.get_node("Robot")
+			who = current_scene.get_node("Alligator")
 			who.dancing = true
 			await wait(.6)
 		if c[0] == "2d":
-			who = current_scene.get_node("Robot")
+			who = current_scene.get_node("Alligator")
 			who.position.x = 640
 			Input.action_press("right")
 			await wait(.35)
@@ -120,7 +122,7 @@ func world() -> void:
 	await wait(.6)
 	ok("walks to the friend", await to(2.6, 4.2))
 	await wait(.5)
-	var f := s.get_node("Home/Robot friend")
+	var f := s.get_node("Home/Alligator friend")
 	ok(
 		"the friend waves",
 		(

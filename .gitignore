@@ -2,3 +2,4 @@
 .claude/
 *.tmp
 *.exe
+__pycache__/

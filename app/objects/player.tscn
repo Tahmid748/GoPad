@@ -1,66 +1,60 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/player.gd" id="1_eqqp1"]
+[ext_resource type="ArrayMesh" path="res://objects/meshes/alligator.res" id="2_uxov2"]
+[ext_resource type="AnimationLibrary" path="res://objects/meshes/alligator_animations.res" id="3_nmc1l"]
 
-[sub_resource type="CylinderMesh" id="CylinderMesh_ykyjo"]
-top_radius = 0.3
-bottom_radius = 0.36
-height = 0.62
-radial_segments = 16
-rings = 0
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_uxov2"]
-albedo_color = Color(0.9372549, 0.35686275, 0.27058825, 1)
-metallic_specular = 0.1
-
-[sub_resource type="SphereMesh" id="SphereMesh_nmc1l"]
-radius = 0.34
-height = 0.68
-radial_segments = 20
-rings = 10
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_f46kd"]
-albedo_color = Color(0.9647059, 0.8117647, 0.6509804, 1)
-metallic_specular = 0.1
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_3rerk"]
-top_radius = 0.36
-bottom_radius = 0.36
-height = 0.14
-radial_segments = 16
-rings = 0
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_i825w"]
-albedo_color = Color(0.9372549, 0.35686275, 0.27058825, 1)
-metallic_specular = 0.1
-
-[sub_resource type="BoxMesh" id="BoxMesh_3rfka"]
-size = Vector3(0.16, 0.28, 0.2)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_i8sra"]
-albedo_color = Color(0.23529412, 0.22745098, 0.2901961, 1)
-metallic_specular = 0.1
-
-[sub_resource type="BoxMesh" id="BoxMesh_4vq5b"]
-size = Vector3(0.07, 0.1, 0.04)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3nfmf"]
-albedo_color = Color(0.16470589, 0.15686275, 0.2, 1)
-metallic_specular = 0.1
-
-[sub_resource type="BoxMesh" id="BoxMesh_42cpl"]
-size = Vector3(0.16, 0.28, 0.2)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vqq2l"]
-albedo_color = Color(0.23529412, 0.22745098, 0.2901961, 1)
-metallic_specular = 0.1
-
-[sub_resource type="BoxMesh" id="BoxMesh_r673r"]
-size = Vector3(0.07, 0.1, 0.04)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mqnmn"]
-albedo_color = Color(0.16470589, 0.15686275, 0.2, 1)
-metallic_specular = 0.1
+[sub_resource type="Skin" id="Skin_uxov2"]
+resource_name = "Skin"
+bind_count = 16
+bind/0/name = &""
+bind/0/bone = 0
+bind/0/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+bind/1/name = &""
+bind/1/bone = 1
+bind/1/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.38, 0)
+bind/2/name = &""
+bind/2/bone = 2
+bind/2/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.175, -0.72, 0)
+bind/3/name = &""
+bind/3/bone = 3
+bind/3/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.262, -0.56, -0.005)
+bind/4/name = &""
+bind/4/bone = 4
+bind/4/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.175, -0.72, 0)
+bind/5/name = &""
+bind/5/bone = 5
+bind/5/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.262, -0.56, -0.005)
+bind/6/name = &""
+bind/6/bone = 6
+bind/6/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.84, 0)
+bind/7/name = &""
+bind/7/bone = 7
+bind/7/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.17, -0.15)
+bind/8/name = &""
+bind/8/bone = 8
+bind/8/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.93, -0.1)
+bind/9/name = &""
+bind/9/bone = 9
+bind/9/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.42, 0.13)
+bind/10/name = &""
+bind/10/bone = 10
+bind/10/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.28, 0.36)
+bind/11/name = &""
+bind/11/bone = 11
+bind/11/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.19, 0.58)
+bind/12/name = &""
+bind/12/bone = 12
+bind/12/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.105, -0.36, 0)
+bind/13/name = &""
+bind/13/bone = 13
+bind/13/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.12, -0.13, 0.01)
+bind/14/name = &""
+bind/14/bone = 14
+bind/14/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.105, -0.36, 0)
+bind/15/name = &""
+bind/15/bone = 15
+bind/15/pose = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.12, -0.13, 0.01)
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_5esnd"]
 radius = 0.34
@@ -71,49 +65,159 @@ script = ExtResource("1_eqqp1")
 
 [node name="Body" type="Node3D" parent="." unique_id=2112647784]
 
-[node name="Main" type="MeshInstance3D" parent="Body" unique_id=49933289]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
-mesh = SubResource("CylinderMesh_ykyjo")
-surface_material_override/0 = SubResource("StandardMaterial3D_uxov2")
+[node name="Model" type="Node3D" parent="Body" unique_id=813458312]
 
-[node name="Head" type="MeshInstance3D" parent="Body" unique_id=1778719370]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 0)
-mesh = SubResource("SphereMesh_nmc1l")
-surface_material_override/0 = SubResource("StandardMaterial3D_f46kd")
+[node name="Bones" type="Node3D" parent="Body/Model" unique_id=2065156671]
 
-[node name="Hat" type="MeshInstance3D" parent="Body" unique_id=1448000328]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.38, 0)
-mesh = SubResource("CylinderMesh_3rerk")
-surface_material_override/0 = SubResource("StandardMaterial3D_i825w")
+[node name="Skeleton3D" type="Skeleton3D" parent="Body/Model/Bones" unique_id=771796205]
+bones/0/name = "Root"
+bones/0/parent = -1
+bones/0/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+bones/0/enabled = true
+bones/0/position = Vector3(0, 0, 0)
+bones/0/rotation = Quaternion(0, 0, 0, 1)
+bones/0/scale = Vector3(1, 1, 1)
+bones/0/skin_scale = Vector3(1, 1, 1)
+bones/1/name = "Body"
+bones/1/parent = 0
+bones/1/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.38, 0)
+bones/1/enabled = true
+bones/1/position = Vector3(0, 0.38, 0)
+bones/1/rotation = Quaternion(0, 0, 0, 1)
+bones/1/scale = Vector3(1, 1, 1)
+bones/1/skin_scale = Vector3(1, 1, 1)
+bones/2/name = "ArmL"
+bones/2/parent = 1
+bones/2/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.175, 0.34000003, 0)
+bones/2/enabled = true
+bones/2/position = Vector3(0.175, 0.34000003, 0)
+bones/2/rotation = Quaternion(0, 0, 0, 1)
+bones/2/scale = Vector3(1, 1, 1)
+bones/2/skin_scale = Vector3(1, 1, 1)
+bones/3/name = "HandL"
+bones/3/parent = 2
+bones/3/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.087, -0.16000003, 0.005)
+bones/3/enabled = true
+bones/3/position = Vector3(0.087, -0.16000003, 0.005)
+bones/3/rotation = Quaternion(0, 0, 0, 1)
+bones/3/scale = Vector3(1, 1, 1)
+bones/3/skin_scale = Vector3(1, 1, 1)
+bones/4/name = "ArmR"
+bones/4/parent = 1
+bones/4/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.175, 0.34000003, 0)
+bones/4/enabled = true
+bones/4/position = Vector3(-0.175, 0.34000003, 0)
+bones/4/rotation = Quaternion(0, 0, 0, 1)
+bones/4/scale = Vector3(1, 1, 1)
+bones/4/skin_scale = Vector3(1, 1, 1)
+bones/5/name = "HandR"
+bones/5/parent = 4
+bones/5/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.087, -0.16000003, 0.005)
+bones/5/enabled = true
+bones/5/position = Vector3(-0.087, -0.16000003, 0.005)
+bones/5/rotation = Quaternion(0, 0, 0, 1)
+bones/5/scale = Vector3(1, 1, 1)
+bones/5/skin_scale = Vector3(1, 1, 1)
+bones/6/name = "Head"
+bones/6/parent = 1
+bones/6/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45999998, 0)
+bones/6/enabled = true
+bones/6/position = Vector3(0, 0.45999998, 0)
+bones/6/rotation = Quaternion(0, 0, 0, 1)
+bones/6/scale = Vector3(1, 1, 1)
+bones/6/skin_scale = Vector3(1, 1, 1)
+bones/7/name = "Eyes"
+bones/7/parent = 6
+bones/7/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.32999998, 0.15)
+bones/7/enabled = true
+bones/7/position = Vector3(0, 0.32999998, 0.15)
+bones/7/rotation = Quaternion(0, 0, 0, 1)
+bones/7/scale = Vector3(1, 1, 1)
+bones/7/skin_scale = Vector3(1, 1, 1)
+bones/8/name = "Jaw"
+bones/8/parent = 6
+bones/8/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.09000003, 0.1)
+bones/8/enabled = true
+bones/8/position = Vector3(0, 0.09000003, 0.1)
+bones/8/rotation = Quaternion(0, 0, 0, 1)
+bones/8/scale = Vector3(1, 1, 1)
+bones/8/skin_scale = Vector3(1, 1, 1)
+bones/9/name = "Tail1"
+bones/9/parent = 1
+bones/9/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03999999, -0.13)
+bones/9/enabled = true
+bones/9/position = Vector3(0, 0.03999999, -0.13)
+bones/9/rotation = Quaternion(0, 0, 0, 1)
+bones/9/scale = Vector3(1, 1, 1)
+bones/9/skin_scale = Vector3(1, 1, 1)
+bones/10/name = "Tail2"
+bones/10/parent = 9
+bones/10/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.13999999, -0.23000002)
+bones/10/enabled = true
+bones/10/position = Vector3(0, -0.13999999, -0.23000002)
+bones/10/rotation = Quaternion(0, 0, 0, 1)
+bones/10/scale = Vector3(1, 1, 1)
+bones/10/skin_scale = Vector3(1, 1, 1)
+bones/11/name = "Tail3"
+bones/11/parent = 10
+bones/11/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.09, -0.21999997)
+bones/11/enabled = true
+bones/11/position = Vector3(0, -0.09, -0.21999997)
+bones/11/rotation = Quaternion(0, 0, 0, 1)
+bones/11/scale = Vector3(1, 1, 1)
+bones/11/skin_scale = Vector3(1, 1, 1)
+bones/12/name = "LegL"
+bones/12/parent = 0
+bones/12/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.105, 0.36, 0)
+bones/12/enabled = true
+bones/12/position = Vector3(0.105, 0.36, 0)
+bones/12/rotation = Quaternion(0, 0, 0, 1)
+bones/12/scale = Vector3(1, 1, 1)
+bones/12/skin_scale = Vector3(1, 1, 1)
+bones/13/name = "FootL"
+bones/13/parent = 12
+bones/13/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.015000001, -0.23000002, -0.01)
+bones/13/enabled = true
+bones/13/position = Vector3(0.015000001, -0.23000002, -0.01)
+bones/13/rotation = Quaternion(0, 0, 0, 1)
+bones/13/scale = Vector3(1, 1, 1)
+bones/13/skin_scale = Vector3(1, 1, 1)
+bones/14/name = "LegR"
+bones/14/parent = 0
+bones/14/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.105, 0.36, 0)
+bones/14/enabled = true
+bones/14/position = Vector3(-0.105, 0.36, 0)
+bones/14/rotation = Quaternion(0, 0, 0, 1)
+bones/14/scale = Vector3(1, 1, 1)
+bones/14/skin_scale = Vector3(1, 1, 1)
+bones/15/name = "FootR"
+bones/15/parent = 14
+bones/15/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.015000001, -0.23000002, -0.01)
+bones/15/enabled = true
+bones/15/position = Vector3(-0.015000001, -0.23000002, -0.01)
+bones/15/rotation = Quaternion(0, 0, 0, 1)
+bones/15/scale = Vector3(1, 1, 1)
+bones/15/skin_scale = Vector3(1, 1, 1)
 
-[node name="Leg0" type="MeshInstance3D" parent="Body" unique_id=292538512]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.15, 0.14, 0)
-mesh = SubResource("BoxMesh_3rfka")
-surface_material_override/0 = SubResource("StandardMaterial3D_i8sra")
+[node name="Alligator" type="MeshInstance3D" parent="Body/Model/Bones/Skeleton3D" unique_id=782796711]
+mesh = ExtResource("2_uxov2")
+skin = SubResource("Skin_uxov2")
+skeleton = NodePath("..")
 
-[node name="Eye0" type="MeshInstance3D" parent="Body" unique_id=1215042537]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.12, 1.17, 0.33)
-mesh = SubResource("BoxMesh_4vq5b")
-surface_material_override/0 = SubResource("StandardMaterial3D_3nfmf")
-
-[node name="Leg2" type="MeshInstance3D" parent="Body" unique_id=2057845680]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.15, 0.14, 0)
-mesh = SubResource("BoxMesh_42cpl")
-surface_material_override/0 = SubResource("StandardMaterial3D_vqq2l")
-
-[node name="Eye2" type="MeshInstance3D" parent="Body" unique_id=300480351]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.12, 1.17, 0.33)
-mesh = SubResource("BoxMesh_r673r")
-surface_material_override/0 = SubResource("StandardMaterial3D_mqnmn")
+[node name="AnimationPlayer" type="AnimationPlayer" parent="Body/Model" unique_id=259915154]
+deterministic = true
+libraries/ = ExtResource("3_nmc1l")
+autoplay = &"Idle"
+playback_default_blend_time = 0.15
 
 [node name="Collision" type="CollisionShape3D" parent="." unique_id=1266515841]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.73, 0)
 shape = SubResource("CapsuleShape3D_5esnd")
 
-[node name="View" type="Node3D" parent="."]
+[node name="View" type="Node3D" parent="." unique_id=1307356768]
 transform = Transform3D(0.87758255, 0, 0.47942555, 0, 1, 0, -0.47942555, 0, 0.87758255, 0, 1, 0)
 
-[node name="Camera" type="Camera3D" parent="View"]
+[node name="Camera" type="Camera3D" parent="View" unique_id=1504828826]
 transform = Transform3D(1, 0, 0, 0, 0.91308916, 0.40776044, 0, -0.40776044, 0.91308916, 0, 3.87, 8.67)
 current = true
 fov = 45.0

@@ -13,8 +13,8 @@ from pathlib import Path
 
 # (template name, project name, main scene, source scene)
 TEMPLATES = [
-    ("3D game", "3D game", "level", "templates/robot_world.tscn"),
-    ("2D game", "2D game", "game", "templates/robot_run.tscn"),
+    ("3D game", "3D game", "level", "templates/platformer_3d.tscn"),
+    ("2D game", "2D game", "game", "templates/platformer_2d.tscn"),
     ("Island sample", "Island", "island", "templates/island.tscn"),
     ("Empty", "Empty", "", ""),
 ]

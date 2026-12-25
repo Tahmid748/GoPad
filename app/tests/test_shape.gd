@@ -153,7 +153,7 @@ func samples() -> void:
 			continue
 		var n: Node = load("res://objects/" + f).instantiate()
 		for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
-			# Reshape says no to animated ones, like the robot
+			# Reshape says no to animated ones, like the alligator
 			if m.skin:
 				continue
 			var name := f.get_basename() + "/" + m.name

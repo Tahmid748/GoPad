@@ -6,8 +6,8 @@ extends RefCounted
 const Ops := preload("res://addons/gopad/file_system/file_operations.gd")
 const ADDON := "/addons/gopad"
 const SCENES := {
-	"3D game": ["level", "/templates/robot_world.tscn"],
-	"2D game": ["game", "/templates/robot_run.tscn"],
+	"3D game": ["level", "/templates/platformer_3d.tscn"],
+	"2D game": ["game", "/templates/platformer_2d.tscn"],
 	"Island sample": ["island", "/templates/island.tscn"]
 }
 const KINDS := [

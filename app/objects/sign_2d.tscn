@@ -2,13 +2,13 @@
 
 [ext_resource type="Texture2D" path="res://objects/pictures/sign_2d.png" id="1_xj07q"]
 
-[node name="Sign" type="Node2D" unique_id=793835365]
+[node name="Sign" type="Node2D" unique_id=1724515631]
 
-[node name="Picture" type="Sprite2D" parent="." unique_id=1879244891]
+[node name="Picture" type="Sprite2D" parent="." unique_id=1435562409]
 position = Vector2(0, -85)
 texture = ExtResource("1_xj07q")
 
-[node name="Words" type="Label" parent="." unique_id=1688771119]
+[node name="Words" type="Label" parent="." unique_id=720663560]
 offset_left = -100.0
 offset_top = -160.0
 offset_right = 100.0

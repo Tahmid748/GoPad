@@ -4,17 +4,10 @@
 [ext_resource type="ArrayMesh" path="res://objects/meshes/tower.res" id="2_pf0io"]
 [ext_resource type="ArrayMesh" path="res://objects/meshes/rim.res" id="3_ndb3g"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cxxht"]
-albedo_color = Color(0.76862746, 0.34117648, 0.2901961, 1)
-metallic_specular = 0.1
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wc134"]
-albedo_color = Color(0.6627451, 0.6431373, 0.6117647, 1)
-metallic_specular = 0.1
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_w2pqm"]
-albedo_color = Color(0.56078434, 0.5411765, 0.5137255, 1)
-metallic_specular = 0.1
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_d8ko4"]
+vertex_color_use_as_albedo = true
+metallic_specular = 0.15
+roughness = 0.9
 
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_55olx"]
 height = 4.0
@@ -25,17 +18,17 @@ radius = 1.0
 [node name="Main" type="MeshInstance3D" parent="." unique_id=1266008504]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.5, 0)
 mesh = ExtResource("1_415ej")
-surface_material_override/0 = SubResource("StandardMaterial3D_cxxht")
+surface_material_override/0 = SubResource("StandardMaterial3D_d8ko4")
 
 [node name="Wall" type="MeshInstance3D" parent="." unique_id=990613208]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.8, 0)
 mesh = ExtResource("2_pf0io")
-surface_material_override/0 = SubResource("StandardMaterial3D_wc134")
+surface_material_override/0 = SubResource("StandardMaterial3D_d8ko4")
 
 [node name="Rim" type="MeshInstance3D" parent="." unique_id=1387520625]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.6, 0)
 mesh = ExtResource("3_ndb3g")
-surface_material_override/0 = SubResource("StandardMaterial3D_w2pqm")
+surface_material_override/0 = SubResource("StandardMaterial3D_d8ko4")
 
 [node name="Collision" type="CollisionShape3D" parent="." unique_id=613309841]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)

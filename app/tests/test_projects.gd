@@ -74,7 +74,7 @@ func run_ipad() -> void:
 	ok(
 		"only scripts it needs",
 		(
-			FileAccess.file_exists(home + "/Try 3D game/scripts/robot.gd")
+			FileAccess.file_exists(home + "/Try 3D game/scripts/alligator.gd")
 			and not FileAccess.file_exists(home + "/Try 3D game/scripts/cube.gd")
 		)
 	)
@@ -164,7 +164,7 @@ func second() -> void:
 	var r: Node = g.root()
 	ok(
 		"new project opens in its level",
-		r != null and r.name == "Robot world" and r.get_node_or_null("Robot") != null,
+		r != null and r.name == "Platformer 3D" and r.get_node_or_null("Alligator") != null,
 		r
 	)
 	ok("same iPad as before", g.frame.index == 3, g.frame.index)

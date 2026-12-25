@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://objects/meshes/bush.res" id="1_fy3qu"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_d8ko4"]
+vertex_color_use_as_albedo = true
+metallic_specular = 0.15
+roughness = 0.9
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_uob6v"]
+height = 0.5
+radius = 0.4
+
+[node name="Bush" type="StaticBody3D" unique_id=1236725311]
+
+[node name="Main" type="MeshInstance3D" parent="." unique_id=541130144]
+mesh = ExtResource("1_fy3qu")
+surface_material_override/0 = SubResource("StandardMaterial3D_d8ko4")
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=250682016]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
+shape = SubResource("CylinderShape3D_uob6v")

@@ -174,7 +174,7 @@ static func open(shell: Control) -> void:
 	var note := (
 		UI
 		. label(
-			"For things that fall by themselves, like balls and boxes. A robot falls as its own script says.",
+			"For things that fall by themselves, like balls and boxes. A character falls as its own script says.",
 			14,
 			UI.SUB
 		)

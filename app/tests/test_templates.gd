@@ -26,7 +26,7 @@ func go_to(f: String) -> void:
 func run_ipad() -> void:
 	await wait(20)
 	var t := "tp_phone_" if g.UI.phone else "tp_"
-	for s in [["robot_world", "Robot", "w"], ["robot_run", "Robot", "r"]]:
+	for s in [["platformer_3d", "Alligator", "w"], ["platformer_2d", "Alligator", "r"]]:
 		await go_to("res://templates/%s.tscn" % s[0])
 		var r: Node = g.root()
 		ok(s[0] + " opens", r != null and r.scene_file_path.ends_with(s[0] + ".tscn"), r)
@@ -42,10 +42,10 @@ func run_ipad() -> void:
 			[g.flat, j.size]
 		)
 		await shot(t + s[2] + "2d")
-		var n: Node = r.get_node("Robot")
+		var n: Node = r.get_node("Alligator")
 		g.select(n)
 		await wait(5)
-		await shot(t + s[2] + "robot")
+		await shot(t + s[2] + "alligator")
 		g.open_script(n.get_script().resource_path)
 		await wait(12)
 		g.code.show_blocks(true)
@@ -70,7 +70,7 @@ func run_ipad() -> void:
 	await shot(t + "first")
 	var other: Button = null
 	for b in g.sheet.find_children("*", "Button", true, false):
-		if b.text.to_lower().begins_with("robot run"):
+		if b.text.to_lower().begins_with("platformer 2d"):
 			other = b
 	ok("lists the scenes", other != null)
 	if other:
@@ -78,7 +78,7 @@ func run_ipad() -> void:
 		await wait(5)
 		ok(
 			"plays first is set",
-			g.Ops.main_scene() == "res://templates/robot_run.tscn",
+			g.Ops.main_scene() == "res://templates/platformer_2d.tscn",
 			g.Ops.main_scene()
 		)
 		ok("and the page is back", g.sheet.visible and shown("Plays first") != null)
@@ -97,7 +97,7 @@ func run_ipad() -> void:
 	)
 	ok(
 		"saved in the project",
-		"robot_run" in saved or "uid://" in saved,
+		"platformer_2d" in saved or "uid://" in saved,
 		saved.substr(saved.find("[application]"), 200)
 	)
 	g.turn_game(DisplayServer.SCREEN_SENSOR_LANDSCAPE)
