@@ -153,7 +153,7 @@ func run_ipad() -> void:
 	await shot("p_kinds")
 	await tap(card("3D game"))
 	await wait(4)
-	await g.get_tree().create_timer(.4).timeout
+	await pause(.4)
 	await shot("p_name")
 	say("DONE fails=%d (first half)" % fails)
 	await name_it(KID, "Make project")
@@ -182,8 +182,8 @@ func second() -> void:
 	for i in 24:
 		if g.live.linked:
 			break
-		await g.get_tree().create_timer(.5).timeout
-	await g.get_tree().create_timer(1.0).timeout
+		await pause(.5)
+	await pause(1.0)
 	ok("game runs in it", g.live.linked and g.in_game)
 	snap("k_game")
 	EditorInterface.stop_playing_scene()

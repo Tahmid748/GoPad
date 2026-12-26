@@ -4,10 +4,6 @@ extends "res://tests/test_gopad.gd"
 ## Run with --gopad-ipad --loading.
 
 
-func pause(s: float) -> void:
-	await g.get_tree().create_timer(s).timeout
-
-
 func bars() -> Array:
 	var keep := func(c): return c.get_script() == g.Loading and not c.is_queued_for_deletion()
 	return g.get_children().filter(keep)

@@ -108,7 +108,7 @@ func run_ipad() -> void:
 						over = c
 				await swipe(from, to, 12)
 				var mid: int = g.settings.scroll().scroll_vertical
-				await g.get_tree().create_timer(1.2).timeout
+				await pause(1.2)
 				var end: int = g.settings.scroll().scroll_vertical
 				ok(
 					"%ssea scrolls %s at %.2f" % [t, way, spot],
@@ -143,14 +143,14 @@ func nodes_list(t: String) -> void:
 		g.root().move_child(m, 1)
 	g.select(g.root().get_node("Sea"))
 	g.open_side("nodes")
-	await g.get_tree().create_timer(.5).timeout
+	await pause(.5)
 	var y0: float = g.tree.get_scroll().y
 	ok(t + "the list starts at the selected node", y0 > 100, y0)
 	var q: Rect2 = g.tree.get_global_rect()
 	var a := q.get_center() + Vector2(-40, -q.size.y * .3)
 	for i in 3:
 		await swipe(a, a + Vector2(0, q.size.y * .6), 8)
-		await g.get_tree().create_timer(.5).timeout
+		await pause(.5)
 	ok(
 		t + "the list stays where you slid it",
 		g.tree.get_scroll().y < y0 - 150,
@@ -166,7 +166,7 @@ func nodes_list(t: String) -> void:
 	)
 	await shot("fi_%s_list" % t.strip_edges())
 	g.close_side()
-	await g.get_tree().create_timer(.4).timeout
+	await pause(.4)
 	for i in 24:
 		g.root().get_node("Filler %d" % i).free()
 

@@ -6,10 +6,6 @@ extends "res://tests/test_gopad.gd"
 const SPY := 'extends Node3D\n\nstatic var starts := 0\nvar seen := 0.0\n\nfunc _ready():\n\tstarts += 1\n\tprint("hello ", starts, " ", Engine.is_editor_hint(), " ", get_tree().current_scene.name, " ", Boss.lives)\n\tprint("coins ", get_tree().get_nodes_in_group("spied").size())\n\t$"../Crate 3/Main".get_active_material(0).albedo_color = Color.BLACK\n\tpush_warning("careful")\n\tget_tree().paused = false\n\tEngine.time_scale = 1.0\n\nfunc _process(d):\n\tseen += d\n\nfunc oops():\n\tvar n = null\n\tn.hide()\n'
 
 
-func pause(s: float) -> void:
-	await g.get_tree().create_timer(s).timeout
-
-
 func until(what: Callable, s := 8.0) -> void:
 	var end := Time.get_ticks_msec() + s * 1000
 	while not what.call() and Time.get_ticks_msec() < end:

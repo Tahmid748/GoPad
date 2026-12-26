@@ -11,10 +11,6 @@ func pt(p: Vector2) -> Vector2:
 	return px(p)
 
 
-func pause(s: float) -> void:
-	await g.get_tree().create_timer(s).timeout
-
-
 func touch2(i: int, p: Vector2, down: bool) -> void:
 	var x := InputEventScreenTouch.new()
 	x.index = i

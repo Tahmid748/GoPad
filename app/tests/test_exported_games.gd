@@ -39,7 +39,7 @@ func make_game(target: String) -> void:
 	for i in 400:
 		if find("Save", g.sheet) or find("Try again", g.sheet):
 			break
-		await g.get_tree().create_timer(.1).timeout
+		await pause(.1)
 	await shot("e_made_" + target)
 	var made := Array(DirAccess.get_files_at(Share.folder()))
 	ok("makes a game for " + t.title, made.size() == 1, made)

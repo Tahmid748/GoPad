@@ -183,7 +183,7 @@ func run_ipad() -> void:
 	g.frame.arrange()
 	await wait(8)
 	await tap(rows("Text").edit)
-	await g.get_tree().create_timer(.5).timeout
+	await pause(.5)
 	await shot("a_mini")
 	var e: Rect2 = rows("Text").edit.get_global_rect()
 	ok(
@@ -192,7 +192,7 @@ func run_ipad() -> void:
 		[e, g.size, UI_height()]
 	)
 	await tap(find("hide", g.frame.keyboard))
-	await g.get_tree().create_timer(.4).timeout
+	await pause(.4)
 	g.frame.upright = true
 	g.frame.arrange()
 	await wait(8)

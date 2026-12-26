@@ -96,7 +96,7 @@ func run_ipad() -> void:
 	)
 	await shot("m_arrange")
 	await tap(g.play_button)
-	await g.get_tree().create_timer(.4).timeout
+	await pause(.4)
 	await wait(1)
 	await shot("m_save")
 	await name_it("Rocket", "Save")
@@ -201,12 +201,12 @@ func run_ipad() -> void:
 	ok("and sideways", v.target.x < from.x - .2, v.target - from)
 	v.target = Vector3(80, 0, 0)
 	v.aim()
-	await g.get_tree().create_timer(.5).timeout
+	await pause(.5)
 	await wait(2)
 	ok("a way back shows up", g.find_button.visible)
 	await shot("m_lost")
 	await tap(find("Back to the object", g.find_button))
-	await g.get_tree().create_timer(.5).timeout
+	await pause(.5)
 	ok(
 		"and brings you back",
 		not v.lost() and not g.find_button.visible and v.target.length() < 4,
@@ -221,7 +221,7 @@ func run_ipad() -> void:
 	await wait(6)
 	g.model_viewport.target = Vector3(0, 50, 0)
 	g.model_viewport.aim()
-	await g.get_tree().create_timer(.5).timeout
+	await pause(.5)
 	ok("also in Reshape", g.find_button.visible)
 	await tap(find("Back to the object", g.find_button))
 	await wait(4)
@@ -233,7 +233,7 @@ func run_ipad() -> void:
 	await b_in("Throw this object away")
 	await settle()
 	await wait(20)
-	await g.get_tree().create_timer(.5).timeout
+	await pause(.5)
 	ok(
 		"level can be seen",
 		not g.viewport_3d.lost() and not g.find_button.visible,
@@ -250,11 +250,11 @@ func run_ipad() -> void:
 	)
 	v.target = Vector3(120, 0, 120)
 	v.aim()
-	await g.get_tree().create_timer(.5).timeout
+	await pause(.5)
 	await wait(2)
 	ok("lost over the sea", g.find_button.visible)
 	await tap(find("Back to the level", g.find_button))
-	await g.get_tree().create_timer(.5).timeout
+	await pause(.5)
 	ok("back to the level", not g.find_button.visible)
 	await shot("m_back")
 	g.add_at = v.cam.unproject_position(Vector3(4, 0, 3))

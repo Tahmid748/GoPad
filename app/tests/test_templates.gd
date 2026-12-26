@@ -17,7 +17,7 @@ func go_to(f: String) -> void:
 	var from := Time.get_ticks_msec()
 	g.open_scene(f)
 	for i in 150:
-		await g.get_tree().create_timer(.1).timeout
+		await pause(.1)
 		if g.root() and g.root().scene_file_path == f and g.opening == "":
 			break
 	say("%s took %d ms" % [f.get_file(), Time.get_ticks_msec() - from])
@@ -87,7 +87,7 @@ func run_ipad() -> void:
 		if c.text == "Upright" and c.is_visible_in_tree():
 			await tap(c)
 			break
-	await g.get_tree().create_timer(.8).timeout
+	await pause(.8)
 	var saved := FileAccess.get_file_as_string("res://project.godot")
 	ok(
 		"held upright",
@@ -111,7 +111,7 @@ func run_ipad() -> void:
 	var was_name: String = ProjectSettings.get_setting("application/config/name")
 	words.text = "New name"
 	words.text_changed.emit("New name")
-	await g.get_tree().create_timer(.8).timeout
+	await pause(.8)
 	var named := 'config/name="New name"' in FileAccess.get_file_as_string("res://project.godot")
 	ProjectSettings.set_setting("application/config/name", was_name)
 	ProjectSettings.save()

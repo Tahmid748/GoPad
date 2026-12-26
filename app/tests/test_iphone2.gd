@@ -110,7 +110,7 @@ func run_ipad() -> void:
 		ok(t + "nothing to slide", not e.get_h_scroll_bar().visible and e.scroll_horizontal == 0)
 		await shot("pt_code_%s" % up)
 		await click(px(e.global_position + Vector2(last.get_center())))
-		await g.get_tree().create_timer(.5).timeout
+		await pause(.5)
 		ok(
 			t + "tap on the wrapped part",
 			g.code.typing and e.get_caret_line() == long and e.get_caret_wrap_index() > 0,
@@ -171,7 +171,7 @@ func run_ipad() -> void:
 		e.center_viewport_to_caret()
 		await pause(.4)
 		e.insert_text_at_caret(" + sp")
-		await g.get_tree().create_timer(1.0).timeout
+		await pause(1.0)
 		await wait(4)
 		var p: Control = g.code.predict
 		ok(
@@ -228,7 +228,7 @@ func run_ipad() -> void:
 			g.model_viewport.picks = [face_up()]
 			g.model_viewport.changed.emit()
 			g.model_viewport.make_room()
-			await g.get_tree().create_timer(.3).timeout
+			await pause(.3)
 			var a: Dictionary = g.model_viewport.arrows()
 			var mid: Vector2 = g.model_viewport.cam.unproject_position(g.model_viewport.heart())
 			var matches := func(x):
@@ -307,7 +307,7 @@ func run_ipad() -> void:
 		var was: Vector3 = v.target
 		v.target = Vector3(0, 60, 0)
 		v.aim()
-		await g.get_tree().create_timer(.5).timeout
+		await pause(.5)
 		ok(t + "a way back shows up", g.find_button.visible)
 		await fits(t + "way back", g.find_button)
 		ok(
@@ -318,7 +318,7 @@ func run_ipad() -> void:
 		await shot("pt_%slost" % t)
 		v.target = was
 		v.aim()
-		await g.get_tree().create_timer(.5).timeout
+		await pause(.5)
 		f.quit()
 		await wait(8)
 		ok(t + "closing asks", g.sheet.visible and find("Throw this object away", g.sheet) != null)
@@ -363,7 +363,3 @@ func move_to(p: Vector2) -> void:
 	m.global_position = p
 	m.button_mask = MOUSE_BUTTON_MASK_LEFT
 	w.push_input(m, true)
-
-
-func pause(s: float) -> void:
-	await g.get_tree().create_timer(s).timeout

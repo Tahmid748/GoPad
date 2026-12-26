@@ -28,7 +28,7 @@ func run_ipad() -> void:
 	for i in 24:
 		if g.live.linked:
 			break
-		await g.get_tree().create_timer(.5).timeout
+		await pause(.5)
 	var s := await game()
 	s = await game()
 	ok("the game shows it", s.get("color", "") == "ffffff", s.get("color"))
@@ -50,7 +50,7 @@ func run_ipad() -> void:
 	await tap(g.pill)
 	await tap(find("Game", g.tray))
 	s = await game()
-	await g.get_tree().create_timer(.4).timeout
+	await pause(.4)
 	EditorInterface.stop_playing_scene()
 	await wait(30)
 	# Reshape after painting, then paint again

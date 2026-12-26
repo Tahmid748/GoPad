@@ -53,7 +53,7 @@ func run_ipad() -> void:
 	var real := ed.text
 	var tabs := EditorInterface.get_script_editor().get_open_scripts().size()
 	await click(px(ed.global_position + Vector2(330, 95)))
-	await g.get_tree().create_timer(.4).timeout
+	await pause(.4)
 	ok(
 		"ready when the keyboard opens",
 		g.code.typing and p.on and is_instance_valid(p.other),

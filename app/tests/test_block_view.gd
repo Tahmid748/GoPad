@@ -149,7 +149,7 @@ func run(shell: Control) -> void:
 	await wait(8)
 	var player := src()
 	await click(pt(find("Blocks", g.code.bar).get_global_rect().get_center()))
-	await g.get_tree().create_timer(.3).timeout
+	await pause(.3)
 	ok("blocks open", v.visible and not g.code.code.is_visible_in_tree())
 	await shot("blocks_player")
 	v.go_to("place_camera")
@@ -296,11 +296,11 @@ func run(shell: Control) -> void:
 	for l in v.card.find_children("*", "LineEdit", true, false):
 		l.text = "lives"
 	if g.frame:
-		await g.get_tree().create_timer(.4).timeout
+		await pause(.4)
 	await shot("blocks_name")
 	await push("Make")
 	ok("variable made", "# how fast\nvar lives = 0\n\nfunc" in src(), src())
-	await g.get_tree().create_timer(.8).timeout
+	await pause(.8)
 	ok(
 		"no mistakes, and saved",
 		g.code.bad < 0 and FileAccess.get_file_as_string(path) == src(),
@@ -312,7 +312,7 @@ func run(shell: Control) -> void:
 	for l in v.card.find_children("*", "LineEdit", true, false):
 		l.text = "nothing_here"
 	await push("Done")
-	await g.get_tree().create_timer(.8).timeout
+	await pause(.8)
 	ok(
 		"mistake is found",
 		g.code.bad == 3 and "nothing_here" in g.code.status.text,

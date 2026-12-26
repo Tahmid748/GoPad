@@ -143,7 +143,7 @@ func in_game(code: String) -> Dictionary:
 func spied() -> Dictionary:
 	DirAccess.remove_absolute(OUT + "two.json")
 	for i in 50:
-		await g.get_tree().create_timer(.25).timeout
+		await pause(.25)
 		await wait(1)
 		if FileAccess.file_exists(OUT + "two.json"):
 			var d = JSON.parse_string(FileAccess.get_file_as_string(OUT + "two.json"))
@@ -190,7 +190,7 @@ func run_ipad() -> void:
 	var seen := {}
 	for i in 50:
 		await wait(1)
-		await g.get_tree().create_timer(.02).timeout
+		await pause(.02)
 		seen[e().twin.frame] = true
 	ok(
 		"plays in the level",
@@ -353,7 +353,7 @@ func run_ipad() -> void:
 	# Saved without the preview
 	if not e().playing:
 		e().play_or_stop()
-	await g.get_tree().create_timer(.4).timeout
+	await pause(.4)
 	await wait(1)
 	EditorInterface.save_scene()
 	await wait(4)

@@ -228,6 +228,7 @@ func take_over() -> void:
 			keep_picture()
 		if "--gopad-autoplay" in OS.get_cmdline_user_args():
 			await get_tree().create_timer(15).timeout
+			await get_tree().process_frame  # Godot 4.8 can crash if a timer saves.
 			play()
 	(finish_start).call()
 	for a in OS.get_cmdline_user_args():

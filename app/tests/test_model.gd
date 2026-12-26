@@ -21,7 +21,7 @@ func face_to(d: Vector3) -> int:
 
 
 func settle_model() -> void:
-	await g.get_tree().create_timer(.3).timeout
+	await pause(.3)
 
 
 func on_face(i: int) -> Vector2:
@@ -56,7 +56,7 @@ func run(shell: Control) -> void:
 	OS.low_processor_usage_mode = false
 	await wait(60)
 	w.gui_embed_subwindows = true
-	await g.get_tree().create_timer(1.0).timeout
+	await pause(1.0)
 	say(
 		(
 			"monitor %d of %d, main is %d, window %s, sound %s"
@@ -444,7 +444,7 @@ func chair(tag: String) -> void:
 		one_color.call().is_equal_approx(Color(.5, .2, .9)),
 		one_color.call()
 	)
-	await g.get_tree().create_timer(.5).timeout
+	await pause(.5)
 	g.undo()
 	await wait()
 	ok(
@@ -1160,7 +1160,7 @@ func in_game() -> void:
 	for i in 24:
 		if g.live.linked:
 			break
-		await g.get_tree().create_timer(.5).timeout
+		await pause(.5)
 	var s := await game()
 	s = await game()
 	if s.is_empty():
@@ -1190,4 +1190,4 @@ func in_game() -> void:
 		)
 	)
 	await hit_b(g.play_button)
-	await g.get_tree().create_timer(1.5).timeout
+	await pause(1.5)

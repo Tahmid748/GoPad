@@ -35,6 +35,12 @@ func wait(n := 6) -> void:
 		await g.get_tree().process_frame
 
 
+## Saving right as a timer ends can crash Godot 4.8: its progress bar runs a frame inside the timer's.
+func pause(s: float) -> void:
+	await g.get_tree().create_timer(s).timeout
+	await g.get_tree().process_frame
+
+
 func shot(name: String) -> void:
 	await wait(10)
 	RenderingServer.force_draw()
@@ -315,7 +321,7 @@ func run(shell: Control) -> void:
 			find("return", g.code.keys).get_global_rect()
 		]
 	)
-	await g.get_tree().create_timer(.8).timeout
+	await pause(.8)
 	ok("finds mistake", g.code.bad >= 0, g.code.status.text)
 	ed.text = before
 	g.code.dirty = false
@@ -387,7 +393,7 @@ func run_ipad() -> void:
 		if i == DisplayServer.get_primary_screen() or i == home:
 			continue
 		w.position = DisplayServer.screen_get_usable_rect(i).get_center() - w.size / 2
-		await g.get_tree().create_timer(.6).timeout
+		await pause(.6)
 		var room := DisplayServer.screen_get_usable_rect(i)
 		ok(
 			"moves to monitor %d" % i,
@@ -403,7 +409,7 @@ func run_ipad() -> void:
 	f.arrange()
 	await wait(4)
 	w.position = DisplayServer.screen_get_usable_rect(home).position + Vector2i(-90, 500)
-	await g.get_tree().create_timer(.6).timeout
+	await pause(.6)
 	ok(
 		"pulled fully on screen",
 		DisplayServer.screen_get_usable_rect(f.screen).encloses(Rect2i(w.position, w.size)),
@@ -533,7 +539,7 @@ func run_ipad() -> void:
 	ok("undone again", c.position.is_equal_approx(from))
 	g.select(null)
 	await tap(g.side_tab)
-	await g.get_tree().create_timer(.4).timeout
+	await pause(.4)
 	ok("nodes slide out", g.side_open and g.side_offset == 1.0 and not g.settings.visible)
 	for want in ["Player", "Sky", "Slime", "Slime"]:
 		# tapping it again brings settings back
@@ -563,17 +569,17 @@ func run_ipad() -> void:
 	await wait(3)
 	ok("scrolling the list picks nothing", g.sel == held and not g.settings.visible)
 	await tap(g.side_tab)
-	await g.get_tree().create_timer(.4).timeout
+	await pause(.4)
 	ok("nodes tuck away", not g.side.visible)
 	await shot("ipad_tucked")
 	await wait(2)
 	g.select(null)
 	mouse(px(Vector2(1000, 650)), true, MOUSE_BUTTON_RIGHT)
-	await g.get_tree().create_timer(.7).timeout
+	await pause(.7)
 	ok("right button does nothing", f.fingers.is_empty() and not g.sheet.visible)
 	mouse(px(Vector2(1000, 650)), false, MOUSE_BUTTON_RIGHT)
 	mouse(px(Vector2(1000, 650)), true)
-	await g.get_tree().create_timer(.7).timeout
+	await pause(.7)
 	mouse(px(Vector2(1000, 650)), false)
 	await wait(3)
 	ok("holding left opens Add", g.sheet.visible)
@@ -584,7 +590,7 @@ func run_ipad() -> void:
 	await wait(10)
 	var name_box: LineEdit = g.settings.find_children("*", "LineEdit", true, false)[0]
 	await tap(name_box)
-	await g.get_tree().create_timer(.4).timeout
+	await pause(.4)
 	ok("text field opens keyboard", f.keyboard.visible and UI_height() > 100, UI_height())
 	await shot("ipad_keyboard_field")
 	name_box.select_all()
@@ -593,7 +599,7 @@ func run_ipad() -> void:
 	await tap(find("return", f.keyboard))
 	await wait(4)
 	ok("typed new name", c.name == "box", c.name)
-	await g.get_tree().create_timer(.4).timeout
+	await pause(.4)
 	ok("keyboard closes", not f.keyboard.visible)
 	g.undo()
 	g.settings.closed.emit()
@@ -604,7 +610,7 @@ func run_ipad() -> void:
 	var ed: CodeEdit = g.code.code
 	var before := ed.text
 	await click(px(ed.global_position + Vector2(330, 95)))
-	await g.get_tree().create_timer(.4).timeout
+	await pause(.4)
 	ok("script focus mode", g.code.typing and f.keyboard.visible and not g.code.bar.visible)
 	ok(
 		"keyboard does not cover tools",
@@ -622,7 +628,7 @@ func run_ipad() -> void:
 	ed.text = before
 	g.code.dirty = false
 	await tap(find("hide", f.keyboard))
-	await g.get_tree().create_timer(.4).timeout
+	await pause(.4)
 	ok("tools return", g.code.bar.visible and not f.keyboard.visible)
 	await shot("ipad_script_after")
 	g.code.leave()
@@ -633,11 +639,11 @@ func run_ipad() -> void:
 
 
 func game() -> Dictionary:
-	await g.get_tree().create_timer(.4).timeout
+	await pause(.4)
 	DirAccess.remove_absolute(OUT + "game.json")
 	g.live.send("report", [])
 	for i in 40:
-		await g.get_tree().create_timer(.05).timeout
+		await pause(.05)
 		if FileAccess.file_exists(OUT + "game.json"):
 			return JSON.parse_string(FileAccess.get_file_as_string(OUT + "game.json"))
 	return {}
@@ -667,7 +673,7 @@ func run_game(ipad: bool) -> void:
 	for i in 24:
 		if g.live.linked:
 			break
-		await g.get_tree().create_timer(.5).timeout
+		await pause(.5)
 	var s := await game()
 	s = await game()
 	if s.is_empty():

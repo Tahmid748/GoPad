@@ -31,7 +31,7 @@ func snap_device(name: String) -> void:
 func open_level(name: String) -> void:
 	g.open_scene("res://templates/%s.tscn" % name)
 	for i in 100:
-		await g.get_tree().create_timer(.1).timeout
+		await pause(.1)
 		if g.root() and name in g.root().scene_file_path and g.opening == "":
 			break
 	await wait(20)

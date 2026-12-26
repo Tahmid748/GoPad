@@ -116,7 +116,7 @@ func run_ipad() -> void:
 		await shot("ph_%ssettings" % t)
 		var box: LineEdit = g.settings.find_children("*", "LineEdit", true, false)[0]
 		await tap(box)
-		await g.get_tree().create_timer(.5).timeout
+		await pause(.5)
 		ok(
 			t + "keyboard opens, field stays in sight",
 			f.keyboard.visible and box.get_global_rect().end.y < g.size.y - f.keyboard.height,
@@ -131,15 +131,15 @@ func run_ipad() -> void:
 		await wait(4)
 		ok(t + "typing renames", g.sel.name == "box", g.sel.name)
 		g.undo()
-		await g.get_tree().create_timer(.4).timeout
+		await pause(.4)
 		ok("keyboard closes", not f.keyboard.visible and g.sel.name == was)
 		g.settings.closed.emit()
 		await tap(g.side_tab)
-		await g.get_tree().create_timer(.4).timeout
+		await pause(.4)
 		await fits(t + "nodes", g.side)
 		await shot("ph_%snodes" % t)
 		await tap(g.side_tab)
-		await g.get_tree().create_timer(.4).timeout
+		await pause(.4)
 		ok(t + "nodes tuck away", not g.side.visible)
 		await tap(g.add_button)
 		await fits(t + "add", g.sheet)
@@ -154,7 +154,7 @@ func run_ipad() -> void:
 		await fits(t + "files", g.sheet)
 		await shot("ph_%sfiles" % t)
 		g.files_ui.scene_page("3D")
-		await g.get_tree().create_timer(.5).timeout
+		await pause(.5)
 		await fits(t + "asking a name", g.sheet)
 		ok(
 			t + "name page is above the keyboard",
@@ -178,12 +178,12 @@ func run_ipad() -> void:
 		await fits(t + "script", g.code)
 		await shot("ph_%sscript" % t)
 		await click(px(g.code.code.global_position + Vector2(150, 40)))
-		await g.get_tree().create_timer(.5).timeout
+		await pause(.5)
 		await fits(t + "typing code", g.code)
 		ok(t + "room left for code", g.code.code.size.y > 90, g.code.code.size)
 		await shot("ph_%styping" % t)
 		await tap(find("hide", f.keyboard))
-		await g.get_tree().create_timer(.4).timeout
+		await pause(.4)
 		g.code.show_blocks(true)
 		await wait(6)
 		await fits(t + "blocks", g.code)

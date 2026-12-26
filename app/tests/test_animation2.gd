@@ -254,7 +254,7 @@ func run_ipad() -> void:
 		if g.live.linked:
 			s = await game()
 		else:
-			await g.get_tree().create_timer(.4).timeout
+			await pause(.4)
 		if s and s.crate and near(s.crate, goal):
 			break
 	ok("the game plays it", not s.is_empty() and near(s.crate, goal), [s.get("crate"), goal])

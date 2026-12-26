@@ -244,7 +244,3 @@ func until(what: Callable) -> void:
 		if what.call():
 			return
 		await pause(.2)
-
-
-func pause(s: float) -> void:
-	await g.get_tree().create_timer(s).timeout

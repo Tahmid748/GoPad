@@ -238,7 +238,7 @@ func run_ipad() -> void:
 	ok("loop", an().loop_mode == Animation.LOOP_LINEAR, an().loop_mode)
 	await scrub(.5, 0)
 	await tip_b("Play")
-	await g.get_tree().create_timer(.35).timeout
+	await pause(.35)
 	await wait(1)
 	ok("plays", ed().playing and ed().time > .1, ed().time)
 	await tip_b("Stop")

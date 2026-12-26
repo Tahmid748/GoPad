@@ -50,7 +50,7 @@ func in_game(code: String) -> Dictionary:
 func spied() -> Dictionary:
 	DirAccess.remove_absolute(OUT + "two.json")
 	for i in 50:
-		await g.get_tree().create_timer(.25).timeout
+		await pause(.25)
 		await wait(1)
 		if FileAccess.file_exists(OUT + "two.json"):
 			var d = JSON.parse_string(FileAccess.get_file_as_string(OUT + "two.json"))

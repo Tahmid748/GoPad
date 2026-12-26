@@ -57,7 +57,7 @@ func run_ipad() -> void:
 	g.frame.arrange()
 	await wait(6)
 	var r: Node = g.root()
-	await g.get_tree().create_timer(.5).timeout
+	await pause(.5)
 	await tap(g.pill)
 	var names: Array = g.tray.find_children("*", "Button", true, false).map(func(b): return b.text)
 	await shot("f_menu")
@@ -142,7 +142,7 @@ func run_ipad() -> void:
 	await wait(3)
 	# Script button beside each node
 	await tap(g.side_tab)
-	await g.get_tree().create_timer(.4).timeout
+	await pause(.4)
 	await shot("f_nodes")
 	var it: TreeItem = g.tree.get_root().get_first_child()
 	while it.get_text(0) != "Player":
@@ -156,9 +156,9 @@ func run_ipad() -> void:
 	await wait(6)
 	ok("it opens the script", g.code.visible and g.code.path.ends_with("player.gd"), g.code.path)
 	g.code.leave()
-	await g.get_tree().create_timer(.4).timeout
+	await pause(.4)
 	await tap(g.side_tab)
-	await g.get_tree().create_timer(.4).timeout
+	await pause(.4)
 	it = g.tree.get_root().get_first_child()
 	var top: Node = it.get_metadata(0)
 	a = g.tree.get_item_area_rect(it, 1, it.get_button_by_id(1, 0))
@@ -195,7 +195,7 @@ func run_ipad() -> void:
 	ok("undo removes it", slime.find_children("OmniLight3D*", "", false, false).is_empty())
 	await tap(g.side_tab)
 	g.select(null)
-	await g.get_tree().create_timer(.4).timeout
+	await pause(.4)
 	await tap(g.add_button)
 	await wait(6)
 	await b_in("Ready-made")
@@ -204,7 +204,7 @@ func run_ipad() -> void:
 	await b_in("Nodes")
 	var box: LineEdit = g.sheet.find_children("*", "LineEdit", true, false)[0]
 	await tap(box)
-	await g.get_tree().create_timer(.4).timeout
+	await pause(.4)
 	for k in ["p", "a", "t", "h"]:
 		await tap(find(k, g.frame.keyboard))
 	await wait(4)
@@ -239,7 +239,7 @@ func run_ipad() -> void:
 	await b_in("New")
 	await shot("f_new")
 	await b_in("Folder")
-	await g.get_tree().create_timer(.4).timeout
+	await pause(.4)
 	await shot("f_name")
 	await name_it("My levels", "Make folder")
 	await settle()
@@ -412,7 +412,7 @@ func run_ipad() -> void:
 	for i in 24:
 		if g.live.linked:
 			break
-		await g.get_tree().create_timer(.5).timeout
+		await pause(.5)
 	var s := await game()
 	ok(
 		"moved game runs",
