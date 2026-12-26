@@ -37,8 +37,12 @@ for t in $(seq 12); do # GitHub's Macs draw games without a graphics card
 	xcrun simctl io "$id" screenshot --type=png out/shots/player-game.png
 	python3 pictures_differ.py out/shots/player-home.png out/shots/player-game.png && shown=1 && break
 done
-sleep 20
-xcrun simctl io "$id" screenshot --type=png out/shots/player-game.png
+cp out/shots/player-game.png out/shots/player-start.png
+for t in $(seq 14); do # from its start picture to the level
+	sleep 20
+	xcrun simctl io "$id" screenshot --type=png out/shots/player-game.png
+	python3 pictures_differ.py out/shots/player-start.png out/shots/player-game.png && break
+done
 if [ -z "$shown" ] || ! xcrun simctl spawn "$id" launchctl list | grep -q org.gopad.trygame; then
 	echo "::error::The exported game closed or never showed"
 	sleep 10 # for the crash report
