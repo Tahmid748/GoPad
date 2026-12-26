@@ -2,7 +2,7 @@ name: iPhone and iPad game player
 # The app that exported games are put into. It only changes with Godot, or with these files.
 on:
   push:
-    branches: [main, export]
+    branches: [main]
     paths:
       - platform/ios/build_player.sh
       - platform/ios/try_player.sh
