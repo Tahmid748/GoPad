@@ -31,10 +31,16 @@ xcrun simctl bootstatus "$id" -b >/dev/null
 xcrun simctl install "$id" "$APP"
 xcrun simctl io "$id" screenshot --type=png out/shots/player-home.png
 xcrun simctl launch --console "$id" org.gopad.trygame >"$OUT/game.log" 2>&1 &
-sleep 40
+shown=""
+for t in $(seq 12); do # GitHub's Macs draw games without a graphics card
+	sleep 25
+	xcrun simctl io "$id" screenshot --type=png out/shots/player-game.png
+	python3 pictures_differ.py out/shots/player-home.png out/shots/player-game.png && shown=1 && break
+done
+sleep 20
 xcrun simctl io "$id" screenshot --type=png out/shots/player-game.png
-if ! xcrun simctl spawn "$id" launchctl list | grep -q org.gopad.trygame; then
-	echo "::error::The exported game closed"
+if [ -z "$shown" ] || ! xcrun simctl spawn "$id" launchctl list | grep -q org.gopad.trygame; then
+	echo "::error::The exported game closed or never showed"
 	sleep 10 # for the crash report
 	python3 crash_lines.py "$OUT/crash.log"
 	# The same without a game in it, and what both wrote in the system's log
@@ -42,9 +48,9 @@ if ! xcrun simctl spawn "$id" launchctl list | grep -q org.gopad.trygame; then
 	xcrun simctl launch --console-pty "$id" org.gopad.player --verbose >"$OUT/empty.log" 2>&1 &
 	sleep 20
 	xcrun simctl spawn "$id" launchctl list | grep org.gopad >>"$OUT/crash.log" || echo "The empty one closed too" >>"$OUT/crash.log"
-	xcrun simctl spawn "$id" log show --last 4m --style compact --predicate 'process == "Player" AND (sender == "Player" OR messageType == error OR messageType == fault)' |
+	xcrun simctl spawn "$id" log show --last 9m --style compact --predicate 'process == "Player" AND (sender == "Player" OR messageType == error OR messageType == fault)' |
 		cut -c1-260 | tail -70 >"$OUT/system.log"
-	xcrun simctl spawn "$id" log show --last 4m --style compact --predicate 'eventMessage CONTAINS "org.gopad" AND eventMessage CONTAINS[c] "exit"' |
+	xcrun simctl spawn "$id" log show --last 9m --style compact --predicate 'eventMessage CONTAINS "org.gopad" AND eventMessage CONTAINS[c] "exit"' |
 		cut -c1-300 | tail -12 >>"$OUT/system.log"
 	exit 1
 fi

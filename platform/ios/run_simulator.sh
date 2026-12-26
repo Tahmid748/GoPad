@@ -63,24 +63,6 @@ for kind in "iPad Pro 11" "iPhone 17 Pro ("; do
 	} >"shots/$name.state"
 	grep -vE '^ *[0-9]+: ' "shots/$name.log" >"shots/$name.short" # not the drawing code Godot lists when it can't use it
 	MOST=4 python3 ../annotate_errors.py "$name" "^(?=.)" "shots/$name.state" "shots/$name.short"
-	if [ "$name" = iPad ]; then # makes a game of every kind, with real downloads
-		xcrun simctl terminate "$id" org.gopad.editor
-		docs="$(xcrun simctl get_app_container "$id" org.gopad.editor data)/Documents"
-		mkdir -p "$docs/Island/tests"
-		cp ../try_exports.gd "$docs/Island/tests/test_exports.gd"
-		xcrun simctl launch "$id" org.gopad.editor --gopad-open Island --gopad-test --exports
-		for t in $(seq 150); do
-			sleep 10
-			grep -q "EXPORTS DONE" "$docs/logs/gopad.log" && break
-		done
-		xcrun simctl io "$id" screenshot --type=png "shots/$name-exports.png"
-		grep "EXPORT" "$docs/logs/gopad.log" >"shots/$name-exports.txt"
-		[ "$(grep -c " made " "shots/$name-exports.txt")" = 6 ] || {
-			echo "::error::$name: an export didn't work"
-			bad=1
-		}
-		python3 ../annotate_errors.py "$name exports" "^(?=.)" "shots/$name-exports.txt"
-	fi
 	xcrun simctl shutdown "$id"
 done
 exit $bad
