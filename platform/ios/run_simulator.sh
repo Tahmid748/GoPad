@@ -60,6 +60,9 @@ for kind in "iPad Pro 11" "iPhone 17 Pro ("; do
 	{
 		echo "$name: $state"
 		[ -n "$crash" ] && python3 ../summarize_crash.py "$crash"
+		[ "$state" = CLOSED ] && xcrun simctl spawn "$id" log show --last 4m --style compact --predicate \
+			'eventMessage CONTAINS "org.gopad.editor" AND (eventMessage CONTAINS[c] "exited" OR eventMessage CONTAINS[c] "terminat" OR eventMessage CONTAINS[c] "watchdog")' |
+			cut -c1-350 | tail -12
 	} >"shots/$name.state"
 	grep -vE '^ *[0-9]+: ' "shots/$name.log" >"shots/$name.short" # not the drawing code Godot lists when it can't use it
 	MOST=4 python3 ../annotate_errors.py "$name" "^(?=.)" "shots/$name.state" "shots/$name.short"
