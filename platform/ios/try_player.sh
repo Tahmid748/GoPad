@@ -37,6 +37,15 @@ if ! xcrun simctl spawn "$id" launchctl list | grep -q org.gopad.trygame; then
 	echo "::error::The exported game closed"
 	sleep 10 # for the crash report
 	python3 crash_lines.py "$OUT/crash.log"
+	# The same without a game in it, and what both wrote in the system's log
+	xcrun simctl install "$id" "$OUT/build/Build/Products/Release-iphonesimulator/Player.app"
+	xcrun simctl launch --console-pty "$id" org.gopad.player --verbose >"$OUT/empty.log" 2>&1 &
+	sleep 20
+	xcrun simctl spawn "$id" launchctl list | grep org.gopad >>"$OUT/crash.log" || echo "The empty one closed too" >>"$OUT/crash.log"
+	xcrun simctl spawn "$id" log show --last 4m --style compact --predicate 'process == "Player" AND (sender == "Player" OR messageType == error OR messageType == fault)' |
+		cut -c1-260 | tail -70 >"$OUT/system.log"
+	xcrun simctl spawn "$id" log show --last 4m --style compact --predicate 'eventMessage CONTAINS "org.gopad" AND eventMessage CONTAINS[c] "exit"' |
+		cut -c1-300 | tail -12 >>"$OUT/system.log"
 	exit 1
 fi
 xcrun simctl terminate "$id" org.gopad.trygame

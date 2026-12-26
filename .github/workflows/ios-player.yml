@@ -26,7 +26,7 @@ jobs:
         if: failure()
         run: >-
           python3 platform/ios/annotate_errors.py "Player" "error:|::error|ERROR|[Uu]ndefined symbol|ld: |not found|Packed|FAILED" platform/ios/out/player/xcode.log platform/ios/out/player/try.log
-          && python3 platform/ios/annotate_errors.py "Game" "^(?=.)" platform/ios/out/player/game.log platform/ios/out/player/crash.log
+          && python3 platform/ios/annotate_errors.py "Game" "^(?=.)" platform/ios/out/player/game.log platform/ios/out/player/crash.log platform/ios/out/player/empty.log platform/ios/out/player/system.log
       - if: always()
         run: python3 platform/ios/annotate_screenshots.py player-game player-home
   build:
