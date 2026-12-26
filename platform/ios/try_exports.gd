@@ -19,8 +19,8 @@ func run(shell: Control) -> void:
 		var page: Control = ExportPage.show_in(shell)
 		await page.make(k)
 		var made := DirAccess.get_files_at(Share.folder())
-		var good := made.size() == 1 and shell.sheet.visible
-		var size := FileAccess.get_size(Share.folder().path_join(made[0])) if good else 0
+		var good: bool = made.size() == 1 and shell.sheet.visible
+		var size: int = FileAccess.get_size(Share.folder().path_join(made[0])) if good else 0
 		print(
 			(
 				"EXPORT %s %s %s, %.1f s"

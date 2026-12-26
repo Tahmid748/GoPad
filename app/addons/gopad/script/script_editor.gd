@@ -4,6 +4,7 @@ extends Control
 ## along with its undo history.
 
 const UI := preload("res://addons/gopad/gui/ui_theme.gd")
+const GodotColors := preload("res://addons/gopad/script/godot_colors.gd")
 signal closed
 signal play_wanted
 signal saved(path: String, text: String)
@@ -31,6 +32,7 @@ class Watcher:
 var path := ""
 var typing := false
 var code: CodeEdit
+var colors := GodotColors.new()
 var bar: PanelContainer
 var keys: PanelContainer
 var foot: PanelContainer
@@ -99,7 +101,7 @@ func _init() -> void:
 	code.scroll_smooth = true
 	code.scroll_past_end_of_file = true
 	code.highlight_current_line = true
-	var box := UI.box(UI.PANEL, 0, 20, 14)
+	var box := UI.box(GodotColors.setting("background_color"), 0, 20, 14)
 	for s in ["normal", "focus", "read_only"]:
 		code.add_theme_stylebox_override(s, box)
 	code.add_theme_font_override(
@@ -107,13 +109,7 @@ func _init() -> void:
 	)
 	code.add_theme_font_size_override("font_size", int(19 * UI.scale))
 	code.add_theme_constant_override("line_spacing", int(9 * UI.scale))
-	code.add_theme_color_override("font_color", UI.INK)
-	code.add_theme_color_override("caret_color", UI.ACCENT)
-	code.add_theme_color_override("line_number_color", UI.SUB)
-	code.add_theme_color_override("current_line_color", Color(1, 1, 1, .04))
-	code.add_theme_color_override("background_color", UI.PANEL)
-	code.add_theme_color_override("selection_color", UI.TINT.lightened(.15))
-	code.syntax_highlighter = colors()
+	colors.use_on(code)
 	code.gui_input.connect(on_code_input)
 	code.focus_exited.connect(
 		func():
@@ -398,22 +394,6 @@ func card(c: Control) -> PanelContainer:
 	p.add_theme_stylebox_override("panel", UI.box(UI.PANEL, 0, 14, 10))
 	p.add_child(c)
 	return p
-
-
-func colors() -> CodeHighlighter:
-	var h := CodeHighlighter.new()
-	h.number_color = Color("cfa78e")
-	h.symbol_color = UI.SUB
-	h.function_color = Color("97abc6")
-	h.member_variable_color = UI.INK
-	for k in (
-		"extends func var const if elif else for while in return not and or signal true false pass class_name match break continue null self await static enum class is as super"
-		. split(" ")
-	):
-		h.add_keyword_color(k, UI.ACCENT)
-	h.add_color_region('"', '"', Color("a5b498"))
-	h.add_color_region("#", "", UI.SUB, true)
-	return h
 
 
 var stops_of := func(_p): return []
@@ -728,7 +708,9 @@ func check() -> void:
 	var err := g.reload()
 	OS.remove_logger(w)
 	bad = -1
-	if err != OK:
+	if err == OK:
+		colors.learn(g)
+	else:
 		bad = clampi((w.first[0] if w.first else 1) - 1, 0, code.get_line_count() - 1)
 	status.text = (
 		"No problems"

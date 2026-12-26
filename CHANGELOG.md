@@ -10,7 +10,7 @@ There is no release yet. This is what the first pre-alpha will contain.
 
 - Touch interface for Godot 4.8 on Android, iPhone and iPad
 - Blocks: a visual editor that reads and writes GDScript
-- Script editor with suggestions for names and whole lines
+- Script editor with suggestions for names and whole lines, in the same colors as Godot's
 - Reshape, Make and Paint: 3D modeling and texture painting in the level
 - Editors for animation, sprite frames, tile maps, paths and collision shapes
 - Play inside the app, with a console and a report when the game hits an error
