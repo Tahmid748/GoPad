@@ -10,7 +10,8 @@ OUT="$PWD/out/player"
 WORK="${WORK:-$PWD/out/godot}"
 FROM="https://github.com/godotengine/godot/releases/download/$VERSION/Godot_v$VERSION"
 SDK=iphoneos
-[ "$1" = sim ] && SDK=iphonesimulator
+ONLY=arm64
+[ "$1" = sim ] && SDK=iphonesimulator && ONLY=x86_64
 
 rm -rf "$OUT"
 mkdir -p "$OUT" "$WORK"
@@ -26,8 +27,21 @@ sed -i.bak "s|custom_template/release=.*|custom_template/release=\"$WORK/ios.zip
 echo "icons/icon_1024x1024=\"$PWD/icon.png\"" >>"$OUT/project/export_presets.cfg"
 mkdir "$OUT/xcode"
 "$WORK/Godot.app/Contents/MacOS/Godot" --headless --path "$OUT/project" --export-release iOS "$OUT/xcode/Player.ipa"
+if [ "$1" = sim ]; then
+	# Godot's simulator files are for Intel, except AccessKit's (for screen readers), which are for
+	# Apple's chips. Functions that do nothing take its place.
+	kit="$(find "$OUT/xcode" -name AccessKit.xcframework | head -1)"
+	godot="$(find "$OUT/xcode" -path "*simulator/libgodot.a" | head -1)"
+	{ nm -u "$godot" 2>/dev/null || true; } | grep -oE '_accesskit_[a-z0-9_]+' | sort -u |
+		sed 's/^_\(.*\)/void *\1(void) { return 0; }/' >"$OUT/accesskit.c"
+	wc -l "$OUT/accesskit.c"
+	xcrun -sdk $SDK clang -w -target x86_64-apple-ios15.0-simulator -c "$OUT/accesskit.c" -o "$OUT/accesskit.o"
+	xcrun libtool -static -o "$OUT/libaccesskit.a" "$OUT/accesskit.o"
+	rm -rf "$kit"
+	xcodebuild -create-xcframework -library "$OUT/libaccesskit.a" -output "$kit"
+fi
 xcodebuild -project "$OUT/xcode/Player.xcodeproj" -scheme Player -sdk $SDK -configuration Release \
-	-derivedDataPath "$OUT/build" CODE_SIGNING_ALLOWED=NO build >"$OUT/xcode.log" 2>&1 || {
+	-derivedDataPath "$OUT/build" ARCHS=$ONLY ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO build >"$OUT/xcode.log" 2>&1 || {
 	tail -60 "$OUT/xcode.log"
 	exit 1
 }

@@ -16,7 +16,7 @@ permissions:
 jobs:
   try:
     name: Try it in the simulator
-    runs-on: macos-26 # Godot's files have no simulator part for Intel
+    runs-on: macos-26-intel # Godot's simulator files are for Intel
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
@@ -25,7 +25,7 @@ jobs:
       - name: What went wrong
         if: failure()
         run: >-
-          python3 platform/ios/annotate_errors.py "Player" "error:|ERROR|[Uu]ndefined symbol|ld: |not found|Packed" platform/ios/out/player/xcode.log platform/ios/out/player/try.log
+          python3 platform/ios/annotate_errors.py "Player" "error:|::error|ERROR|[Uu]ndefined symbol|ld: |not found|Packed|FAILED" platform/ios/out/player/xcode.log platform/ios/out/player/try.log
       - if: always()
         run: python3 platform/ios/annotate_screenshots.py player-game player-home
   build:
