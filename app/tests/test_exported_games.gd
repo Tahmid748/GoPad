@@ -93,6 +93,7 @@ func ipa() -> void:
 	)
 	IosApp.add(writer, IosApp.APP + "Info.plist", plist.to_utf8_buffer())
 	IosApp.add(writer, IosApp.APP + "Player", "program".to_utf8_buffer())
+	IosApp.add(writer, IosApp.APP + "AppIcon60x60@2x.png", "old icon".to_utf8_buffer())
 	writer.close()
 	ProjectStore.write(home.path_join("game.pck"), "game")
 	var about := {
@@ -123,5 +124,9 @@ func ipa() -> void:
 			and reader.file_exists(IosApp.APP + "AppIcon60x60@2x.png")
 		),
 		[why, made]
+	)
+	ok(
+		"with one icon of each size",
+		reader.get_files().count(IosApp.APP + "AppIcon60x60@2x.png") == 1
 	)
 	reader.close()

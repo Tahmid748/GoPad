@@ -38,8 +38,10 @@ static func make(
 	if writer.open(out) != OK:
 		return FULL
 	var good := true
+	var ours := [APP + "Info.plist", APP + "Player.pck", APP + "LICENSES.txt"]
+	ours.append_array((MADE_FOR_PHONE + MADE_FOR_PAD).map(func(i): return APP + i[0] + ".png"))
 	for f in reader.get_files():
-		if f.ends_with("/") or f in [APP + "Info.plist", APP + "Player.pck"]:
+		if f.ends_with("/") or f in ours:
 			continue
 		# Programs have no ending, and iOS only starts what is marked as one.
 		var rights := 0b111101101 if f.get_extension() in ["", "dylib"] else 0b110100100

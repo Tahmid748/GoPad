@@ -1,7 +1,7 @@
 name: GoPad Engine for iPhone and iPad
 on:
   push:
-    branches: [main, export]
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
