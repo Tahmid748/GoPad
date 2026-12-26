@@ -11,7 +11,7 @@ cp -r ../../app "$OUT/app"
 rm -rf "$OUT/app/tests"
 sed -i.bak '/^\[editor_plugins\]/,/^enabled/d; /^GoPadPlay=/d' "$OUT/app/project.godot"
 # The simulator has no AccessKit (see build_player.sh), and can't run Godot's Mobile renderer.
-sed -i.bak 's/^renderer\/rendering_method=.*/renderer\/rendering_method="gl_compatibility"/' "$OUT/app/project.godot"
+perl -pi -e 's/^renderer\/rendering_method=.*/renderer\/rendering_method="gl_compatibility"\nrenderer\/rendering_method.mobile="gl_compatibility"/' "$OUT/app/project.godot" # sed on a Mac has no \n
 printf '\n[accessibility]\n\ngeneral/accessibility_driver="dummy"\n' >>"$OUT/app/project.godot"
 cp player/export_presets.cfg "$OUT/app/"
 "$GODOT" --headless --path "$OUT/app" --import >"$OUT/import.log" 2>&1 || true
