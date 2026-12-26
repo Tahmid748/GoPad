@@ -10,6 +10,9 @@ exec > >(tee "$OUT/try.log") 2>&1
 cp -r ../../app "$OUT/app"
 rm -rf "$OUT/app/tests"
 sed -i.bak '/^\[editor_plugins\]/,/^enabled/d; /^GoPadPlay=/d' "$OUT/app/project.godot"
+# The simulator has no AccessKit (see build_player.sh), and can't run Godot's Mobile renderer.
+sed -i.bak 's/^renderer\/rendering_method=.*/renderer\/rendering_method="gl_compatibility"/' "$OUT/app/project.godot"
+printf '\n[accessibility]\n\ngeneral/accessibility_driver="dummy"\n' >>"$OUT/app/project.godot"
 cp player/export_presets.cfg "$OUT/app/"
 "$GODOT" --headless --path "$OUT/app" --import >"$OUT/import.log" 2>&1 || true
 "$GODOT" --headless --path "$OUT/app" --export-pack iOS "$OUT/game.pck" | tail -5
@@ -27,11 +30,13 @@ xcrun simctl boot "$id"
 xcrun simctl bootstatus "$id" -b >/dev/null
 xcrun simctl install "$id" "$APP"
 xcrun simctl io "$id" screenshot --type=png out/shots/player-home.png
-xcrun simctl launch "$id" org.gopad.trygame
+xcrun simctl launch --console "$id" org.gopad.trygame >"$OUT/game.log" 2>&1 &
 sleep 40
 xcrun simctl io "$id" screenshot --type=png out/shots/player-game.png
 if ! xcrun simctl spawn "$id" launchctl list | grep -q org.gopad.trygame; then
 	echo "::error::The exported game closed"
+	sleep 10 # for the crash report
+	python3 crash_lines.py "$OUT/crash.log"
 	exit 1
 fi
 xcrun simctl terminate "$id" org.gopad.trygame
