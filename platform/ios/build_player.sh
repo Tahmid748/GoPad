@@ -27,7 +27,10 @@ echo "icons/icon_1024x1024=\"$PWD/icon.png\"" >>"$OUT/project/export_presets.cfg
 mkdir "$OUT/xcode"
 "$WORK/Godot.app/Contents/MacOS/Godot" --headless --path "$OUT/project" --export-release iOS "$OUT/xcode/Player.ipa"
 xcodebuild -project "$OUT/xcode/Player.xcodeproj" -scheme Player -sdk $SDK -configuration Release \
-	-derivedDataPath "$OUT/build" CODE_SIGNING_ALLOWED=NO build | tail -40
+	-derivedDataPath "$OUT/build" CODE_SIGNING_ALLOWED=NO build >"$OUT/xcode.log" 2>&1 || {
+	tail -60 "$OUT/xcode.log"
+	exit 1
+}
 
 mkdir "$OUT/Payload"
 cp -r "$OUT/build/Build/Products/Release-$SDK/Player.app" "$OUT/Payload/"

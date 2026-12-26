@@ -8,6 +8,10 @@ const Key := preload("res://addons/gopad/export/signing_key.gd")
 const Store := preload("res://addons/gopad/export/template_store.gd")
 
 
+func _init() -> void:
+	limit = 170  # the downloads
+
+
 func run_ipad() -> void:
 	ProjectStore.write("res://notes.txt", "extra")
 	Key.folder = ProjectStore.home()

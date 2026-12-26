@@ -6,6 +6,7 @@ cd "$(dirname "$0")"
 OUT="$PWD/out/player"
 GODOT="${WORK:-$PWD/out/godot}/Godot.app/Contents/MacOS/Godot"
 mkdir -p out/shots
+exec > >(tee "$OUT/try.log") 2>&1
 cp -r ../../app "$OUT/app"
 rm -rf "$OUT/app/tests"
 sed -i.bak '/^\[editor_plugins\]/,/^enabled/d; /^GoPadPlay=/d' "$OUT/app/project.godot"

@@ -7,6 +7,7 @@ extends RefCounted
 ## godot --editor --path app -- --gopad-window=x,y,w,h --gopad-test
 ## [/codeblock]
 
+var limit := 55.0  # seconds a test may take
 var g: Control
 var w: Window
 var log_lines := []
@@ -118,7 +119,7 @@ func run(shell: Control) -> void:
 	DirAccess.make_dir_recursive_absolute(OUT)
 	FileAccess.open(OUT + "log.txt", FileAccess.WRITE).close()
 	say("start")
-	g.get_tree().create_timer(55).timeout.connect(
+	g.get_tree().create_timer(limit).timeout.connect(
 		func():
 			say("TIMED OUT")
 			g.get_tree().quit()
