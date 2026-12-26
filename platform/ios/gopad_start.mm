@@ -187,6 +187,21 @@ static BOOL is_unsafe(NSString *p_name) {
 	return [p_name hasPrefix:@"/"] || [p_name containsString:@"\\"] || [p_name containsString:@":"] || [[p_name componentsSeparatedByString:@"/"] containsObject:@".."];
 }
 
+// Godot's minizip can't open files by itself, and Godot isn't running yet to do it.
+static unzFile open_zip(const char *p_path) {
+	zlib_filefunc64_def io = {};
+	io.zopen64_file = [](voidpf, const void *p_name, int) -> voidpf { return fopen((const char *)p_name, "rb"); };
+	io.zread_file = [](voidpf, voidpf p_file, void *r_to, uLong p_size) -> uLong { return fread(r_to, 1, p_size, (FILE *)p_file); };
+	io.ztell64_file = [](voidpf, voidpf p_file) -> ZPOS64_T { return ftello((FILE *)p_file); };
+	io.zseek64_file = [](voidpf, voidpf p_file, ZPOS64_T p_to, int p_from) -> long {
+		int from = p_from == ZLIB_FILEFUNC_SEEK_END ? SEEK_END : (p_from == ZLIB_FILEFUNC_SEEK_CUR ? SEEK_CUR : SEEK_SET);
+		return fseeko((FILE *)p_file, (off_t)p_to, from);
+	};
+	io.zclose_file = [](voidpf, voidpf p_file) -> int { return fclose((FILE *)p_file); };
+	io.zerror_file = [](voidpf, voidpf p_file) -> int { return ferror((FILE *)p_file); };
+	return unzOpen2_64(p_path, &io);
+}
+
 static NSString *entry_name(unzFile p_zip) {
 	char name[4096];
 	if (unzGetCurrentFileInfo64(p_zip, nullptr, name, sizeof(name) - 1, nullptr, 0, nullptr, 0) != UNZ_OK) {
@@ -219,7 +234,7 @@ static BOOL write_entry(unzFile p_zip, NSString *p_to) {
 // Returns its folder, or an NSError with words to show.
 static id unzip_project(NSString *p_zip) {
 	NSError * (^refuse)(NSString *) = ^(NSString *why) { return [NSError errorWithDomain:@"GoPad" code:1 userInfo:@{ NSLocalizedDescriptionKey : why }]; };
-	unzFile zip = unzOpen64([p_zip fileSystemRepresentation]);
+	unzFile zip = open_zip([p_zip fileSystemRepresentation]);
 	if (!zip) {
 		return refuse(@"That isn't a ZIP file, or it is damaged.");
 	}
