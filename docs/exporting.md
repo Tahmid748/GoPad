@@ -4,7 +4,7 @@ Open the drop-down at the top, tap **Export** and choose what to make. Android, 
 
 | | You get | Download, once |
 |---|---|---|
-| [iPhone and iPad](#iphone-and-ipad) | An `.ipa` to sideload | 40 MB |
+| [iPhone and iPad](#iphone-and-ipad) | An `.ipa` to sideload | 24 MB |
 | [Android](#android) | An `.apk` to install or share | 102 MB |
 | [Xcode project](#xcode-project) | A ZIP to open on a Mac, for the App Store | 193 MB |
 | [Web](#web) | A ZIP to upload to a site such as itch.io | 10 MB |

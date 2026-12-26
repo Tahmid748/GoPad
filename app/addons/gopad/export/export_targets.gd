@@ -13,7 +13,7 @@ const LIST := {
 		"system": "iOS",
 		"preset": "iOS",
 		"template": "ios_player.zip",
-		"size": 40,
+		"size": 24,
 		"file": "Player.pck",
 		"textures": ["etc2"],
 		"help":
